@@ -1,5 +1,5 @@
 // Runs a whole sale with four bidders: open, shield, seal, close, certify, claim, decrypt.
-//   node scripts/scenario.mjs [--minutes 12] [--open-only]
+//   node scripts/scenario.mjs [--minutes 12] [--open-only] [--name Murmur]
 // Writes every transaction to docs/evidence/.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { formatUnits, parseAbi, parseEther, parseEventLogs } from 'viem';
@@ -12,6 +12,7 @@ const arg = (name, fallback) => {
   return i < 0 ? fallback : process.argv[i + 1];
 };
 const minutes = Number(arg('minutes', 12));
+const tokenName = arg('name', 'Murmur');
 const openOnly = process.argv.includes('--open-only');
 const d = deployments()[chain.id];
 const { deployer, ...bidders } = accounts();
@@ -33,7 +34,7 @@ const ladder = Array.from({ length: 8 }, (_, i) => usdc((i + 1) / 2));
 const now = Number((await publicClient.getBlock()).timestamp);
 const launched = note('open sale', await send(deployer, {
   address: d.factory, abi: factoryAbi, functionName: 'launch',
-  args: ['Murmur', 'MURMUR', 1_000_000_000n, {
+  args: [tokenName, tokenName.toUpperCase(), 1_000_000_000n, {
     lots: 200n, tokensPerLot: 1_000_000n, minRaise: usdc(100), opensAt: 0, closesAt: now + minutes * 60, ladder,
     metadata: 'A fixed-supply test token. 20% is sold here at one price set by sealed bids.',
   }],

@@ -11,6 +11,7 @@ finds the clearing price under encryption, and then opens exactly three numbers.
 right. The sale never opens anything else in public.
 
 **[Try it on BSC testnet](https://chenyiheng162-byte.github.io/sotto/)**. You need a little tBNB for gas; the test USDC is free in the app.
+[The Whisper sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179) takes bids until 31 January 2027, 23:59 UTC.
 
 > Unaudited hackathon software. BSC testnet and test tokens only.
 
