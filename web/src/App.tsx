@@ -61,7 +61,7 @@ export function App() {
       </header>
       <main>
         {page === 'sale' && param && isAddress(param) ? (
-          <SalePage key={`${param}-${wallet?.address}`} address={param as Address} wallet={wallet} connect={connect} />
+          <SalePage key={param} address={param as Address} wallet={wallet} connect={connect} />
         ) : page === 'launch' ? (
           <Launch wallet={wallet} connect={connect} />
         ) : page === 'how' ? (

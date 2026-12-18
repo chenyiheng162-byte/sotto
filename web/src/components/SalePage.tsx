@@ -20,7 +20,8 @@ type Props = { address: Address; wallet?: Connected; connect: () => void };
 
 export function SalePage({ address, wallet, connect }: Props) {
   const [sale, setSale] = useState<Sale>();
-  const [bids, setBids] = useState<MyBid[]>([]);
+  // Kept with their owner, so a wallet change never shows the previous wallet's bids.
+  const [mine, setMine] = useState<{ owner?: Address; bids: MyBid[] }>({ bids: [] });
   const [error, setError] = useState('');
   const [rung, setRung] = useState<number>();
   const now = useNow();
@@ -29,7 +30,7 @@ export function SalePage({ address, wallet, connect }: Props) {
     try {
       const [s, b] = await Promise.all([loadSale(address), wallet ? myBids(address, wallet.address) : []]);
       setSale(s);
-      setBids(b);
+      setMine({ owner: wallet?.address, bids: b });
       setError('');
     } catch (e) {
       setError(errorText(e));
@@ -65,7 +66,7 @@ export function SalePage({ address, wallet, connect }: Props) {
       <div className="columns">
         <Ladder sale={sale} picked={open ? picked : undefined} onPick={open ? setRung : undefined} />
         <div className="side">
-          {open && <BidPanel sale={sale} rung={picked} wallet={wallet} connect={connect} onDone={refresh} />}
+          {open && <BidPanel key={wallet?.address} sale={sale} rung={picked} wallet={wallet} connect={connect} onDone={refresh} />}
           {!open && sale.phase === Phase.Bidding && now < sale.opensAt && (
             <section className="panel"><h2>Not open yet</h2><p>Bidding opens in {duration(sale.opensAt - now)}.</p></section>
           )}
@@ -76,7 +77,7 @@ export function SalePage({ address, wallet, connect }: Props) {
           {sale.phase === Phase.Failed && <Failed sale={sale} wallet={wallet} />}
         </div>
       </div>
-      {wallet && <MyBids sale={sale} bids={bids} wallet={wallet} onDone={refresh} />}
+      {wallet && mine.owner === wallet.address && <MyBids key={wallet.address} sale={sale} bids={mine.bids} wallet={wallet} onDone={refresh} />}
     </>
   );
 }
