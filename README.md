@@ -59,7 +59,7 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 32 tests, about 20 seconds
+npm run compile && npm test        # 30 tests, about 20 seconds
 ```
 
 Full demo on a local chain, in three terminals:
@@ -153,7 +153,7 @@ round opens at the certified price. See [docs/OPENFOUR.md](docs/OPENFOUR.md) for
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour module |
-| `test/` | 32 tests, including 25 random sales checked against an independent model in `model.ts` |
+| `test/` | 30 tests, including 25 random sales checked against an independent model in `model.ts` |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour integration |
