@@ -1,0 +1,148 @@
+import { useCallback, useEffect, useState } from 'react';
+import { erc20Abi, parseAbi, zeroHash, type Hex } from 'viem';
+
+import { saleAbi, wrapperAbi } from '../lib/abi.ts';
+import { deployment, publicClient } from '../lib/chain.ts';
+import { fheFor } from '../lib/fhe.ts';
+import { errorText, parseUsd, tokens, usd } from '../lib/format.ts';
+import type { Sale } from '../lib/sale.ts';
+import { whenReady, write } from '../lib/tx.ts';
+import type { Connected } from '../lib/wallet.ts';
+import { TaskView } from './TaskView.tsx';
+import { useTask } from './useTask.ts';
+
+const mintAbi = parseAbi(['function mint(address to, uint256 amount)']);
+const SHIELD = [1000n, 5000n].map((n) => n * 10n ** 6n);
+
+type Props = { sale: Sale; rung: number; wallet?: Connected; connect: () => void; onDone: () => void };
+
+export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
+  const d = deployment!;
+  const [budget, setBudget] = useState('');
+  const [handle, setHandle] = useState<Hex>(zeroHash);
+  const [balance, setBalance] = useState<bigint>();
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState('');
+  const { task, run, running } = useTask();
+
+  const refresh = useCallback(async () => {
+    if (!wallet) return;
+    const h = await publicBalance(wallet);
+    setHandle((old) => {
+      if (old !== h) setBalance(undefined);
+      return h;
+    });
+  }, [wallet]);
+  useEffect(() => void refresh().catch(() => undefined), [refresh]);
+
+  const price = sale.ladder[rung]!;
+  const amount = parseUsd(budget);
+  const atLeast = amount === undefined ? undefined : (amount * sale.lotUnits) / price;
+
+  if (!wallet) {
+    return (
+      <section className="panel" aria-labelledby="bid-title">
+        <h2 id="bid-title">Place a sealed bid</h2>
+        <p>Pick a price on the ladder, then connect a wallet to bid.</p>
+        <button onClick={connect}>Connect wallet</button>
+      </section>
+    );
+  }
+
+  const reveal = async () => {
+    setReading(true);
+    setReadError('');
+    try {
+      const fhe = await fheFor(wallet.client);
+      const out = await whenReady(() => fhe.decryptMine([{ handle, contract: d.cusdc }]), 5);
+      setBalance(out[handle]);
+    } catch (e) {
+      setReadError(errorText(e));
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const shield = async (value: bigint) => {
+    const ok = await run('shield', [
+      ['Mint free test USDC', () => write(wallet, { address: d.usdc, abi: mintAbi, functionName: 'mint', args: [wallet.address, value] })],
+      ['Allow the private wrapper to take it', () => write(wallet, { address: d.usdc, abi: erc20Abi, functionName: 'approve', args: [d.cusdc, value] })],
+      ['Turn it into private cUSDC', () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'wrap', args: [wallet.address, value] })],
+    ]);
+    if (ok) await refresh();
+  };
+
+  const submit = async () => {
+    if (!amount) return;
+    const allowed = await publicOperator(wallet, sale.address);
+    let sealed: { rung: Hex; budget: Hex; proof: Hex };
+    const ok = await run('bid', [
+      ...(allowed ? [] : [[
+        'Let this sale collect your budget until it closes',
+        () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'setOperator', args: [sale.address, sale.closesAt] }),
+      ] as [string, () => Promise<Hex>]]),
+      ['Encrypt your price and budget in this browser (up to 30 seconds the first time)', async () => {
+        const fhe = await fheFor(wallet.client);
+        sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
+      }],
+      ['Submit the sealed bid', () =>
+        write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
+    ]);
+    if (ok) {
+      setBudget('');
+      await refresh();
+      onDone();
+    }
+  };
+
+  const tooMuch = amount !== undefined && balance !== undefined && amount > balance;
+
+  return (
+    <section className="panel" aria-labelledby="bid-title">
+      <h2 id="bid-title">Place a sealed bid</h2>
+      <div className="balance">
+        <span>Private balance</span>
+        {handle === zeroHash ? <b>None yet</b>
+          : balance !== undefined ? <b className="mono">{usd(balance)} cUSDC</b>
+          : <button className="quiet" onClick={reveal} disabled={reading}>{reading ? 'Decrypting…' : 'Show my balance'}</button>}
+      </div>
+      {readError && <p className="error">{readError}</p>}
+      <div className="shield">
+        <span>Get free test cUSDC</span>
+        {SHIELD.map((v) => (
+          <button key={String(v)} className="secondary" disabled={running} onClick={() => shield(v)}>{Number(v / 10n ** 6n).toLocaleString('en-US')}</button>
+        ))}
+      </div>
+      <p className="fine">This step is public, so use an amount larger than your bid. Otherwise it hints at your budget.</p>
+
+      {sale.bidCount < 5 && (
+        <p className="fine">
+          Few bids so far. If it stays that way, the totals published after closing could reveal a lot about each bidder.
+        </p>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <label htmlFor="budget">Most you want to spend, in USDC</label>
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="250" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <p className="summary">
+          {amount && atLeast !== undefined ? (
+            <>If the final price is {usd(price)} or lower, you can get {tokens(atLeast)} {sale.symbol} or more. If it is higher, you get all {usd(amount)} back.</>
+          ) : (
+            <>Your limit is {usd(price)} USDC per lot of {tokens(sale.lotUnits)} {sale.symbol}. Choose another price on the ladder.</>
+          )}
+        </p>
+        {budget !== '' && amount === undefined && <p className="error">Enter an amount such as 250 or 99.50.</p>}
+        {tooMuch && <p className="error">That is more than your private balance. The contract would count this bid as zero.</p>}
+        <button className="seal" disabled={running || !amount || tooMuch || handle === zeroHash}>
+          {running && task?.name === 'bid' ? 'Sealing…' : 'Seal bid'}
+        </button>
+        {handle === zeroHash && <p className="fine">You need private USDC before you can bid.</p>}
+      </form>
+      <TaskView task={task} />
+    </section>
+  );
+}
+
+const publicBalance = (w: Connected) =>
+  publicClient.readContract({ address: deployment!.cusdc, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [w.address] });
+const publicOperator = (w: Connected, sale: `0x${string}`) =>
+  publicClient.readContract({ address: deployment!.cusdc, abi: wrapperAbi, functionName: 'isOperator', args: [w.address, sale] });

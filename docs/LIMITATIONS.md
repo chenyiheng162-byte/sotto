@@ -1,0 +1,35 @@
+# Limitations, misuse risks and next steps
+
+## Known limitations
+
+- **Unaudited.** Do not use it with real funds.
+- **Shill bidding.** An issuer can bid from other wallets to push the price up. The money comes back to them as the
+  raise, so the main cost is the tokens they buy instead of selling. Sealed bids make it harder, because the issuer
+  cannot see where to place the shill, but no auction without identity checks can fully prevent it.
+- **Few bidders.** The certificate says more about each person when fewer people bid. See
+  [PRIVACY.md](PRIVACY.md#what-still-leaks).
+- **No cancellation.** A bid cannot be withdrawn or changed. A bidder can add another bid.
+- **Discrete prices.** The clearing price is a rung, so it can be up to one step below the ideal price.
+- **Existing tokens.** `sellExisting` accepts any ERC-20. A token whose owner can freeze it can stop settlement, which
+  ends in full refunds after 7 days. Fee-on-transfer and rebasing tokens are not supported.
+- **Waiting.** The first encryption in a browser takes about 20 seconds, because it downloads the FHE public key.
+
+## Misuse risks
+
+- **Worthless tokens.** A fair price mechanism says nothing about whether a token is worth buying.
+- **False confidence.** "Verified price" means that the pricing rule was followed. It is not a judgement of the issuer.
+- **Hiding from rules.** Amounts are private, but addresses are not. Bidders can give an auditor permanent access to
+  their bids with `grantView`. An issuer who must screen buyers needs an allowlist, which Sotto does not have.
+
+## What is simulated
+
+- The payment token is a test token that anyone can mint.
+- Local tests use Zama's cleartext mock: it checks logic and access rules, not cryptography. Testnet uses real FHE.
+- The OpenFour module is tested against OpenFour's published interfaces, not against a running OpenFour Core.
+
+## Next steps
+
+1. Register a Sotto preset on a forked OpenFour testnet Registry and run one launch through it end to end.
+2. Add an optional minimum number of bidders before a certificate is opened, to protect small sales.
+3. Add an allowlist hook for issuers who need one.
+4. Commission an audit, then do a mainnet pilot with capped raises.

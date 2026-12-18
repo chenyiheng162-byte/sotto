@@ -1,0 +1,138 @@
+{
+  "chain": 97,
+  "factory": "0x0de9b827135d79c31761b26ada9a1c59757c8716",
+  "sale": "0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E",
+  "steps": [
+    {
+      "label": "open sale",
+      "tx": "https://testnet.bscscan.com/tx/0x2c1907aa06c12d62c9eb3744ddc734276a5a8329d8d7b4471484bbcf407dc879",
+      "gas": 2946811
+    },
+    {
+      "label": "ada: shield 1000",
+      "tx": "https://testnet.bscscan.com/tx/0x4a6154c748f1b2e45bdb74a7c69536a35c6738b13040843c52c0ce86a98d2b9c",
+      "gas": 374961
+    },
+    {
+      "label": "ada: authorise sale",
+      "tx": "https://testnet.bscscan.com/tx/0x7daf2fbbdb855fc622a829e766b428b0ac900bc360c86ee39d08eeb632157e89",
+      "gas": 51210
+    },
+    {
+      "label": "ada: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0x5532d42b14afc9c847ae6657843e185207d08f1ae11e4dc18acf3c1b9d4c0c2c",
+      "gas": 1711477
+    },
+    {
+      "label": "ben: shield 1000",
+      "tx": "https://testnet.bscscan.com/tx/0x092acce196d84b6cec9597b2005e40ee249b02def954f37ce3c1f72b77bde64b",
+      "gas": 374961
+    },
+    {
+      "label": "ben: authorise sale",
+      "tx": "https://testnet.bscscan.com/tx/0x3c440b3772ef7ebcc5eadef761d4c3effd1eb85d2bb677e4f4ad9bce5d31ac3e",
+      "gas": 51210
+    },
+    {
+      "label": "ben: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0x6ac2da1572c080791704d0273ce82ae9d9044eb8faf490a05f149dd0344ccdb3",
+      "gas": 1479110
+    },
+    {
+      "label": "cleo: shield 1000",
+      "tx": "https://testnet.bscscan.com/tx/0x51512974b6cbdc13d4bebe964823df1eb8e1ec843b3c86883e1114eb9d65040e",
+      "gas": 374961
+    },
+    {
+      "label": "cleo: authorise sale",
+      "tx": "https://testnet.bscscan.com/tx/0x1cd1137c317fb409245beffee6bedbb2ce89745a9f5f05e17637ac1c2cb2fc7a",
+      "gas": 51210
+    },
+    {
+      "label": "cleo: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0x98d58559fd4e9091b65094d9bd7548fadb2d98e8a9c8ecc7c0e2eec5f095ef9f",
+      "gas": 1479086
+    },
+    {
+      "label": "dov: shield 1000",
+      "tx": "https://testnet.bscscan.com/tx/0xaa732b7a42b0982359916a853db264285a6a7dcbf2a2dc898990fcf624ad8e3e",
+      "gas": 374961
+    },
+    {
+      "label": "dov: authorise sale",
+      "tx": "https://testnet.bscscan.com/tx/0xa448c70f2e99d3299f0a0c9a3be563f4f5426c73eabfa4e2d2b19c585009e982",
+      "gas": 51210
+    },
+    {
+      "label": "dov: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0x6216cfda9558e4a42741f52c06c01773a2f2a748c40dbcccbbcd2410dd335b6c",
+      "gas": 1479098
+    },
+    {
+      "label": "close",
+      "tx": "https://testnet.bscscan.com/tx/0xab7e997dc3f6c199bcb76f88a94381fcffbace9b7fd2e900eb5698eebf4a7a86",
+      "gas": 1032562
+    },
+    {
+      "label": "finalize",
+      "tx": "https://testnet.bscscan.com/tx/0x071d4faeaa2a24ecdd5cf3d8ace20f719607d467e5c606751f4af0c42df0ce43",
+      "gas": 1167292
+    },
+    {
+      "label": "ada: claim",
+      "tx": "https://testnet.bscscan.com/tx/0xb1e42370f04f78e8563e9e8b2634fd4fb77f9416d4d96b2767a5df2f97d62ee6",
+      "gas": 1067884
+    },
+    {
+      "label": "ben: claim",
+      "tx": "https://testnet.bscscan.com/tx/0x8ad71635e5541b7d7470644d2d7ff78e800cda1d94437fc91f6859beb5b07dfe",
+      "gas": 1067896
+    },
+    {
+      "label": "cleo: claim",
+      "tx": "https://testnet.bscscan.com/tx/0x27fd818b8d338c63a97f909755e67afb8378632552e08c1e076a9254368ad2d9",
+      "gas": 1067896
+    },
+    {
+      "label": "dov: claim",
+      "tx": "https://testnet.bscscan.com/tx/0xaec55993f38b3cbe310e0ef474528fb8f499ec52762bc0f87b9903f95252221b",
+      "gas": 1067896
+    },
+    {
+      "label": "sweep dust",
+      "tx": "https://testnet.bscscan.com/tx/0x37222d11592e14949cb203d306f871218d94d5bffd2548abc82808953e027c15",
+      "gas": 758804
+    }
+  ],
+  "token": "0x41DaE92007aC3a926C35D011101E5B5E1784D7eA",
+  "confidentialToken": "0xBE48B2bC3fcb88b476a866A98Bd039669dca6A0F",
+  "publicDecryptMs": 7480,
+  "certificate": {
+    "rung": 3,
+    "demandAt": "450",
+    "demandAbove": "250",
+    "price": "2"
+  },
+  "results": {
+    "ada": {
+      "budget": "150",
+      "spend": "150",
+      "tokens": "75000000"
+    },
+    "ben": {
+      "budget": "100",
+      "spend": "100",
+      "tokens": "50000000"
+    },
+    "cleo": {
+      "budget": "200",
+      "spend": "150",
+      "tokens": "75000000"
+    },
+    "dov": {
+      "budget": "175.5",
+      "spend": "0",
+      "tokens": "0"
+    }
+  }
+}

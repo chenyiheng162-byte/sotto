@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { encodeAbiParameters, parseAbiParameters, type Address } from 'viem';
+
+import { USDC, setup } from './helpers.js';
+
+void describe('SottoCurveModule (OpenFour curve slot)', async () => {
+  const ctx = await setup();
+  const { viem, launch, fund, bid, settle, wallets, factory } = ctx;
+  const alice = wallets[1]!;
+  const TOKEN = '0x00000000000000000000000000000000000000A1' as Address;
+  const CORE = '0x00000000000000000000000000000000000000c1' as Address;
+  const create = {
+    requestId: 1n, name: 'Murmur', symbol: 'MURMUR', maxSupply: 0n, saleAmount: 0n, raiseAmount: 0n,
+    quoteAsset: TOKEN, tokenUri: '', tokenParams: '0x', tokenSalt: `0x${'00'.repeat(32)}`,
+  } as const;
+  const impl = await viem.deployContract('SottoCurveModule', [factory.address]);
+  const cloner = await viem.deployContract('CloneHelper');
+
+  async function clone() {
+    await cloner.write.clone([impl.address]);
+    return viem.getContractAt('SottoCurveModule', await cloner.read.last());
+  }
+  const encode = (sale: Address, quoteDecimals: number, premium: number) =>
+    encodeAbiParameters(parseAbiParameters('address, uint8, uint16'), [sale, quoteDecimals, premium]);
+  const trade = (over: object = {}) => ({
+    token: TOKEN, trader: alice.account.address, amount: 10n ** 18n, isBuy: true,
+    remainingForSale: 10n ** 24n, totalRaised: 0n, timestamp: 0n, proof: '0x' as const, ...over,
+  });
+
+  void it('stays shut during the sealed round, then opens at the certified price', async () => {
+    const { sale } = await launch({
+      lots: 100n, tokensPerLot: 1000n, minRaise: 0n, ladder: [USDC(1), USDC(2), USDC(3)],
+    });
+    const module = await clone();
+    await module.write.init([TOKEN, CORE, create, encode(sale.address, 18, 0), '1.0.0']);
+    const plus = await clone();
+    await plus.write.init([TOKEN, CORE, create, encode(sale.address, 6, 500), '1.0.0']);
+
+    let r = await module.read.evaluate([trade()]);
+    assert.equal(r.executable, false);
+    assert.equal(r.reason, 'Sealed round not settled');
+    assert.deepEqual(await module.read.evaluateReverse([TOKEN, true, 10n ** 18n, 10n ** 24n, 0n, 0n]), [0n, 0n]);
+
+    await fund(alice, USDC(250), sale.address);
+    await bid(sale, alice, 2, USDC(250));
+    await settle(sale);
+
+    // 2 USDC per 1000 tokens = 0.002 per token.
+    const p = 2n * 10n ** 15n;
+    assert.equal(await module.read.getInitialPrice(), p);
+    assert.equal(await plus.read.price(), 2100n); // 0.0021 with 6 decimals
+    r = await module.read.evaluate([trade({ amount: 5n * 10n ** 18n })]);
+    assert.deepEqual([r.executable, r.quoteAmount], [true, 5n * p]);
+    r = await module.read.evaluate([trade({ amount: 1n })]);
+    assert.equal(r.quoteAmount, 1n); // never rounds down to free
+    r = await module.read.evaluate([trade({ isBuy: false })]);
+    assert.equal(r.reason, 'Sell not enabled');
+    r = await module.read.evaluate([trade({ remainingForSale: 1n })]);
+    assert.equal(r.executable, false);
+    assert.deepEqual(
+      await module.read.evaluateReverse([TOKEN, true, 10n ** 18n, 10n ** 24n, 0n, 0n]),
+      [500n * 10n ** 18n, 10n ** 18n],
+    );
+    await assert.rejects(module.read.evaluate([trade({ token: CORE })]));
+    const [tagId, tag] = await module.read.descriptor();
+    assert.equal(tag, 'module.curve.sotto_clearing');
+    assert.equal(tagId.length, 18);
+  });
+
+  void it('rejects foreign sales, bad params and re-initialisation', async () => {
+    const { sale } = await launch({ lots: 1n, tokensPerLot: 1n, minRaise: 0n, ladder: [1n, 2n] });
+    const module = await clone();
+    for (const raw of [encode(CORE, 18, 0), encode(sale.address, 19, 0), encode(sale.address, 18, 10_001)]) {
+      await viem.assertions.revertWithCustomError(
+        module.write.init([TOKEN, CORE, create, raw, '1.0.0']), module, 'InvalidParams');
+    }
+    const ok = [TOKEN, CORE, create, encode(sale.address, 18, 0), '1.0.0'] as const;
+    await module.write.init(ok);
+    await assert.rejects(module.write.init(ok));
+    await assert.rejects(impl.write.init(ok));
+  });
+
+  void it('fits every deployed contract under the 24 KB code limit', async () => {
+    for (const address of [impl.address, factory.address, ctx.wrappers.address, ctx.cusdc.address,
+      await factory.read.saleImplementation()]) {
+      const size = ((await ctx.publicClient.getCode({ address }))!.length - 2) / 2;
+      assert.ok(size < 24576, `${address}: ${size}`);
+    }
+  });
+});

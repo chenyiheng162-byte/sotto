@@ -1,0 +1,15 @@
+{
+  "97": {
+    "usdc": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+    "cusdc": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+    "wrappers": "0x35e14e8138218688149df2b4759216c764c5c427",
+    "factory": "0x0de9b827135d79c31761b26ada9a1c59757c8716",
+    "curveModule": "0xeefed74028df8443ad3b3c0776726426412141bf",
+    "fromBlock": 149200646,
+    "txs": {
+      "wrappers": "0x4e24c537763bb6ca865060c5205d1b35a2ac92794cb3eb8bc8c42789d36d0c5d",
+      "factory": "0xde1c2569353d66cba8d36e786246d1c6a764197487a54e0bb5c3e46add6ac55d",
+      "curveModule": "0x4f4ef997501327ac68eeffa3687b333cb11c3dfb486d4b701db7a350ee0b9f92"
+    }
+  }
+}

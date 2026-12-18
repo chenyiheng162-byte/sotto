@@ -1,0 +1,14 @@
+# secrets: throwaway testnet keys live here and must never be committed
+.secrets/
+*.env
+.env*
+
+node_modules
+artifacts
+cache
+coverage
+dist
+types
+*.log
+*.tsbuildinfo
+.DS_Store
