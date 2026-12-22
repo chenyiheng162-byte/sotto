@@ -60,7 +60,7 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 30 tests, about 20 seconds
+npm run compile && npm test        # 40 tests
 ```
 
 Full demo on a local chain, in three terminals:
@@ -153,16 +153,27 @@ round opens at the certified price. See [docs/OPENFOUR.md](docs/OPENFOUR.md) for
 
 [`SottoLauncher`](contracts/flap/SottoLauncher.sol) is a Flap Pool Launch Launcher whose raise is a sealed round: bids in
 confidential WBNB, one price for every winner, and the whole raise opens the PancakeSwap pool at that price. If the
-launch cannot happen, voucher holders get the raise back. `npm run fork:flap` runs the whole flow against Flap's real
-Portal on a fork of BSC testnet. It is not deployed to a public network, and the web app does not drive it yet. See
-[docs/FLAP.md](docs/FLAP.md).
+launch cannot happen, voucher holders get the raise back. `npm run fork:flap` checks it against Flap's real Portal on
+local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
+It is not deployed to a public network, and the web app does not drive it yet. See [docs/FLAP.md](docs/FLAP.md).
+
+### Reused from Sotto, and added for Flap
+
+| | Contents |
+| --- | --- |
+| Reused, unchanged | `SottoSale`, `SottoFactory`, `ConfidentialWrapper`, `LaunchToken`: the encrypted demand curve, the clearing certificate, claims and refunds |
+| Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `docs/FLAP.md` |
+| Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
+
+The web app and the BSC testnet deployment above are Sotto's sealed sale and OpenFour module. They do not include the
+Flap Launcher.
 
 ## Repository
 
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour module, Flap Launcher |
-| `test/` | 30 tests, including 25 random sales checked against an independent model in `model.ts` |
+| `test/` | 40 tests, including 25 random sales checked against an independent model in `model.ts` |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |

@@ -1,8 +1,12 @@
-// The whole flow against Flap's real Pool Launch Portal, on a local fork of BSC testnet:
-// create a Launcher through the Portal, bid sealed, settle, unwrap, launch, check the PancakeSwap pool.
-// Nothing is signed or sent to a public network, and no key is needed. FHE is Hardhat's local mock
-// (Zama's live network cannot decrypt for a fork); Flap, PancakeSwap and their state are the real ones,
-// with one change: the factory is marked as enabled (see `enableFactory`).
+// The Flap flow against Flap's real Pool Launch Portal, on local forks of BSC testnet. Nothing is signed or
+// sent to a public network, and no key is needed.
+//
+// It takes two forks, because no single chain ID serves both sides:
+//   1. chain 31337: create the Launcher through the Portal, bid sealed, settle, unwrap. FHE is Hardhat's local
+//      mock, which needs this ID (Zama's live network cannot decrypt for a fork). The factory is marked as
+//      enabled in the forked state (see `enableFactory`). Flap's `launch` reverts here: UnsupportedChain.
+//   2. chain 97: the production factory creates a Launcher through the Portal, the result settled in pass 1 is
+//      written over its sale (see `SettledSaleStub`), and the Launcher launches on Flap and PancakeSwap.
 //
 //   npm run fork:flap
 import assert from 'node:assert/strict';
@@ -21,25 +25,37 @@ const GUARDIAN = '0x00004d58290854c5E9880F4b5B1993c6Ad8b0000';
 const WBNB = '0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd';
 const RATE = 10n ** 12n;
 const TOKENS_FOR_SALE = 1_000_000_000n;
+const e = parseEther;
 
-const connection = await network.create({ network: 'hardhatMainnet', override: { forking: { url: RPC } } });
-const { viem, fhevm, networkHelpers } = connection;
-const publicClient = await viem.getPublicClient();
+/** One fork of BSC testnet with the Sotto contracts a Launcher factory needs. */
+async function fork(chainId?: number) {
+  const connection = await network.create({ network: 'hardhatMainnet', override: { chainId, forking: { url: RPC } } });
+  const { viem } = connection;
+  const publicClient = await viem.getPublicClient();
+  assert.ok((await publicClient.getCode({ address: PORTAL }))?.length, 'no Pool Launch Portal on this fork');
+  console.log('forked BSC testnet at block', await publicClient.getBlockNumber(), 'as chain', await publicClient.getChainId());
+  const wrappers = await viem.deployContract('ConfidentialWrapperFactory');
+  await wrappers.write.getOrCreate([WBNB]);
+  const cwbnb = await viem.getContractAt('ConfidentialWrapper', await wrappers.read.wrapperOf([WBNB]));
+  const sottoFactory = await viem.deployContract('SottoFactory', [cwbnb.address, wrappers.address]);
+  const portal = await viem.getContractAt('contracts/flap/vendor/IPortal.sol:IPortal', PORTAL);
+  const wbnb = await viem.getContractAt('MockWBNB', WBNB); // same deposit/withdraw/ERC-20 surface as WBNB
+  return { connection, viem, publicClient, wrappers, cwbnb, sottoFactory, portal, wbnb };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pass 1: the sealed round
+// ---------------------------------------------------------------------------------------------
+
+const sealedFork = await fork();
+const { viem, fhevm, networkHelpers } = sealedFork.connection;
+const { publicClient, cwbnb, sottoFactory, portal, wbnb } = sealedFork;
 const [creator, ada, ben, cleo] = await viem.getWalletClients();
 type Wallet = typeof creator;
 
-assert.ok((await publicClient.getCode({ address: PORTAL }))?.length, 'no Pool Launch Portal on this fork');
-console.log('forked BSC testnet at block', await publicClient.getBlockNumber());
-
-const wrappers = await viem.deployContract('ConfidentialWrapperFactory');
-await wrappers.write.getOrCreate([WBNB]);
-const cwbnb = await viem.getContractAt('ConfidentialWrapper', await wrappers.read.wrapperOf([WBNB]));
-const sottoFactory = await viem.deployContract('SottoFactory', [cwbnb.address, wrappers.address]);
-// The production factory reads Flap's addresses by chain ID; a fork has ID 31337, so they are passed in.
+// The production factory reads Flap's addresses by chain ID; this fork is 31337, so they are passed in.
 const factory = await viem.deployContract('SottoLauncherFactoryHarness', [sottoFactory.address, WBNB, PORTAL, GUARDIAN]);
-const portal = await viem.getContractAt('contracts/flap/vendor/IPortal.sol:IPortal', PORTAL);
 await enableFactory(factory.address);
-const wbnb = await viem.getContractAt('MockWBNB', WBNB); // same deposit/withdraw/ERC-20 surface as WBNB
 
 /**
  * The Portal only takes factories that Flap has enabled, except on chain ID 97 itself. A fork runs as 31337
@@ -76,16 +92,21 @@ async function enableFactory(address: Address) {
   throw new Error('could not find the enabled flag');
 }
 
-async function open(floorRaise: bigint, ceilingRaise: bigint) {
-  const closesAt = BigInt((await publicClient.getBlock()).timestamp) + 3600n;
-  const data = encodeAbiParameters(
+/** The creation form, ABI-encoded as `Portal.newLauncher` carries it. */
+function form(floorRaise: bigint, ceilingRaise: bigint, closesAt: bigint): Hex {
+  return encodeAbiParameters(
     [{ type: 'tuple', components: [
       { type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'uint256' }, { type: 'uint256' },
       { type: 'uint256' }, { type: 'uint16' }, { type: 'uint256' }, { type: 'uint256' },
     ] }],
     [['Murmur', 'MURMUR', 'bafy-test', TOKENS_FOR_SALE, floorRaise, ceilingRaise, 4, 0n, closesAt]],
   );
-  const { result } = await portal.simulate.newLauncher([factory.address, data], { account: creator!.account });
+}
+
+async function open(floorRaise: bigint, ceilingRaise: bigint) {
+  const closesAt = BigInt((await publicClient.getBlock()).timestamp) + 3600n;
+  const data = form(floorRaise, ceilingRaise, closesAt);
+  const { result } = await portal.simulate.newLauncher([factory.address, data], { account: creator!.account.address });
   await portal.write.newLauncher([factory.address, data], { account: creator!.account });
   const launcher = await viem.getContractAt('SottoLauncher', result);
   const sale = await viem.getContractAt('SottoSale', await launcher.read.sale());
@@ -133,27 +154,74 @@ function mineSalt(): Hex {
   }
 }
 
-const e = parseEther;
+/** Settles a sale and returns the public numbers its Launcher reads. */
+async function settled(l: Launch) {
+  await settleAndUnwrap(l);
+  const certificate = await l.sale.read.certificate();
+  return { certificate, bidCount: await l.sale.read.bidCount(), quote: await l.launcher.read.proceeds() };
+}
+
 const main = await open(e('10'), e('40'));
-console.log('Launcher created through the Portal:', main.launcher.address);
+console.log('pass 1: Launcher created through the Portal:', main.launcher.address);
 await bid(main, ada, 3, e('15'));
 await bid(main, ben, 1, e('10'));
 await bid(main, cleo, 0, e('20'));
-await settleAndUnwrap(main);
-const certificate = await main.sale.read.certificate();
-const quote = await main.launcher.read.proceeds();
+const result = await settled(main);
+const { certificate, quote } = result;
 console.log('certified raise', formatEther(certificate.raised * RATE), 'BNB; proceeds', formatEther(quote), 'BNB');
+assert.equal(await wbnb.read.balanceOf([main.launcher.address]), quote);
+await assert.rejects(main.launcher.simulate.launch([mineSalt()]), (error) => {
+  // Flap's own contracts only know chains 56 and 97.
+  assert.equal(findRevertData(error), concatHex(['0xc3a55c98', numberToHex(31337, { size: 32 })]));
+  return true;
+});
+console.log('launch on this fork reverts in Flap\'s contracts: UnsupportedChain(31337)');
 
-const hash = await main.launcher.write.launch([mineSalt()]);
-const receipt = await publicClient.getTransactionReceipt({ hash });
-const token = await main.launcher.read.token();
-const pool = await main.launcher.read.pool();
+// A 0.001 BNB round, to find the Portal's creation floor in pass 2.
+const tiny = await open(e('0.001'), e('0.004'));
+await bid(tiny, ada, 3, e('0.001'));
+const tinyResult = await settled(tiny);
+
+// ---------------------------------------------------------------------------------------------
+// Pass 2: the launch
+// ---------------------------------------------------------------------------------------------
+
+const live = await fork(97);
+const [creator2, winner] = await live.viem.getWalletClients();
+const factory2 = await live.viem.deployContract('SottoLauncherFactory', [live.sottoFactory.address, WBNB]);
+
+/** A Launcher on the second fork, holding the sale result and the WBNB that pass 1 produced. */
+async function carryOver(floorRaise: bigint, ceilingRaise: bigint, from: Awaited<ReturnType<typeof settled>>) {
+  const closesAt = BigInt((await live.publicClient.getBlock()).timestamp) + 3600n;
+  const data = form(floorRaise, ceilingRaise, closesAt);
+  const { result: address } = await live.portal.simulate.newLauncher([factory2.address, data], { account: creator2!.account.address });
+  await live.portal.write.newLauncher([factory2.address, data], { account: creator2!.account });
+  const launcher = await live.viem.getContractAt('SottoLauncher', address);
+  const sale = await launcher.read.sale();
+  const voucher = await live.viem.getContractAt('LaunchToken', await launcher.read.voucher());
+  const config = await (await live.viem.getContractAt('SottoSale', sale)).read.config();
+  const stub = await live.viem.deployContract('SettledSaleStub', [
+    live.cwbnb.address, config.saleToken, from.certificate, from.bidCount,
+  ]);
+  await live.connection.networkHelpers.setCode(sale, (await live.publicClient.getCode({ address: stub.address }))!);
+  assert.equal(await launcher.read.proceeds(), from.quote);
+  await live.wbnb.write.deposit({ account: creator2!.account, value: from.quote });
+  await live.wbnb.write.transfer([launcher.address, from.quote], { account: creator2!.account });
+  return { launcher, sale, voucher };
+}
+
+const second = await carryOver(e('10'), e('40'), result);
+console.log('pass 2: Launcher created through the Portal by the production factory:', second.launcher.address);
+const hash = await second.launcher.write.launch([mineSalt()]);
+const receipt = await live.publicClient.getTransactionReceipt({ hash });
+const token = await second.launcher.read.token();
+const pool = await second.launcher.read.pool();
 const pair = parseAbi([
   'function getReserves() view returns (uint112, uint112, uint32)',
   'function token0() view returns (address)',
 ]);
-const [r0, r1] = await publicClient.readContract({ address: pool, abi: pair, functionName: 'getReserves' });
-const token0 = (await publicClient.readContract({ address: pool, abi: pair, functionName: 'token0' })) as Address;
+const [r0, r1] = await live.publicClient.readContract({ address: pool, abi: pair, functionName: 'getReserves' });
+const token0 = (await live.publicClient.readContract({ address: pool, abi: pair, functionName: 'token0' })) as Address;
 const [tokenReserve, quoteReserve] = token0.toLowerCase() === token.toLowerCase() ? [r0, r1] : [r1, r0];
 const perToken = (quoteReserve * 10n ** 18n) / tokenReserve;
 const certified = (certificate.price * RATE) / (TOKENS_FOR_SALE / 1000n);
@@ -163,32 +231,24 @@ console.log('opening price (wei per token)', perToken, 'certified', certified);
 assert.equal(quoteReserve, quote);
 assert.ok(perToken >= certified && perToken - certified <= 1n);
 
-const erc20 = await viem.getContractAt('LaunchToken', token);
-assert.equal(await erc20.read.balanceOf([main.launcher.address]), certificate.soldUnits * RATE);
+const erc20 = await live.viem.getContractAt('LaunchToken', token);
+const sold = certificate.soldUnits * RATE;
+assert.equal(await erc20.read.balanceOf([second.launcher.address]), sold);
 
-// A winner redeems a voucher for the Flap token, 1:1 and untaxed.
-await main.sale.write.claim([0n]);
-const config = await main.sale.read.config();
-const cvoucher = await viem.getContractAt('ConfidentialWrapper', config.saleToken);
-const voucher = await viem.getContractAt('LaunchToken', await main.launcher.read.voucher());
-const balance = (await cvoucher.read.confidentialBalanceOf([ada!.account.address])) as Hex;
-const unwrapHash = await cvoucher.write.unwrap([ada!.account.address, ada!.account.address, balance], { account: ada!.account });
-const unwrapLogs = (await publicClient.getTransactionReceipt({ hash: unwrapHash })).logs;
-const [request] = parseEventLogs({ abi: cvoucher.abi, logs: unwrapLogs, eventName: 'UnwrapRequested' });
-const clear = await fhevm.helpers.decryptPublicUint64WithSignatures({ euint64: request!.args.amount as Hex });
-await cvoucher.write.finalizeUnwrap([request!.args.unwrapRequestId!, clear.clearValue, clear.checkSignaturesArgs.decryptionProof as Hex]);
-const amount = await voucher.read.balanceOf([ada!.account.address]);
-await voucher.write.approve([main.launcher.address, amount], { account: ada!.account });
-await main.launcher.write.redeem([amount], { account: ada!.account });
-assert.equal(await erc20.read.balanceOf([ada!.account.address]), amount);
-console.log('voucher redeemed 1:1:', formatEther(amount), 'tokens');
+// Redeem 1:1 and untaxed. Claiming and unwrapping are confidential steps this fork cannot run, so the
+// sale's address is impersonated to hand a winner the plain vouchers.
+await live.connection.networkHelpers.impersonateAccount(second.sale);
+await live.connection.networkHelpers.setBalance(second.sale, e('1'));
+await second.voucher.write.transfer([winner!.account.address, sold], { account: second.sale });
+await second.voucher.write.approve([second.launcher.address, sold], { account: winner!.account });
+await second.launcher.write.redeem([sold], { account: winner!.account });
+assert.equal(await erc20.read.balanceOf([winner!.account.address]), sold);
+console.log('vouchers redeemed 1:1:', formatEther(sold), 'tokens');
 
-// How small a raise does the Portal accept? A 0.001 BNB launch shows the creation floor.
-const tiny = await open(e('0.001'), e('0.004'));
-await bid(tiny, ada, 3, e('0.001'));
-await settleAndUnwrap(tiny);
+// How small a raise does the Portal accept?
+const small = await carryOver(e('0.001'), e('0.004'), tinyResult);
 try {
-  await tiny.launcher.simulate.launch([mineSalt()]);
+  await small.launcher.simulate.launch([mineSalt()]);
   console.log('a 0.001 BNB raise launches');
 } catch (error) {
   const data = findRevertData(error);

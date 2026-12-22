@@ -73,7 +73,7 @@ async function setup() {
 
   async function open(over: Partial<Record<string, unknown>> = {}) {
     const args = [factory.address, encode(await form(over))] as const;
-    const { result } = await portal.simulate.newLauncher(args, { account: creator.account });
+    const { result } = await portal.simulate.newLauncher(args, { account: creator.account.address });
     await portal.write.newLauncher(args, { account: creator.account });
     const launcher = await viem.getContractAt('SottoLauncher', result);
     const sale = await viem.getContractAt('SottoSale', await launcher.read.sale());
@@ -345,9 +345,9 @@ void describe('SottoLauncher: a sealed-bid raise on Flap Pool Launch', async () 
     const good = encode(await form());
     await assert.rejects(create(good, 1n), /InvalidForm/);
     await assert.rejects(factory.write.newLauncher([creator.account.address, good]), NOT_HUB);
-    await assert.rejects(factory.write.upgradeVaultImplementation([factory.address]), NOT_GUARDIAN);
+    await assert.rejects(factory.read.upgradeVaultImplementation([factory.address]), NOT_GUARDIAN);
     await assert.rejects(
-      factory.write.upgradeVaultImplementation([factory.address], { account: guardian.account }),
+      factory.read.upgradeVaultImplementation([factory.address], { account: guardian.account.address }),
       /NotImmutable/,
     );
     assert.equal(await factory.read.factorySpecVersion(), 'lf-v1');

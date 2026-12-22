@@ -61,19 +61,37 @@ the raise already follows from the certificate. Two things to know:
 
 ```bash
 npm test               # includes 10 Launcher tests against a stand-in Portal
-npm run fork:flap      # the whole flow against Flap's real Portal on a fork of BSC testnet
+npm run fork:flap      # against Flap's real Portal on forks of BSC testnet, in two passes
 ```
 
-`fork:flap` needs no key and no tBNB, and sends nothing to a public network. It creates a Launcher through the Portal,
-places three sealed bids, settles, launches, reads the PancakeSwap pool and redeems a voucher. FHE is Hardhat's local
-mock there, because Zama's live network cannot decrypt for a fork. `BSC_TESTNET_RPC` overrides the RPC.
+`fork:flap` needs no key and no tBNB, and sends nothing to a public network. `BSC_TESTNET_RPC` overrides the RPC.
+It is two passes, not one continuous run, because no single chain ID serves both sides:
+
+1. **Chain 31337.** Create a Launcher through the Portal, place three sealed bids, settle and unwrap. FHE is Hardhat's
+   local mock, which needs this chain ID; Zama's live network cannot decrypt for a fork. The factory's enabled flag is
+   set in the forked state. `launch` then reverts inside Flap's contracts with `UnsupportedChain(31337)`.
+2. **Chain 97.** The production factory creates a Launcher through the Portal. The certificate and bid count from pass 1
+   are written over its sale ([`SettledSaleStub`](../contracts/mocks/SettledSaleStub.sol)) and the same amount of WBNB
+   is sent to it. It launches, the PancakeSwap pool is read, and the vouchers are redeemed. Claim and unwrap are
+   confidential steps this fork cannot run, so the sale's address is impersonated to hand over the vouchers.
+
+One run on 2026-12-22 (blocks 150003110 and 150003823):
+
+| Check | Result |
+| --- | --- |
+| Certified raise / pool BNB side | 20 BNB / 19.999997 BNB (one base unit per bid stays in the sale) |
+| Opening price / certified price | 20000000000 wei per token / 20000000000 |
+| Launch gas | 4,320,182 |
+| Vouchers redeemed | 1,000,000,000 for the same number of tokens |
+| A 0.001 BNB raise | `LaunchLiquidityTooLow`: worth 0.60 USD on the fork, floor about 1501.50 USD |
 
 ## Status and limits
 
 - **Not deployed to a public network yet**, and not audited.
 - **Mainnet needs Flap.** Launcher factories must be audited and enabled by the Flap team. Flap's guide says testnet
-  can be tried before that step. A fork runs as chain 31337, where the Portal still asks for it, so `fork:flap`
-  sets the factory's enabled flag in the forked state.
+  can be tried before that step, and on the chain 97 fork the Portal accepted the production factory as it is.
+- **Not yet run end to end on one chain.** Real Zama encryption and Flap's launch together need a BSC testnet
+  deployment.
 - **No web pages yet.** Flap builds its creation form from `launcherDataSchema()`, but bidding and claiming on a
   Launcher's sale are not in the Sotto web app, which only lists cUSDC sales.
 - **Flap's creation floor applies.** A raise below it cannot launch and is refunded through `abort()` after 14 days.
