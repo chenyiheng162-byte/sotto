@@ -27,6 +27,10 @@
 - Local tests use Zama's cleartext mock: it checks logic and access rules, not cryptography. Testnet uses real FHE.
 - The OpenFour module is tested against OpenFour's published interfaces, not against a running OpenFour Core.
 
+## Flap launches
+
+The Flap Launcher has its own limits: see [FLAP.md](FLAP.md#status-and-limits).
+
 ## Next steps
 
 1. Register a Sotto preset on a forked OpenFour testnet Registry and run one launch through it end to end.

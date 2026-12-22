@@ -149,15 +149,23 @@ A bid costs the same no matter how many bids there are, and closing does not loo
 sealed round runs, the module refuses every trade, so there is nothing to snipe. After settlement the public OpenFour
 round opens at the certified price. See [docs/OPENFOUR.md](docs/OPENFOUR.md) for what works now and what is next.
 
+## Flap Pool Launch
+
+[`SottoLauncher`](contracts/flap/SottoLauncher.sol) is a Flap Pool Launch Launcher whose raise is a sealed round: bids in
+confidential WBNB, one price for every winner, and the whole raise opens the PancakeSwap pool at that price. If the
+launch cannot happen, voucher holders get the raise back. `npm run fork:flap` runs the whole flow against Flap's real
+Portal on a fork of BSC testnet. It is not deployed to a public network, and the web app does not drive it yet. See
+[docs/FLAP.md](docs/FLAP.md).
+
 ## Repository
 
 | Path | Contents |
 | --- | --- |
-| `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour module |
+| `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour module, Flap Launcher |
 | `test/` | 30 tests, including 25 random sales checked against an independent model in `model.ts` |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation |
 | `web/` | React app using `@zama-fhe/sdk` |
-| `docs/` | Architecture, privacy model, limitations, OpenFour integration |
+| `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
 
 ## Mainnet path
 
