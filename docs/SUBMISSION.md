@@ -45,7 +45,7 @@ confidential WBNB, the raise, and a winner's fill once they redeem it.
 
 - `npm run fork:flap` checks the Launcher against Flap's real Pool Launch Portal on local forks of BSC testnet. It runs
   in two passes: the sealed round with Hardhat's mock FHE (the factory marked enabled in the forked state), then the
-  launch on a chain 97 fork with that result written into the sale. The PancakeSwap pool opened at the certified price
+  launch on a chain 97 fork with that result written into the sale. The PancakeSwap pool opened at the certified price.
 - 10 Launcher tests cover the pool price, refunds, access control and the order of steps (40 tests in total)
 
 ## Limits
