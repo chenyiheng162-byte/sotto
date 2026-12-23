@@ -52,7 +52,7 @@ try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await cdp('Page.navigate', { url: `${app}/#/flap` });
 
-  const waitFor = async (expression, what, ms = 90_000) => {
+  const waitFor = async (expression, what, ms = 240_000) => {
     for (const end = Date.now() + ms; Date.now() < end; await sleep(250)) if (await js(expression)) return;
     console.error(await js('document.querySelector("main").innerText'));
     console.error('dialog:', await js('document.querySelector("dialog").open + " " + document.querySelector("dialog").innerText'));
@@ -121,6 +121,12 @@ try {
   await seen('Place a sealed bid');
   const url = await js('location.hash');
   await caption('The sealed round is open. Every rung of the price ladder is redacted.', 4000);
+
+  await scroll('#budget');
+  await caption('Wrapping is public, so a round 5 BNB is made confidential first, apart from any bid', 1500);
+  await click('Make 5 BNB confidential');
+  await waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
+  await sleep(1500);
 
   const bids = [[3, '1.5', 'Bid 1: up to 0.004 BNB per lot, budget 1.5 BNB'], [1, '1', 'Bid 2: a lower limit, budget 1 BNB'], [0, '2', 'Bid 3: the floor price, budget 2 BNB (one test wallet places all three)']];
   for (const [i, [rung, budget, text]] of bids.entries()) {

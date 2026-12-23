@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, parseEventLogs, type Address, type Hex } from 'viem';
+import {
+  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, parseEventLogs, zeroHash, type Address, type Hex,
+} from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
 import { publicClient } from '../lib/chain.ts';
@@ -188,23 +190,40 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
 
 type Acting = { launch: Launch; wallet?: Connected; connect: () => void; onDone: () => void };
 
+/** Wrapping is public, so it is done in a round amount and apart from any bid. */
+const SHIELD = parseEther('5');
+
 function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number }) {
   const [budget, setBudget] = useState('');
+  const [funded, setFunded] = useState(false);
   const { task, run, running } = useTask();
   const { sale } = launch;
   const amount = parseUsd(budget); // confidential WBNB has six decimals too
+  const pay = { address: flap!.cwbnb, abi: wrapperAbi } as const;
+
+  const refresh = useCallback(async () => {
+    if (!wallet) return;
+    const handle = await publicClient.readContract({ ...pay, functionName: 'confidentialBalanceOf', args: [wallet.address] });
+    setFunded(handle !== zeroHash);
+  }, [wallet]);
+  useEffect(() => void refresh().catch(() => undefined), [refresh]);
+
+  const shield = async () => {
+    if (!wallet) return;
+    const ok = await run('shield', [
+      ['Wrap 5 test BNB', () => wrapNative(wallet, SHIELD)],
+      ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, SHIELD] })],
+      ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, SHIELD] })],
+    ]);
+    if (ok) await refresh();
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!wallet) return connect();
     if (!amount) return;
-    const value = amount * 10n ** 12n;
-    const pay = { address: flap!.cwbnb, abi: wrapperAbi } as const;
     let sealed: { rung: Hex; budget: Hex; proof: Hex };
     const ok = await run('bid', [
-      ['Wrap test BNB', () => wrapNative(wallet, value)],
-      ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, value] })],
-      ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, value] })],
       ['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })],
       ['Encrypt price and budget (mock on this chain)', async () => {
         const fhe = await fheFor(wallet.client);
@@ -223,10 +242,16 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     <section className="panel">
       <h2>Place a sealed bid</h2>
       <p className="fine">Limit {usd(sale.ladder[rung]!)} BNB per lot. Pick another price on the ladder.</p>
+      {wallet && (
+        <>
+          <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
+          <button type="button" className="secondary" disabled={running} onClick={shield}>Make 5 BNB confidential</button>
+        </>
+      )}
       <form onSubmit={submit}>
         <label htmlFor="budget">Most you want to spend, in BNB</label>
         <input id="budget" inputMode="decimal" autoComplete="off" placeholder="1.5" value={budget} onChange={(e) => setBudget(e.target.value)} />
-        <button className="seal" disabled={running || (!!wallet && !amount)}>{!wallet ? 'Connect wallet' : running ? 'Sealing…' : 'Seal bid'}</button>
+        <button className="seal" disabled={running || (!!wallet && (!amount || !funded))}>{!wallet ? 'Connect wallet' : running ? 'Working…' : 'Seal bid'}</button>
       </form>
       <TaskView task={task} />
     </section>

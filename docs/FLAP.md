@@ -95,7 +95,8 @@ One run on 2026-12-22 (blocks 150003110 and 150003823):
 - **Web pages are local only.** The Flap launch page (`npm run flap:local`) covers creating, bidding, settling,
   launching, claiming and redeeming, but only on a local chain with a stand-in Portal and mock encryption. The stand-in
   takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC
-  testnet the page only reads Flap's Portal. It has no refund path (`abort`, `voidStale`).
+  testnet the page only reads Flap's Portal. It has no refund path (`abort`, `voidStale`), and unspent confidential WBNB
+  stays wrapped: the page has no unwrap button for it.
 - **Flap's creation floor applies.** A raise below it cannot launch and is refunded through `abort()` after 14 days.
   Creators should set `minRaise` above the floor so that small sales fail and refund at once.
 - **Supply.** At most 5e14 tokens on sale; the confidential amounts allow about 1.8e13.

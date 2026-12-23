@@ -25,7 +25,7 @@ Privacy, FHE, DeFi, Launchpad, BNB Chain, Zama, Flap
 - Code: https://github.com/chenyiheng162-byte/sotto
 - App: https://chenyiheng162-byte.github.io/sotto/ (the sealed sale; the Flap page there only reads Flap's Portal, once
   this branch is deployed)
-- Video (Flap, silent with captions): https://github.com/chenyiheng162-byte/sotto/blob/main/docs/flap-demo.mp4
+- Video (Flap, silent with captions): https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4
 - Video (the sealed sale): https://chenyiheng162-byte.github.io/sotto/demo.mp4
 - X post: keep the link already in the entry
 
@@ -41,7 +41,9 @@ voucher holders get the raise back.
 
 Protected: each bid's limit price and size, and the demand curve apart from the certificate numbers, so there is no
 visible order book to copy or front-run during the raise. Public: bidder addresses, bid times, the amounts wrapped into
-confidential WBNB, the raise, and a winner's fill once they redeem it.
+confidential WBNB, the raise, and a winner's fill once they redeem it. Because wrapping is public, a bid's size stays
+hidden only if the bidder wraps a different, larger sum or wraps ahead of time; the demo page wraps a round 5 BNB as a
+separate step.
 
 ## What works now
 
@@ -55,8 +57,8 @@ confidential WBNB, the raise, and a winner's fill once they redeem it.
 ## Limits
 
 Unaudited. Not deployed to a public network, so real Zama encryption and Flap's launch have never run together. The web
-pages run the Flap flow only on a local chain: the Portal there is a stand-in and the encryption is a mock, and there is
-no refund screen. The fork check is two passes, not one continuous run. Mainnet use needs Flap to audit and enable the
+pages run the Flap flow only on a local chain: the Portal there is a stand-in and the encryption is a mock. They have no
+refund screen for a cancelled launch and no button to unwrap leftover confidential WBNB. The fork check is two passes, not one continuous run. Mainnet use needs Flap to audit and enable the
 factory. See docs/FLAP.md and docs/LIMITATIONS.md.
 
 ## Built with
@@ -76,13 +78,13 @@ with AI assistance.
 `docs/flap-demo.mp4`, silent with English captions, recorded by `scripts/record-flap.mjs` from headless Chrome. It shows
 the Flap page on a local chain (stand-in Portal, mock encryption, clock moved past the deadline; the captions say so), then
 a live read-only call to Flap's Portal on BSC testnet, then the text output of
-an `npm run fork:flap` run made separately (labelled as recorded output on screen). About 83 seconds.
+an `npm run fork:flap` run made separately (labelled as recorded output on screen). About 88 seconds.
 
 ## Remaining steps
 
 | Step | Who |
 | --- | --- |
-| Merge `feat/flap-pool-launch` and push | Project owner |
+| Merge `feat/flap-pool-launch`, push, and publish the web build and `flap-demo.mp4` to `gh-pages` | Project owner |
 | Watch the video | Project owner |
 | Edit the HackQuest entry: add the track, the paragraph and the new links | Project owner |
 | Post on X about the Flap update | Project owner |
