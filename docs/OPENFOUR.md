@@ -38,6 +38,9 @@ the sealed round's pay token; the module converts decimals, not currencies.
 npm ci && npm run compile && npm run openfour:fork      # a few minutes, no keys, no funds
 ```
 
+It needs git and a BSC testnet RPC that serves old state. The default public one usually does; if it errors, run it again
+or set `FORK_URL`.
+
 [`scripts/openfour-fork.mjs`](../scripts/openfour-fork.mjs) forks BSC testnet one block before the README's sale was
 settled. It uses OpenFour's own
 [fork tool](https://github.com/four-meme-community/openfour-docs/tree/079a45e/developer/fork-deploy) to create a private
@@ -59,13 +62,14 @@ public chain, and the preset is not registered with OpenFour.** The last run is 
 
 Three things the run showed:
 
-- **The preset needs its own validator.** Bonding V1's validator rejects this curve with "raiseAmount mismatch".
+- **The preset needs its own validator.** With Bonding V1's validator, creating the token was rejected with
+  "raiseAmount mismatch".
   [`SottoPresetValidator`](../contracts/openfour/SottoPresetValidator.sol) requires the declared raise to match the
   certified price, or the top of the ladder while the sale is unsettled. The sale above declared 400, raised 200 and
   still migrated.
 - **The liquidity reserve sets the opening price.** Supply beyond the sale goes into the pool with the raise less a 2%
-  fee. The run keeps 98M tokens for 100M on sale, which matches the certified price. With 25M the pool opened at
-  0.00000784, 3.9 times higher. The validator does not enforce this ratio.
+  fee. The run keeps 98M tokens for 100M on sale, which matches the certified price. In a run with 25M the pool
+  opened at 0.00000784, 3.9 times higher. The validator does not enforce this ratio.
 - **The two rounds still sell different tokens.** OpenFour's standard token module puts the whole supply in its vault
   and none with the creator, so there is nothing to seal before the public round. Tokens bought there can be put into a
   new sale with `sellExisting` (the run opens one, but cannot settle it, because the fork has no Zama service).
@@ -75,8 +79,8 @@ Three things the run showed:
 - Registration on OpenFour itself, which is done by OpenFour, and a run on a public testnet.
 - A custom OpenFour token module that mints the sealed share straight into a Sotto sale, so that both rounds sell the
   same token.
-- Only the Bonding V1 slots and a WBNB-free ERC-20 quote were tried. Native-BNB trading, the tax presets and the
-  premium parameter were not run against Core.
+- Only the Bonding V1 slots with an ERC-20 quote were tried. Native BNB, the tax presets and the premium parameter were
+  not run against Core.
 
 ## Why it helps a memecoin launch
 
