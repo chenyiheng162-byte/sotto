@@ -18,6 +18,11 @@ export function Home() {
   const [sales, setSales] = useState<Sale[]>();
   const [error, setError] = useState('');
   const now = useNow();
+  const isOpen = (s: Sale) => statusOf(s, now).tone === 'open';
+  // Open sales first; the factory already lists the rest newest first.
+  const ordered = sales && [...sales].sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)));
+  const toTry = ordered?.filter(isOpen).sort((a, b) => b.closesAt - a.closesAt)[0];
+  const toCheck = sales?.filter((s) => s.phase === Phase.Settled).sort((a, b) => b.bidCount - a.bidCount)[0];
 
   useEffect(() => {
     listSales().then(setSales, (e) => setError(errorText(e)));
@@ -32,6 +37,13 @@ export function Home() {
           stay encrypted on chain. When the sale closes, everyone who wins pays the same price, and losing bids are
           never revealed.
         </p>
+        {(toTry || toCheck) && (
+          <p className="try">
+            <b>No wallet needed to look around:</b>
+            {toTry && <a href={`#/sale/${toTry.address}`}>encrypt a bid without sending it</a>}
+            {toCheck && <a href={`#/sale/${toCheck.address}`}>check a finished sale</a>}
+          </p>
+        )}
       </section>
       <section aria-labelledby="sales-title">
         <h2 id="sales-title">Sales</h2>
@@ -41,9 +53,9 @@ export function Home() {
         {deployment && sales?.length === 0 && (
           <p className="empty">No sales yet. <a href="#/launch">Launch the first token</a>.</p>
         )}
-        {sales && sales.length > 0 && (
+        {ordered && ordered.length > 0 && (
           <ul className="sales">
-            {sales.map((s) => {
+            {ordered.map((s) => {
               const status = statusOf(s, now);
               return (
                 <li key={s.address}>
@@ -51,7 +63,11 @@ export function Home() {
                     <span className="sale-name"><b>{s.name}</b> <span className="mono">{s.symbol}</span></span>
                     <span>{tokensCompact(supply(s))} tokens</span>
                     <span>{usd(s.ladder[0]!)} to {usd(s.ladder.at(-1)!)} USDC per lot</span>
-                    <span>{s.bidCount} sealed {s.bidCount === 1 ? 'bid' : 'bids'}</span>
+                    <span>
+                      {s.phase === Phase.Settled && s.bidCount === 1
+                        ? '1 bid, not private'
+                        : `${s.bidCount} sealed ${s.bidCount === 1 ? 'bid' : 'bids'}`}
+                    </span>
                     <span className={`status ${status.tone}`}>{status.text}</span>
                   </a>
                 </li>

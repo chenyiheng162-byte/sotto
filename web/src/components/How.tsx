@@ -30,14 +30,19 @@ export function How() {
       </p>
       <h2>Why you can trust the result</h2>
       <p>
-        After closing, three numbers are decrypted by the Zama key-management network and signed. Together they prove the
-        price: demand at the clearing rung covers the supply, and demand one rung higher does not. The contract checks
-        the signatures and both conditions before it pays anyone, and every sale page lets you repeat the check yourself.
+        After closing, three numbers are decrypted by the Zama key-management network and signed. The contract checks the
+        signatures and the pricing rule before it pays anyone: demand at the clearing rung covers the supply, and demand
+        one rung higher does not. Every sale page lets you repeat the check yourself.
+      </p>
+      <p>
+        The check shows that the rule was applied to those numbers. That the two totals really are the sums of the bids
+        rests on the Zama Protocol. Publishing them, and not only the price, is what lets bids at the clearing price share
+        in proportion, each claimed on its own.
       </p>
       <h2>What it does not protect against</h2>
       <ul>
         <li>An issuer can bid on their own sale from other wallets to push the price up. The money comes back to them, so this is cheap to do.</li>
-        <li>With very few bids, the three published numbers can say a lot about one bidder.</li>
+        <li>With very few bids, the three published numbers can say a lot about one bidder. With one bid, they give it away.</li>
         <li>Privacy rests on the Zama key holders not colluding past their threshold.</li>
       </ul>
     </article>

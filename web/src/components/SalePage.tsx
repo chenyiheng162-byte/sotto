@@ -10,8 +10,10 @@ import { whenReady, write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { Audit } from './Audit.tsx';
 import { BidPanel } from './BidPanel.tsx';
+import { ChainView } from './ChainView.tsx';
 import { Ladder } from './Ladder.tsx';
 import { MyBids } from './MyBids.tsx';
+import { Revealed } from './Revealed.tsx';
 import { TaskView } from './TaskView.tsx';
 import { useNow } from './useNow.ts';
 import { useTask } from './useTask.ts';
@@ -74,10 +76,12 @@ export function SalePage({ address, wallet, connect }: Props) {
             <Settle sale={sale} wallet={wallet} connect={connect} onDone={refresh} />
           )}
           {sale.phase === Phase.Settled && <Audit sale={sale} />}
+          {sale.phase === Phase.Settled && <Revealed sale={sale} />}
           {sale.phase === Phase.Failed && <Failed sale={sale} wallet={wallet} />}
         </div>
       </div>
       {wallet && mine.owner === wallet.address && <MyBids key={wallet.address} sale={sale} bids={mine.bids} wallet={wallet} onDone={refresh} />}
+      <ChainView sale={sale} />
     </>
   );
 }

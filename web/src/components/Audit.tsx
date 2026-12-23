@@ -77,8 +77,8 @@ export function Audit({ sale }: { sale: Sale }) {
     <section className="panel" aria-labelledby="audit-title">
       <h2 id="audit-title">Check the result yourself</h2>
       <p>
-        Three numbers are public. They show that {usd(sale.certificate.price)} is the highest price that sells the
-        supply, without showing any single bid.
+        Three numbers are public. They let you check that the contract priced this sale by its rules, without
+        decrypting any bid.{sale.bidCount === 1 && ' With only one bid, though, they give that bid away.'}
       </p>
       <button onClick={run} disabled={state === 'running'}>{state === 'running' ? 'Checking…' : 'Run the checks'}</button>
       {checks && (

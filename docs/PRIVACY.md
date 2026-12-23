@@ -41,10 +41,42 @@ function opens anything beyond the table above.
 4. **Failed sales.** The demand at the reserve price is public even if the minimum raise is missed.
 5. **Network data.** The RPC node and the relayer see IP addresses.
 
+## How much three numbers give away
+
+The number that matters is how many bids there are. For one settled sale the app spells it out under "What this sale
+revealed" (`web/src/lib/leak.ts`):
+
+- **One bid.** The totals are that bid. Its budget is public. Its limit price is public exactly if the budget covers the
+  supply at that price, known as "this rung or higher" if it covered a lower rung only, and hidden if the sale did not
+  sell out.
+- **Two or more.** An outsider learns group totals: all bids with a limit exactly at the clearing price, and all bids
+  above it. Nothing says how many bids are in a group.
+
+`npm run leakage` measures this on the reference model: 20,000 random settled sales per row, seed 20261223, 8 rungs,
+limits uniform over the rungs, a full sale costing 1,000 to 8,000 and budgets uniform from 1 to 16,000 divided by the
+number of bids. The middle column is what is true but invisible from outside. The last two are a worst case in which all
+other bidders share their own bids to work out the remaining one.
+
+| Bids | A public total is one bid's budget | Others pooling: budget of the last bid | ... and its exact limit |
+| --- | --- | --- | --- |
+| 1 | 100.0% | 100.0% | 71.7% |
+| 2 | 79.4% | 78.5% | 39.1% |
+| 3 | 72.3% | 73.6% | 30.5% |
+| 5 | 57.4% | 69.1% | 23.0% |
+| 10 | 33.0% | 65.6% | 17.2% |
+| 20 | 13.5% | 63.9% | 14.8% |
+
+These are properties of this random model, not of real markets. The lesson does not depend on the exact figures: a sale
+with very few bids is not private, and more bidders do not protect the last one against all the others combined. A
+minimum number of bids would have to be enforced by a new sale contract; the deployed one does not have it.
+
 ## Trust
 
 - **Zama Protocol.** Confidentiality depends on the KMS threshold assumption, and correctness on the coprocessor
   network. Sotto adds no trusted party of its own: no admin key, keeper or server.
+- **What the certificate checks.** The three numbers let anyone confirm that the contract applied its pricing and
+  allocation rule to them. They are not an independent proof that the numbers are the true sums of the bids: they come
+  from the same encrypted computation and the same KMS signatures, so that rests on the Zama Protocol.
 - **Liveness.** If decryption is unavailable for 7 days after the deadline, anyone can void the sale and all budgets
   can be refunded. Refunds need no decryption.
 - **The web page.** A malicious copy of the site could read inputs before encryption. Decryption permits and their keys

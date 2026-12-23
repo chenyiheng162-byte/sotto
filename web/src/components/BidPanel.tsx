@@ -9,8 +9,11 @@ import type { Sale } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { TaskView } from './TaskView.tsx';
+import { TryEncrypt } from './TryEncrypt.tsx';
 import { useTask } from './useTask.ts';
 
+const FAUCET = 'https://www.bnbchain.org/en/testnet-faucet';
+const FAUCET_DOCS = 'https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/';
 const mintAbi = parseAbi(['function mint(address to, uint256 amount)']);
 const SHIELD = [1000n, 5000n].map((n) => n * 10n ** 6n);
 
@@ -45,6 +48,12 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         <h2 id="bid-title">Place a sealed bid</h2>
         <p>Pick a price on the ladder, then connect a wallet to bid.</p>
         <button onClick={connect}>Connect wallet</button>
+        <p className="fine">
+          A real bid needs a little tBNB for gas. The <a href={FAUCET} target="_blank" rel="noreferrer">BNB Chain faucet</a>{' '}
+          asks for 0.002 BNB on mainnet (<a href={FAUCET_DOCS} target="_blank" rel="noreferrer">other faucets</a>). With
+          tBNB you can also <a href="#/launch">open your own 10-minute sale</a> and run it to the end.
+        </p>
+        <TryEncrypt sale={sale} rung={rung} />
       </section>
     );
   }
@@ -117,7 +126,9 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
       {sale.bidCount < 5 && (
         <p className="fine">
-          Few bids so far. If it stays that way, the totals published after closing could reveal a lot about each bidder.
+          {sale.bidCount === 0
+            ? 'No bids yet. If yours stays the only one, the totals published after closing give away your budget, and can give away your limit price too.'
+            : `Only ${sale.bidCount} ${sale.bidCount === 1 ? 'bid' : 'bids'} so far. With this few, the totals published after closing can say a lot about yours.`}
         </p>
       )}
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>

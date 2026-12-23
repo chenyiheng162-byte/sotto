@@ -20,7 +20,8 @@
   "scripts": {
     "chain": "hardhat node --network hardhatMainnet --port 8545",
     "compile": "hardhat build",
-    "test": "hardhat test test/SottoSale.ts test/SottoCurveModule.ts",
+    "test": "hardhat test test/SottoSale.ts test/SottoCurveModule.ts test/leak.ts",
+    "leakage": "node scripts/leakage.mjs",
     "typecheck": "tsc --noEmit && npm --prefix web exec tsc -- --noEmit -p web",
     "abi": "node scripts/export-abi.mjs",
     "deploy:local": "CHAIN=local node scripts/deploy.mjs",

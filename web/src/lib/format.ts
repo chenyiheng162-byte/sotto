@@ -34,7 +34,7 @@ export function errorText(error: unknown): string {
   if (e.code === 4001 || e.cause?.code === 4001) return 'You declined the request in your wallet. Nothing was sent.';
   const text = e.shortMessage ?? e.message ?? String(error);
   if (/insufficient funds|exceeds the balance/i.test(text)) {
-    return 'This wallet has no tBNB for gas. Get some from a BSC testnet faucet, then try again.';
+    return 'This wallet has no tBNB for gas. Get some from a BSC testnet faucet (docs.bnbchain.org lists them), then try again.';
   }
   return text.split('\n')[0]!.slice(0, 220);
 }

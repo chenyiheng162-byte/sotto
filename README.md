@@ -5,14 +5,21 @@
 Token launches leak intent. Public bids show bots what others will pay, so launches get sniped, copied and
 front-run. Commit–reveal auctions hide bids only until the reveal, then publish all of them, losers included.
 
-In Sotto, a bid is a limit price and a budget, both encrypted in the browser with the
-[Zama Protocol](https://docs.zama.org/protocol). The contract adds up the demand curve **while it is encrypted**,
-finds the clearing price under encryption, and then opens exactly three numbers. Those three numbers prove the price is
-right. The sale never opens anything else in public.
+In Sotto, a bid is a limit price and a budget, **both** encrypted in the browser with the
+[Zama Protocol](https://docs.zama.org/protocol), so no bid ever goes on a public price book. The contract adds up the
+demand curve while it is encrypted, finds the clearing price under encryption, and then opens exactly three numbers,
+from which anyone can check the pricing rule. The sale never opens anything else in public.
 
 **[Try it on BSC testnet](https://chenyiheng162-byte.github.io/sotto/)** or
 **[watch the 2-minute demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4)**. You need a little tBNB for gas; the test USDC is free in the app.
 [The Whisper sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179) takes bids until 31 January 2027, 23:59 UTC.
+
+**No wallet?** Open a sale to read what the chain stores for each bid. On an open sale you can run the real encryption
+in your browser without sending anything to the chain. On a settled sale, press "Run the checks" and read "What this
+sale revealed".
+
+To bid you need tBNB. The [BNB Chain faucet](https://www.bnbchain.org/en/testnet-faucet) asks for 0.002 BNB on mainnet;
+the [docs list other faucets](https://docs.bnbchain.org/bnb-smart-chain/developers/faucet/).
 
 > Unaudited hackathon software. BSC testnet and test tokens only.
 
@@ -31,7 +38,7 @@ right. The sale never opens anything else in public.
 
 ### The clearing certificate
 
-| Public number | What it proves |
+| Public number | What it shows |
 | --- | --- |
 | Clearing rung `k` | The price everyone pays, `p[k]` |
 | `D[k]`, total budget at rung `k` or higher | `D[k] ≥ lots × p[k]`: the whole supply sells at this price |
@@ -41,13 +48,21 @@ The same numbers fix the allocation. Bids above `k` are filled first, bids at `k
 below `k` are refunded. If demand never covers the supply, everyone is filled at the lowest price and unsold tokens go
 back to the issuer. "Run the checks" on a sale page repeats the verification in the browser with a fresh decryption.
 
+**What this checks, and what it does not.** Anyone can confirm that the contract applied its pricing and allocation rule
+to the three numbers. They are not an independent proof that the two totals are the true sums of the bids: the price and
+the totals come from the same encrypted computation and the same KMS signatures.
+
+**Why publish the totals and not only the price.** They turn the divisors of the pro-rata rule into plaintext. So bids at
+the clearing rung share what is left in proportion to budget, each claim is computed on its own, and closing never loops
+over bids. The cost is that two sums become public, which matters when there are few bids.
+
 ## Who can see what
 
 | Information | Visible to |
 | --- | --- |
 | A bid's limit price, budget, fill and refund | The bidder, and any viewer the bidder grants |
 | The rest of the demand curve | Nobody, including the issuer |
-| The three certificate numbers | Everyone, after the sale closes |
+| The three certificate numbers | Everyone, after the sale closes. With one bid, they reveal that bid |
 | Bidder addresses, bid times, number of bids | Everyone |
 | Amounts moved between USDC and cUSDC | Everyone |
 
@@ -60,7 +75,8 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 30 tests, about 20 seconds
+npm run compile && npm test        # 30 contract tests and 3 for the leak panel, about 20 seconds
+npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
 Full demo on a local chain, in three terminals:
@@ -154,7 +170,7 @@ round opens at the certified price. See [docs/OPENFOUR.md](docs/OPENFOUR.md) for
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour module |
-| `test/` | 30 tests, including 25 random sales checked against an independent model in `model.ts` |
+| `test/` | 30 contract tests, including 25 random sales checked against an independent model in `model.ts`, and 3 for the leak panel |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour integration |
@@ -168,10 +184,22 @@ on the limits described in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 ## Prior work and what is new
 
 Uniform-price auctions and sealed bids are old ideas, and encrypted auctions exist as FHEVM examples. Sotto builds on
-Zama's FHEVM library, OpenZeppelin's ERC-7984 contracts and Zama's Hardhat template. What is new here is the design:
+Zama's FHEVM library, OpenZeppelin's ERC-7984 contracts and Zama's Hardhat template. Zama ran a
+[sealed-bid auction on its own protocol](https://docs.zama.org/auction/how-it-works) with a different trade-off:
+
+| | Commit–reveal | Zama Public Auction | Sotto |
+| --- | --- | --- | --- |
+| A bid's price | Public after the reveal | Public | Encrypted |
+| A bid's size | Public after the reveal | Encrypted | Encrypted (a budget) |
+| Losing bids | Published at the reveal | Price is public; size after settlement not documented there | Stay encrypted |
+| Bids at the clearing price | Depends on the contract | Pro rata | Pro rata by budget |
+| Extra public totals | All bids | Not documented there | Demand at the clearing price and one step above |
+
+Sotto's price is one rung of a public ladder of at most 16, which is what lets the price stay encrypted. What is new here
+is the design:
 
 - an encrypted demand curve over a public ladder, so bidding and closing cost does not grow with the number of bids;
-- a three-number clearing certificate, which makes the price checkable without opening the bids or the curve;
+- a three-number clearing certificate, which lets anyone check the pricing rule without opening the bids or the curve;
 - claims that look the same for winners and losers.
 
 ## License
