@@ -23,8 +23,10 @@ Privacy, FHE, DeFi, Launchpad, BNB Chain, Zama, Flap
 ## Links
 
 - Code: https://github.com/chenyiheng162-byte/sotto
-- App (the sealed sale; no Flap pages yet): https://chenyiheng162-byte.github.io/sotto/
-- Video (the sealed sale; a Flap video still has to be recorded): https://chenyiheng162-byte.github.io/sotto/demo.mp4
+- App: https://chenyiheng162-byte.github.io/sotto/ (the sealed sale; the Flap page there only reads Flap's Portal, once
+  this branch is deployed)
+- Video (Flap, silent with captions): https://github.com/chenyiheng162-byte/sotto/blob/main/docs/flap-demo.mp4
+- Video (the sealed sale): https://chenyiheng162-byte.github.io/sotto/demo.mp4
 - X post: keep the link already in the entry
 
 ## Paragraph to append to the description
@@ -46,12 +48,16 @@ confidential WBNB, the raise, and a winner's fill once they redeem it.
 - `npm run fork:flap` checks the Launcher against Flap's real Pool Launch Portal on local forks of BSC testnet. It runs
   in two passes: the sealed round with Hardhat's mock FHE (the factory marked enabled in the forked state), then the
   launch on a chain 97 fork with that result written into the sale. The PancakeSwap pool opened at the certified price.
+- A Flap launch page in the web app: create, bid, settle, launch, claim and redeem on a local chain, with a stand-in
+  Portal and mock encryption. On BSC testnet it only reads Flap's Portal.
 - 10 Launcher tests cover the pool price, refunds, access control and the order of steps (40 tests in total)
 
 ## Limits
 
-Unaudited. Not deployed to a public network, so real Zama encryption and Flap's launch have not run together. Not in the web app. Mainnet use needs Flap to audit and enable the factory.
-See docs/FLAP.md and docs/LIMITATIONS.md.
+Unaudited. Not deployed to a public network, so real Zama encryption and Flap's launch have never run together. The web
+pages run the Flap flow only on a local chain: the Portal there is a stand-in and the encryption is a mock, and there is
+no refund screen. The fork check is two passes, not one continuous run. Mainnet use needs Flap to audit and enable the
+factory. See docs/FLAP.md and docs/LIMITATIONS.md.
 
 ## Built with
 
@@ -61,30 +67,24 @@ Solidity, Zama FHEVM, ERC-7984, OpenZeppelin Confidential Contracts, Flap Pool L
 
 Sotto's sealed sale, web app, OpenFour module and testnet deployment existed before the Flap work and were already
 entered in this hackathon. New: `contracts/flap/` (SottoLauncher, SottoLauncherFactory), its tests and mocks,
-`scripts/flap-fork.ts` and `docs/FLAP.md`. The files in `contracts/flap/vendor/` are Flap's, as listed in NOTICE.md.
-The new code was written with AI assistance.
+`scripts/flap-fork.ts`, the Flap launch page, `scripts/flap-local.mjs`, the demo recorder and `docs/FLAP.md`. The files
+in `contracts/flap/vendor/` are Flap's, as listed in NOTICE.md. The new code, the demo recording and this text were made
+with AI assistance.
 
-## Demo script (under 2 minutes)
+## Demo video
 
-Screen recording of a terminal and the existing web app. Say on screen that the Flap part has no web pages yet.
-
-| Time | Screen | Narration |
-| --- | --- | --- |
-| 0:00–0:15 | README, Flap Pool Launch section | Public launches leak what buyers will pay. SottoLauncher is a Flap Pool Launch whose raise is a sealed round. |
-| 0:15–0:40 | Web app, placing a bid on a Sotto sale | A bid is a limit price and a budget, both encrypted in the browser. This is the existing Sotto sale that the Launcher reuses. |
-| 0:40–0:55 | docs/FLAP.md, sequence diagram | The Portal creates the Launcher. It sells vouchers, settles the sale, and opens the pool with the whole raise. |
-| 0:55–1:35 | Terminal, `npm run fork:flap` (cut the waiting) | On forks of BSC testnet, against Flap's real Portal. Pass one: three sealed bids and one certified price, with a mock of the encryption. Pass two: that result is carried to a second fork, where the PancakeSwap pool opens at the certified price and vouchers redeem one for one. |
-| 1:35–1:55 | docs/FLAP.md, "Status and limits" | Unaudited and not yet on a public network. Mainnet needs Flap to audit and enable the factory. |
+`docs/flap-demo.mp4`, silent with English captions, recorded by `scripts/record-flap.mjs` from headless Chrome. It shows
+the Flap page on a local chain (stand-in Portal, mock encryption, clock moved past the deadline; the captions say so), then
+a live read-only call to Flap's Portal on BSC testnet.
 
 ## Remaining steps
 
 | Step | Who |
 | --- | --- |
 | Merge `feat/flap-pool-launch` and push | Project owner |
-| Record the video above and upload it | Project owner |
+| Watch the video | Project owner |
 | Edit the HackQuest entry: add the track, the paragraph and the new links | Project owner |
 | Post on X about the Flap update | Project owner |
 | Optional: deploy to BSC testnet (steps in docs/FLAP.md; needs a wallet signature and tBNB; deploy script not written) | Project owner |
-| Optional: web pages for bidding on a Launcher's sale | Not started |
 
 Deadline: 2027-01-15 23:59 UTC.

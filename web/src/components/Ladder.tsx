@@ -3,13 +3,13 @@ import type { CSSProperties } from 'react';
 import { usd } from '../lib/format.ts';
 import { Phase, target, type Sale } from '../lib/sale.ts';
 
-type Props = { sale: Sale; picked?: number; onPick?: (rung: number) => void };
+type Props = { sale: Sale; picked?: number; onPick?: (rung: number) => void; unit?: string };
 
 /**
  * The public price ladder. While bids are sealed every rung is the same redacted strip, because the
  * page has nothing else to show. After settlement only the certified rungs get a real bar.
  */
-export function Ladder({ sale, picked, onPick }: Props) {
+export function Ladder({ sale, picked, onPick, unit = 'USDC' }: Props) {
   const c = sale.certificate;
   const settled = sale.phase === Phase.Settled;
   const covered = settled && c.demandAt >= target(sale, c.rung);
@@ -22,7 +22,7 @@ export function Ladder({ sale, picked, onPick }: Props) {
     if (settled && k === c.rung) known = c.demandAt;
     if (covered && k === c.rung + 1) known = c.demandAbove;
     const clears = settled && k === c.rung;
-    const label = known !== undefined ? `${usd(known)} USDC bid at this price or higher` : 'Sealed';
+    const label = known !== undefined ? `${usd(known)} ${unit} bid at this price or higher` : 'Sealed';
     const inner = (
       <>
         <span className="price mono">{usd(price)}</span>
@@ -42,11 +42,11 @@ export function Ladder({ sale, picked, onPick }: Props) {
     return (
       <li key={k} className={className}>
         {onPick ? (
-          <button type="button" aria-pressed={picked === k} aria-label={`Limit price ${usd(price)} USDC per lot`} onClick={() => onPick(k)}>
+          <button type="button" aria-pressed={picked === k} aria-label={`Limit price ${usd(price)} ${unit} per lot`} onClick={() => onPick(k)}>
             {inner}
           </button>
         ) : (
-          <div aria-label={`${usd(price)} USDC per lot. ${label}`}>{inner}</div>
+          <div aria-label={`${usd(price)} ${unit} per lot. ${label}`}>{inner}</div>
         )}
       </li>
     );
@@ -55,11 +55,11 @@ export function Ladder({ sale, picked, onPick }: Props) {
   return (
     <figure className="ladder">
       <div className="ladder-head" aria-hidden="true">
-        <span>Price</span><span>Demand at this price or higher</span><span>USDC</span>
+        <span>Price</span><span>Demand at this price or higher</span><span>{unit}</span>
       </div>
       <ol>{rows.reverse()}</ol>
       <figcaption>
-        <span className="key-need" /> Demand needed to sell every token at that price. Prices are in USDC per lot.
+        <span className="key-need" /> Demand needed to sell every token at that price. Prices are in {unit} per lot.
       </figcaption>
     </figure>
   );

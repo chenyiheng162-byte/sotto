@@ -26,6 +26,7 @@
     "abi": "node scripts/export-abi.mjs",
     "deploy:local": "CHAIN=local node scripts/deploy.mjs",
     "demo:local": "CHAIN=local node scripts/scenario.mjs",
+    "flap:local": "node scripts/flap-local.mjs",
     "web:local": "VITE_CHAIN=local npm --prefix web run dev",
     "wallets": "node scripts/wallets.mjs",
     "simulate:testnet": "node scripts/simulate-testnet.mjs",

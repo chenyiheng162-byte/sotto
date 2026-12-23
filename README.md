@@ -155,7 +155,16 @@ round opens at the certified price. See [docs/OPENFOUR.md](docs/OPENFOUR.md) for
 confidential WBNB, one price for every winner, and the whole raise opens the PancakeSwap pool at that price. If the
 launch cannot happen, voucher holders get the raise back. `npm run fork:flap` checks it against Flap's real Portal on
 local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
-It is not deployed to a public network, and the web app does not drive it yet. See [docs/FLAP.md](docs/FLAP.md).
+It is not deployed to a public network. See [docs/FLAP.md](docs/FLAP.md).
+
+The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
+encryption. On BSC testnet it only reads Flap's Portal. Captioned, silent recording: [docs/flap-demo.mp4](docs/flap-demo.mp4).
+
+```bash
+npm run chain        # terminal 1
+npm run flap:local   # terminal 2, once
+npm run web:local    # then open http://127.0.0.1:5199/#/flap
+```
 
 ### Reused from Sotto, and added for Flap
 
@@ -165,8 +174,9 @@ It is not deployed to a public network, and the web app does not drive it yet. S
 | Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `docs/FLAP.md` |
 | Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
 
-The web app and the BSC testnet deployment above are Sotto's sealed sale and OpenFour module. They do not include the
-Flap Launcher.
+The BSC testnet deployment above is Sotto's sealed sale and OpenFour module. It does not include the Flap Launcher. Also
+added for Flap: `web/src/components/Flap.tsx`, `web/src/lib/flap.ts`, `scripts/flap-local.mjs` and
+`scripts/record-flap.mjs`.
 
 ## Repository
 
