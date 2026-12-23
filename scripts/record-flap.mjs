@@ -205,7 +205,7 @@ try {
 const list = frames.map((f, i) => `file '${f.file}'\nduration ${(((frames[i + 1]?.t ?? f.t + 200) - f.t) / 1000).toFixed(3)}`).join('\n');
 writeFileSync(join(dir, 'list.txt'), `${list}\n`);
 const r = spawnSync(process.env.FFMPEG ?? 'ffmpeg', [
-  '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), '-vf', 'fps=12,format=yuv420p',
+  '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), '-vf', 'setpts=PTS*0.85,fps=12,format=yuv420p',
   '-c:v', 'libx264', '-threads', '3', '-crf', '26', '-an', '-movflags', '+faststart', resolve(out),
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 if (r.status !== 0) process.exit(1);

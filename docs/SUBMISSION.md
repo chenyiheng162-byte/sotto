@@ -75,7 +75,8 @@ with AI assistance.
 
 `docs/flap-demo.mp4`, silent with English captions, recorded by `scripts/record-flap.mjs` from headless Chrome. It shows
 the Flap page on a local chain (stand-in Portal, mock encryption, clock moved past the deadline; the captions say so), then
-a live read-only call to Flap's Portal on BSC testnet.
+a live read-only call to Flap's Portal on BSC testnet, then the text output of
+an `npm run fork:flap` run made separately (labelled as recorded output on screen). About 83 seconds.
 
 ## Remaining steps
 
