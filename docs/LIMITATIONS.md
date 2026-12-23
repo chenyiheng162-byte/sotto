@@ -26,11 +26,12 @@
 
 - The payment token is a test token that anyone can mint.
 - Local tests use Zama's cleartext mock: it checks logic and access rules, not cryptography. Testnet uses real FHE.
-- The OpenFour module is tested against OpenFour's published interfaces, not against a running OpenFour Core.
+- The OpenFour module has run against OpenFour Core only on a local fork of BSC testnet
+  ([OPENFOUR.md](OPENFOUR.md)). It is not registered with OpenFour.
 
 ## Next steps
 
-1. Register a Sotto preset on a forked OpenFour testnet Registry and run one launch through it end to end.
+1. Sell one token in both rounds with a custom OpenFour token module, then run the preset on a public testnet.
 2. Add an optional minimum number of bidders before a certificate is opened, to protect small sales.
 3. Add an allowlist hook for issuers who need one.
 4. Commission an audit, then do a mainnet pilot with capped raises.

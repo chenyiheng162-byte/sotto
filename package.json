@@ -22,6 +22,7 @@
     "compile": "hardhat build",
     "test": "hardhat test test/SottoSale.ts test/SottoCurveModule.ts test/leak.ts",
     "leakage": "node scripts/leakage.mjs",
+    "openfour:fork": "node scripts/openfour-fork.mjs",
     "typecheck": "tsc --noEmit && npm --prefix web exec tsc -- --noEmit -p web",
     "abi": "node scripts/export-abi.mjs",
     "deploy:local": "CHAIN=local node scripts/deploy.mjs",

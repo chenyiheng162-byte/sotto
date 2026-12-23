@@ -1,0 +1,90 @@
+{
+  "note": "Local fork of BSC testnet. None of these transactions exist on a public chain.",
+  "openfourDocs": "https://github.com/four-meme-community/openfour-docs/tree/079a45e",
+  "forkBlock": 149201760,
+  "ranAt": "2026-12-23T21:02:21.634Z",
+  "steps": [
+    {
+      "step": "OpenFour fork tool: private proxy set on the fork",
+      "result": "ok",
+      "core": "0x49800Be508Bc97430CAb23a323B87199600380F2",
+      "registry": "0x8fE897b882688f628907fE60FE590F9835A67E15"
+    },
+    {
+      "step": "Register SottoCurveModule and a preset on the forked Registry",
+      "result": "ok",
+      "curveModuleImplementation": "0xeefed74028df8443ad3b3c0776726426412141bf",
+      "presetId": "20270115001",
+      "validator": "SottoPresetValidator"
+    },
+    {
+      "step": "Create a token through Core while the sale is unsettled",
+      "result": "ok",
+      "salePhase": "Clearing",
+      "token": "0x740aA5F358e74df9D6fae21D0bAc1866C9B5B19b",
+      "declaredRaise": "400"
+    },
+    {
+      "step": "Buy before the sealed round settles",
+      "result": "refused",
+      "reason": "CoreErrCurveRejected()"
+    },
+    {
+      "step": "The module's answer to Core at that moment",
+      "result": "ok",
+      "reason": "Sealed round not settled"
+    },
+    {
+      "step": "Settle the sale by replaying its testnet finalize() call",
+      "result": "ok",
+      "salePhase": "Settled",
+      "originalTx": "0x071d4faeaa2a24ecdd5cf3d8ace20f719607d467e5c606751f4af0c42df0ce43",
+      "certifiedPricePerLot": "2",
+      "modulePricePerToken": "0.000002"
+    },
+    {
+      "step": "Who holds the new token before anyone buys",
+      "result": "ok",
+      "vault": "198000000",
+      "creator": "0"
+    },
+    {
+      "step": "Buy 10M tokens at the certified price",
+      "result": "ok",
+      "received": "10000000",
+      "paidIncludingFees": "20.1",
+      "toVault": "20"
+    },
+    {
+      "step": "Sell back to the curve",
+      "result": "refused",
+      "reason": "CoreErrCurveRejected()"
+    },
+    {
+      "step": "Open a second sealed sale of OpenFour-issued tokens already bought (sellExisting)",
+      "result": "ok"
+    },
+    {
+      "step": "Buy out the public round",
+      "result": "ok",
+      "soldOut": true,
+      "totalRaised": "200"
+    },
+    {
+      "step": "Liquidity in the pool after migration",
+      "result": "ok",
+      "pool": "0x10135e50744bFfA79cCcF9e12D78c10E0A0990C8",
+      "tokens": "98000000",
+      "quote": "196",
+      "openingPricePerToken": "0.000002",
+      "certifiedPricePerToken": "0.000002"
+    },
+    {
+      "step": "Vault phase at the end",
+      "result": "ok",
+      "phase": "Migrated",
+      "declaredRaise": "400",
+      "raised": "200"
+    }
+  ]
+}

@@ -69,6 +69,27 @@ void describe('SottoCurveModule (OpenFour curve slot)', async () => {
     assert.equal(tagId.length, 18);
   });
 
+  void it('ties the raise declared at creation to the sealed round', async () => {
+    const { sale } = await launch({ lots: 100n, tokensPerLot: 1000n, minRaise: 0n, ladder: [USDC(1), USDC(2), USDC(3)] });
+    const validator = await viem.deployContract('SottoPresetValidator', [factory.address]);
+    const params = (at: Address, raiseAmount: bigint) => ({
+      name: 'Murmur', symbol: 'MURMUR', tokenUri: '', maxSupply: 0n, saleAmount: 100_000n * 10n ** 18n, raiseAmount,
+      quoteAsset: TOKEN, tokenSalt: create.tokenSalt, tokenParams: '0x', vaultParams: '0x',
+      curveParams: encode(at, 18, 0), tradeParams: '0x', migrateParams: '0x', customDataParams: '0x',
+    }) as const;
+
+    // Before settlement: the top rung, 3 USDC per 1000 tokens.
+    await validator.read.validate([1n, params(sale.address, 300n * 10n ** 18n)]);
+    await assert.rejects(validator.read.validate([1n, params(sale.address, 200n * 10n ** 18n)]), /RaiseMismatch/);
+    await assert.rejects(validator.read.validate([1n, params(CORE, 300n * 10n ** 18n)]), /UnknownSale/);
+
+    await fund(alice, USDC(250), sale.address);
+    await bid(sale, alice, 1, USDC(250));
+    await settle(sale);
+    await validator.read.validate([1n, params(sale.address, 200n * 10n ** 18n)]);
+    await assert.rejects(validator.read.validate([1n, params(sale.address, 300n * 10n ** 18n)]), /RaiseMismatch/);
+  });
+
   void it('rejects foreign sales, bad params and re-initialisation', async () => {
     const { sale } = await launch({ lots: 1n, tokensPerLot: 1n, minRaise: 0n, ladder: [1n, 2n] });
     const module = await clone();
