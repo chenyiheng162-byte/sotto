@@ -1,5 +1,8 @@
 // Opens the replay page in headless Chrome at phone width: no sideways scrolling, every BscScan link of the data is
-// there, and the page asks nothing from anywhere but its own server (so it cannot read or write the chain).
+// there, and loading it asks nothing from anywhere but its own server. Long handles start folded and can be copied.
+// With the browser offline, or the node unreachable, “Run the checks” says “Not checked” and shows no “Pass”.
+// With LIVE=1 it also blocks the decryption module and Zama's relayer in turn (same result), then runs the checks
+// against BSC testnet and expects five passes. That needs the public node and relayer, so CI does not do it.
 //   node scripts/check-replay-page.mjs http://127.0.0.1:5198/ [screenshot.png]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,10 +11,11 @@ import { open } from './browser.mjs';
 const [app, shot] = process.argv.slice(2);
 assert.ok(app, 'give the address of the app');
 const data = JSON.parse(readFileSync(new URL('../web/src/replay.json', import.meta.url), 'utf8'));
+const LIVE = !!process.env.LIVE;
 const hashes = [data.open, data.close, data.finalize, ...data.bids.flatMap((b) => [b.sealed, b.claim])]
   .map((s) => s.tx).concat(data.bids.map((b) => b.shield));
 
-setTimeout(() => { console.error('timed out'); process.exit(1); }, 60_000).unref();
+setTimeout(() => { console.error('timed out'); process.exit(1); }, 300_000).unref();
 const page = await open({ app, rpcUrl: 'http://127.0.0.1:9', address: `0x${'0'.repeat(40)}`, width: 375, height: 740 });
 try {
   await page.go('#/');
@@ -43,6 +47,61 @@ try {
   assert.deepEqual(outside, [], 'the replay page made a request elsewhere');
   assert.deepEqual(page.errors, []);
   console.log(`ok  #/replay at 375 px: ${hashes.length} transaction links, no outside requests`);
+
+  const handles = data.bids.flatMap((b) => [b.sealed.rung, b.sealed.budget, b.claim.spend, b.claim.tokens]);
+  const main = () => page.js(`document.querySelector('main').innerText`);
+  const folded = await main();
+  assert.ok(handles.every((h) => !folded.includes(h) && folded.includes(`${h.slice(0, 10)}…${h.slice(-6)}`)), 'handles are not folded');
+  await page.js(`Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } })`);
+  await page.click('Copy');
+  assert.equal(await page.js('window.__copied'), handles[0]);
+  await page.js(`document.querySelectorAll('.handle button[aria-expanded]').forEach((b) => b.click())`);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok((await main()).includes(handles.at(-1)), 'a handle does not open');
+  assert.ok(await page.js('document.documentElement.scrollWidth') <= 375, 'open handles make the page too wide');
+  console.log(`ok  #/replay: ${handles.length} handles fold, open and copy`);
+
+  await page.click('Go to the live check');
+  const top = `document.getElementById('check').getBoundingClientRect().top`;
+  await page.waitFor(`${top} >= -1 && ${top} < 400`, 'the button at the top to lead to the checks', 10_000);
+
+  /** `who` is the part that has to be named as the one that failed. */
+  const notChecked = async (what, who) => {
+    await page.click('Run the checks');
+    await page.waitFor(`!!document.querySelector('.audit .error, .audit .checks')`, what, 50_000);
+    const text = await page.js(`document.querySelector('.audit .outcome').innerText`);
+    assert.match(text, /^Not checked\./, `${what}: ${text}`);
+    assert.ok(text.includes(who), `${what}: ${text}`);
+    assert.equal(await page.js(`document.querySelectorAll('.audit .checks li').length`), 0);
+    console.log(`ok  #/replay, ${what}: not checked`);
+  };
+  await page.cdp('Network.enable');
+  const network = (offline) => page.cdp('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await network(true);
+  await notChecked('browser offline', 'This browser is offline.');
+  await network(false);
+  await page.cdp('Network.setBlockedURLs', { urls: ['*publicnode.com*'] });
+  await notChecked('node unreachable', 'The public BSC testnet node');
+
+  if (LIVE) {
+    // These two come after a successful chain read, so they need the public node. The page's own decryption module has
+    // “zama” in its file name, so each is blocked by its exact address.
+    await page.cdp('Network.setBlockedURLs', { urls: ['*/assets/fhe-zama*'] });
+    await notChecked('decryption code missing', 'The decryption code did not load');
+    // A fresh document, because some browsers keep a module that failed to load until the page is reloaded.
+    await page.cdp('Network.setBlockedURLs', { urls: ['*://relayer.testnet.zama.org/*'] });
+    await page.cdp('Page.navigate', { url: 'about:blank' });
+    await page.go('#/replay');
+    await notChecked('relayer unreachable', 'Zama’s relayer');
+    // The same page recovers without a reload.
+    await page.cdp('Network.setBlockedURLs', { urls: [] });
+    await page.click('Run the checks');
+    await page.waitFor(`!!document.querySelector('.audit .error, .audit .checks')`, 'the live checks', 60_000);
+    const passed = await page.js(`[...document.querySelectorAll('.audit .checks li')].map((l) => l.className)`);
+    assert.deepEqual(passed, Array(5).fill('ok'), await page.js(`document.querySelector('.audit .outcome').innerText`));
+    assert.ok(await page.js('document.documentElement.scrollWidth') <= 375);
+    console.log('ok  #/replay, live: five checks pass at 375 px, no wallet');
+  }
 } finally {
   await page.close();
 }

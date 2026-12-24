@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { addressUrl, txUrl } from '../lib/chain.ts';
 import { short, tokens, usd } from '../lib/format.ts';
+import { loadSale } from '../lib/sale.ts';
 import data from '../replay.json';
+import { Audit } from './Audit.tsx';
 import { Revealed } from './Revealed.tsx';
 
-// Recorded from BSC testnet by scripts/replay-data.mjs. This page reads nothing from the chain and sends nothing.
+// Recorded from BSC testnet by scripts/replay-data.mjs. The page reads nothing until “Run the checks” is pressed, and
+// sends no transaction.
 const ladder = data.ladder.map(BigInt);
 const lots = BigInt(data.lots);
 const c = data.certificate;
@@ -15,6 +18,8 @@ const sale = {
   lots,
   certificate: { rung: c.rung, demandAt: BigInt(c.demandAt), demandAbove: BigInt(c.demandAbove) },
 };
+const shown = sale.certificate;
+const load = () => loadSale(data.sale as `0x${string}`);
 const price = (rung: number) => usd(ladder[rung]!);
 /** What it takes to sell every lot at this rung. */
 const toSellAll = (rung: number) => usd(lots * ladder[rung]!);
@@ -28,6 +33,30 @@ function Bidder({ address }: { address: string }) {
   return <a className="mono" href={addressUrl(address)} target="_blank" rel="noreferrer">{short(address)}</a>;
 }
 
+/** An encrypted value's 32-byte handle: folded to both ends, opens on click, copies whole. */
+function Handle({ value, name }: { value: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard access: show the whole value so it can be selected by hand.
+      setOpen(true);
+    }
+  };
+  return (
+    <span className="handle">
+      <button type="button" className="quiet mono" aria-expanded={open} title="Show or hide the whole handle" onClick={() => setOpen(!open)}>
+        {open ? value : `${value.slice(0, 10)}…${value.slice(-6)}`}
+      </button>
+      <button type="button" className="quiet" aria-label={`Copy the handle of ${name}`} onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+    </span>
+  );
+}
+
 export function Replay() {
   return (
     <div className="replay">
@@ -36,9 +65,12 @@ export function Replay() {
         <h1>A real sale, step by step</h1>
         <p className="banner">
           <b>This is a replay</b> of a sale that settled on BSC testnet on {new Date(data.open.time * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.
-          The data below was recorded from the chain. No wallet is needed and this page sends nothing. The transaction
-          links open BscScan.
+          The data below was recorded from the chain. No wallet is needed and this page sends no transaction; you can
+          check the certificate against the live chain in step 3. The transaction links open BscScan.
         </p>
+        <button type="button" className="secondary" onClick={() => document.getElementById('check')?.scrollIntoView({ block: 'start' })}>
+          Go to the live check
+        </button>
         <p className="summary">
           {tokens(lots * BigInt(data.lotUnits))} test tokens in {data.lots} lots, prices from {price(0)} to{' '}
           {price(ladder.length - 1)} test USDC per lot. We ran it ourselves: a script played the issuer and all{' '}
@@ -59,8 +91,8 @@ export function Replay() {
             <div className="sealed-result" key={b.sealed.tx}>
               <p><b>Bid {i + 1}</b> from <Bidder address={b.bidder} /> at {clock(b.sealed.time)}</p>
               <dl>
-                <dt>Limit price</dt><dd className="mono handles">{b.sealed.rung}</dd>
-                <dt>Budget</dt><dd className="mono handles">{b.sealed.budget}</dd>
+                <dt>Limit price</dt><dd className="handles"><Handle value={b.sealed.rung} name={`bid ${i + 1}’s limit price`} /></dd>
+                <dt>Budget</dt><dd className="handles"><Handle value={b.sealed.budget} name={`bid ${i + 1}’s budget`} /></dd>
               </dl>
               <p className="fine"><Tx hash={b.sealed.tx}>Bid transaction</Tx> · <Tx hash={b.shield}>the 1,000 USDC conversion</Tx></p>
             </div>
@@ -93,6 +125,8 @@ export function Replay() {
             highest price that sells everything.
           </p>
           <p><Tx hash={data.finalize.tx}>Settlement transaction</Tx>, {clock(data.finalize.time)}</p>
+          <h3 id="check">Check it now</h3>
+          <Audit load={load} shown={shown} />
         </li>
         <li className="panel">
           <h2>4. Claim</h2>
@@ -105,8 +139,8 @@ export function Replay() {
             <div className="sealed-result" key={b.claim.tx}>
               <p><b>Bid {i + 1}</b>, <Bidder address={b.bidder} /></p>
               <dl>
-                <dt>Spent</dt><dd className="mono handles">{b.claim.spend}</dd>
-                <dt>Tokens</dt><dd className="mono handles">{b.claim.tokens}</dd>
+                <dt>Spent</dt><dd className="handles"><Handle value={b.claim.spend} name={`bid ${i + 1}’s amount spent`} /></dd>
+                <dt>Tokens</dt><dd className="handles"><Handle value={b.claim.tokens} name={`bid ${i + 1}’s token amount`} /></dd>
               </dl>
               <p className="fine"><Tx hash={b.claim.tx}>Claim transaction</Tx></p>
             </div>
@@ -138,9 +172,8 @@ export function Replay() {
       </section>
 
       <p className="wide">
-        <a className="cta" href={`#/sale/${data.sale}`}>Check this sale against the live chain</a>
+        <a className="cta" href={`#/sale/${data.sale}`}>Open this sale’s live page</a>
       </p>
-      <p className="fine">That page reads the contract now; press “Run the checks” there. It needs no wallet either.</p>
     </div>
   );
 }

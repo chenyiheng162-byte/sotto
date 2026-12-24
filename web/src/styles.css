@@ -69,6 +69,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .intro p .cta { font-size: 1.05rem; }
 .replay { max-width: 48rem; }
 .replay .banner { margin: 1rem 0; }
+.replay .sale-head .secondary { margin-bottom: 1rem; }
 .replay .cta { margin: 1.25rem 0 0.5rem; }
 .steps { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 1.25rem; }
 .steps .sealed-result { width: 100%; border-top: 1px solid var(--line); padding-top: 0.8rem; }
@@ -81,6 +82,14 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .sealed-result dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
 .sealed-result dd { margin: 0; }
 .handles { font-size: 0.875rem; }
+.handle { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.handle button { font-size: inherit; min-width: 0; padding-block: 0.3rem; text-align: left; overflow-wrap: anywhere; }
+.handle button.mono { font-family: var(--mono); padding-inline: 0; }
+.audit { width: 100%; display: grid; gap: 0.9rem; justify-items: start; }
+.audit .outcome { justify-self: stretch; }
+.outcome { display: grid; gap: 0.5rem; }
+.outcome:empty { display: none; }
+.replay h3 { margin: 0.5rem 0 0; }
 @media (max-width: 30rem) {
   .handles { font-size: 0.75rem; }
   .handles th, .handles td { padding-right: 0.4rem; font-size: inherit; }
@@ -104,7 +113,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .banner.done { background: var(--proof-tint); border-color: transparent; }
 .columns { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(19rem, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
 .panel { background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 1.35rem; display: grid; gap: 0.9rem; justify-items: start; }
-.panel > form, .panel > .balance, .panel > .task, .panel > .scroll, .panel > .checks, .panel > .panel-head, .panel > details { width: 100%; justify-self: stretch; }
+.panel > form, .panel > .balance, .panel > .task, .panel > .scroll, .panel > .checks, .panel > .outcome, .panel > .panel-head, .panel > details { width: 100%; justify-self: stretch; }
 .panel form { display: grid; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .panel form input { font-size: 1.35rem; font-family: var(--mono); }
 .wide { margin-top: clamp(1.25rem, 3vw, 2.5rem); }

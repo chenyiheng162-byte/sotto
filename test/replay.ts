@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
+import { auditChecks, part, withTimeout } from '../web/src/lib/audit.js';
 import { revealed } from '../web/src/lib/leak.js';
 
 const json = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -56,5 +57,43 @@ void describe('The replay page data', () => {
       }),
       { kind: 'groups', atPrice: at - above, above },
     );
+  });
+});
+
+void describe('The checks a visitor can run', () => {
+  const c = replay.certificate;
+  const sale = {
+    ladder: replay.ladder.map(BigInt),
+    lots: BigInt(replay.lots),
+    certificate: {
+      rung: c.rung, price: BigInt(c.price), demandAt: BigInt(c.demandAt), demandAbove: BigInt(c.demandAbove),
+      raised: BigInt(c.raised), soldUnits: 0n,
+    },
+  };
+  const values = [BigInt(c.rung), sale.certificate.demandAt, sale.certificate.demandAbove];
+  const closed = Array<boolean>(2 * replay.ladder.length).fill(false);
+  const shown = { rung: c.rung, demandAt: sale.certificate.demandAt, demandAbove: sale.certificate.demandAbove };
+
+  void it('are five, and all pass for the recorded sale', () => {
+    const out = auditChecks(sale, values, closed, shown);
+    assert.equal(out.length, 5);
+    assert.ok(out.every((x) => x.ok));
+  });
+
+  void it('fail when the decryption, the figures on the page or the curve’s access list disagree', () => {
+    assert.equal(auditChecks(sale, [values[0]!, values[1]! + 1n, values[2]!], closed, shown)[0]!.ok, false);
+    assert.equal(auditChecks(sale, values, closed, { ...shown, demandAbove: 0n })[0]!.ok, false);
+    assert.equal(auditChecks(sale, values, closed.map((_, i) => i === 3), shown)[4]!.ok, false);
+  });
+
+  void it('give no result for missing data', () => {
+    assert.throws(() => auditChecks(sale, [], closed));
+    assert.throws(() => auditChecks(sale, values, []));
+  });
+
+  void it('give up on a node that never answers, and say who it was', async () => {
+    await assert.rejects(part('The node is silent', () => new Promise(() => {}), 20), /^Error: The node is silent \(No answer within/);
+    await assert.rejects(withTimeout(new Promise(() => {}), 20), /No answer within/);
+    assert.equal(await withTimeout(Promise.resolve(7), 1000), 7);
   });
 });
