@@ -30,8 +30,9 @@ the [docs list other faucets](https://docs.bnbchain.org/bnb-smart-chain/develope
 
 1. [Walk through a real sale](https://chenyiheng162-byte.github.io/sotto/#/replay): a replay of a sale settled on BSC
    testnet (sealed bids as ciphertext handles, close, certificate, claims), each step linked to BscScan. The page reads
-   recorded data and sends nothing. After `npm ci`, `node scripts/replay-data.mjs` checks that data against the chain,
-   and `npm test` checks it against [the evidence file](docs/evidence/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E.json).
+   recorded data and sends no transaction. **Run the checks** in step 3 compares its certificate with the live chain,
+   with no wallet. After `npm ci`, `node scripts/replay-data.mjs` checks that data against the chain, and `npm test`
+   checks it against [the evidence file](docs/evidence/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E.json).
 2. [The same sale, live](https://chenyiheng162-byte.github.io/sotto/#/sale/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E): press
    **Run the checks**, then read **What this sale revealed**.
 3. [One bid from that sale](https://testnet.bscscan.com/tx/0x5532d42b14afc9c847ae6657843e185207d08f1ae11e4dc18acf3c1b9d4c0c2c):
@@ -105,7 +106,7 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 47 contract tests, 3 for the leak panel and 3 for the replay page data
+npm run compile && npm test        # 47 contract tests, 3 for the leak panel and 7 for the replay page and its checks
 npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
@@ -254,7 +255,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 3 for the replay page data |
+| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup and recorder, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
