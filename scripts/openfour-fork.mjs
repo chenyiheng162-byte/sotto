@@ -94,20 +94,31 @@ function save() {
 }
 
 // OpenFour's fork tool, unchanged. It only ever sees the local node and the throwaway key.
-// It sends transactions back to back and ethers briefly caches the nonce, so mine on a timer while it runs.
+// It sends transactions back to back and ethers caches the nonce for 250 ms, so a transaction mined sooner than that
+// makes the next one reuse its nonce. Mine each one only after it has waited 400 ms.
 await testClient.setAutomine(false);
-await testClient.setIntervalMining({ interval: 0.3 });
 // The Stock4 sandbox is left out of the address list (a supported option): this launch does not use it.
 const addressList = JSON.parse(readFileSync(`${forkTool}/source/bsctestnet.json`));
 delete addressList.stock4Sih;
 writeFileSync(`${root}cache/openfour-source.json`, JSON.stringify(addressList));
-execFileSync(process.execPath, ['fork-from-chain.js'], {
+const tool = spawn(process.execPath, ['fork-from-chain.js'], {
   cwd: forkTool,
   env: { PATH: process.env.PATH, HOME: process.env.HOME, RPC_URL: rpc, DEPLOYER_PRIVATE_KEY: forkKey,
     SOURCE_DEPLOYMENT: `${root}cache/openfour-source.json` },
   stdio: 'inherit',
 });
-await testClient.setIntervalMining({ interval: 0 });
+let toolExit;
+tool.on('error', () => { toolExit = -1; });
+tool.on('exit', (code) => { toolExit = code ?? -1; });
+while (toolExit === undefined) {
+  const { transactions } = await client.getBlock({ blockTag: 'pending' });
+  if (transactions.length) {
+    await new Promise((r) => setTimeout(r, 400));
+    await testClient.mine({ blocks: 1 });
+  }
+  await new Promise((r) => setTimeout(r, 100));
+}
+if (toolExit !== 0) throw new Error(`OpenFour's fork tool failed (exit ${toolExit})`);
 await testClient.setAutomine(true);
 const fork = JSON.parse(readFileSync(`${forkTool}/out/fork-deployment.json`));
 const of = fork.addresses;
