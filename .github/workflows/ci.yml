@@ -47,6 +47,8 @@ jobs:
           name: web-dist
           path: web/dist
           if-no-files-found: error
+      - name: Settle, claim, refund and retry clicked in the web app
+        run: npm run check:web
       # Last, because it writes local addresses into web/.
       - name: Sealed sale and Flap setup on a local chain
         run: |

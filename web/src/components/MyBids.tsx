@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isAddress, parseEventLogs, zeroHash, type Address, type Hex } from 'viem';
+import { isAddress, zeroHash, type Address, type Hex } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
 import { publicClient } from '../lib/chain.ts';
@@ -7,6 +7,7 @@ import { fheFor } from '../lib/fhe.ts';
 import { errorText, tokens, usd } from '../lib/format.ts';
 import { isSet, Phase, type MyBid, type Sale } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
+import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { TaskView } from './TaskView.tsx';
 import { useTask } from './useTask.ts';
@@ -52,18 +53,15 @@ export function MyBids({ sale, bids, wallet, onDone }: Props) {
     let request: Hex = zeroHash;
     await run('unwrap', [
       ['Request the public tokens', async () => {
-        const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
-        if (!isSet(balance)) throw new Error(`You have no private ${sale.symbol} to unwrap.`);
-        const hash = await write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
-        const { logs } = await publicClient.getTransactionReceipt({ hash });
-        request = parseEventLogs({ abi: wrapperAbi, logs, eventName: 'UnwrapRequested' })[0]!.args.unwrapRequestId;
-        return hash;
+        const { id, tx } = await requestUnwrap(token.address, wallet.address, async () => {
+          const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
+          if (!isSet(balance)) throw new Error(`You have no private ${sale.symbol} to unwrap.`);
+          return write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
+        });
+        request = id;
+        return tx;
       }],
-      [`Receive ${sale.symbol}`, async () => {
-        const fhe = await fheFor(wallet.client);
-        const { values, proof } = await whenReady(() => fhe.decryptPublic([request]));
-        return write(wallet, { ...token, functionName: 'finalizeUnwrap', args: [request, values[0]!, proof] });
-      }],
+      [`Receive ${sale.symbol}`, () => finishUnwrap(wallet, token.address, wallet.address, request)],
     ]);
   };
 

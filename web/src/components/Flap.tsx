@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, parseEventLogs, zeroHash, type Address, type Hex,
+  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, zeroHash, type Address, type Hex,
 } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
@@ -12,6 +12,7 @@ import {
 } from '../lib/flap.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
+import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { Ladder } from './Ladder.tsx';
 import { TaskView } from './TaskView.tsx';
@@ -319,7 +320,8 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       ...(sale.phase === Phase.Bidding
         ? [['Find the clearing price under encryption', () => write(wallet!, { ...at, functionName: 'close' })] as Parameters<typeof run>[1][number]]
         : []),
-      ['Decrypt the three public numbers', async () => {
+      // With no bids there is nothing to certify: closing already ended the sale.
+      ...(sale.bidCount === 0 ? [] : [['Decrypt the three public numbers', async () => {
         const handles = await publicClient.readContract({ ...at, functionName: 'certificateHandles' });
         const fhe = await fheFor(wallet!.client);
         certificate = await whenReady(() => fhe.decryptPublic([...handles]));
@@ -327,7 +329,7 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       ['Settle the sale with them', () => {
         const [r, demandAt, above] = certificate.values;
         return write(wallet!, { ...at, functionName: 'finalize', args: [Number(r), demandAt!, above!, certificate.proof] });
-      }],
+      }]] as Parameters<typeof run>[1]),
     ]);
   };
 
@@ -335,16 +337,11 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
     let request: Hex;
     return act('raise', [
       ['Unwrap the raise', async () => {
-        const hash = await write(wallet!, { ...launcher, functionName: 'unwrapProceeds' });
-        const { logs } = await publicClient.getTransactionReceipt({ hash });
-        request = parseEventLogs({ abi: launcherAbi, logs, eventName: 'ProceedsUnwrapping' })[0]!.args.unwrapRequestId;
-        return hash;
+        const { id, tx } = await requestUnwrap(flap!.cwbnb, address, () => write(wallet!, { ...launcher, functionName: 'unwrapProceeds' }));
+        request = id;
+        return tx;
       }],
-      ['Pay the Launcher in WBNB', async () => {
-        const fhe = await fheFor(wallet!.client);
-        const { values, proof } = await whenReady(() => fhe.decryptPublic([request]));
-        return write(wallet!, { address: flap!.cwbnb, abi: wrapperAbi, functionName: 'finalizeUnwrap', args: [request, values[0]!, proof] });
-      }],
+      ['Pay the Launcher in WBNB', () => finishUnwrap(wallet!, flap!.cwbnb, address, request)],
     ]);
   };
 
@@ -352,6 +349,15 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
   const go = () => act('launch', [['Launch: the raise becomes the pool', () =>
     write(wallet!, { ...launcher, functionName: 'launch', args: [bytesToHex(crypto.getRandomValues(new Uint8Array(32)))] })]]);
 
+  if (sale.phase === Phase.Failed) {
+    return (
+      <section className="panel">
+        <h2>Nothing was sold</h2>
+        <p>The round ended without a raise. Every bidder can claim a full refund below, and no token is created.</p>
+        <TaskView task={task} />
+      </section>
+    );
+  }
   if (launch.stage === 1) {
     return (
       <section className="panel">
@@ -373,7 +379,7 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       {paid && !isLocal && (
         <p className="fine">{FLOOR_NOTE} Fourteen days after bidding closed anyone can call <span className="mono">abort()</span>, and vouchers then redeem for this WBNB. This page has no button for that.</p>
       )}
-      {(!paid || isLocal) && <button disabled={running || sale.phase === Phase.Failed} onClick={!settled ? settle : !paid ? unwrap : go}>
+      {(!paid || isLocal) && <button disabled={running} onClick={!settled ? settle : !paid ? unwrap : go}>
         {!wallet ? 'Connect wallet' : running ? 'Working…' : !settled ? 'Close and settle' : !paid ? 'Unwrap the raise' : 'Launch on the stand-in Portal'}
       </button>}
       <TaskView task={task} />
@@ -390,6 +396,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const { task, run, running } = useTask();
   const { sale, address } = launch;
   const settled = sale.phase === Phase.Settled;
+  const over = settled || sale.phase === Phase.Failed;
   const unclaimed = bids.filter((b) => !b.claimed);
 
   const balances = useCallback(async () => {
@@ -421,17 +428,14 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     let amount: bigint;
     await run('redeem', [
       ['Unwrap the vouchers (this makes the amount public)', async () => {
-        const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
-        const hash = await write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
-        const { logs } = await publicClient.getTransactionReceipt({ hash });
-        request = parseEventLogs({ abi: wrapperAbi, logs, eventName: 'UnwrapRequested' })[0]!.args.unwrapRequestId;
-        return hash;
+        const { id, tx } = await requestUnwrap(token.address, wallet.address, async () => {
+          const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
+          return write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
+        });
+        request = id;
+        return tx;
       }],
-      ['Receive the plain vouchers', async () => {
-        const fhe = await fheFor(wallet.client);
-        const { values, proof } = await whenReady(() => fhe.decryptPublic([request]));
-        return write(wallet, { ...token, functionName: 'finalizeUnwrap', args: [request, values[0]!, proof] });
-      }],
+      ['Receive the plain vouchers', () => finishUnwrap(wallet, token.address, wallet.address, request)],
       ['Allow the Launcher to take them', async () => {
         amount = await publicClient.readContract({ address: launch.voucher, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] });
         return write(wallet, { address: launch.voucher, abi: erc20Abi, functionName: 'approve', args: [address, amount] });
@@ -464,7 +468,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
                 {cell(b.budget, usd)}
                 {cell(b.spend, usd)}
                 {cell(b.tokens, tokens)}
-                <td>{b.claimed ? 'Claimed' : settled ? 'Ready to claim' : 'Sealed'}</td>
+                <td>{b.claimed ? 'Claimed' : over ? 'Ready to claim' : 'Sealed'}</td>
               </tr>
             ))}
           </tbody>
@@ -472,7 +476,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
       </div>
       {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from the stand-in launch.</p>}
       <div className="actions">
-        {settled && unclaimed.length > 0 && <button onClick={claim} disabled={running}>Claim vouchers and refund</button>}
+        {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
         {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
       </div>
       <TaskView task={task} />
