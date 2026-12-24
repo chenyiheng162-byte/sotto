@@ -12,8 +12,8 @@
 // Steps: deploy the copy -> register SottoCurveModule and a preset -> open a sealed sale -> create the OpenFour token ->
 // a buy is refused on chain -> three sealed bids -> close and finalize -> buy out -> migration to PancakeSwap.
 //
-// On the public testnet every step is written to docs/evidence/openfour-testnet.json before its receipt is awaited, so a
-// second run waits for the same transaction and carries on. Zama's testnet gateway can take a long time to decrypt: the
+// On the public testnet every transaction is signed and its hash written to docs/evidence/openfour-testnet.json before it
+// is sent, so a second run finds (or sends again) the very same transaction and carries on. Zama's testnet gateway can take a long time to decrypt: the
 // script stops after --wait minutes and the next run picks up there (the sale allows 7 days).
 //
 // The fork rehearsal has one stand-in. Zama's gateway cannot see a local fork, so no KMS signature exists for it: the
@@ -21,15 +21,16 @@
 // still encrypted by the live relayer and the sale's own arithmetic runs; the settlement itself is SIMULATED.
 //
 // Options: --minutes N (bidding window, default 20), --wait N (minutes to wait for decryption, default 30),
-// --new-sale (give up a sale that closed before all three bids landed), --stop-after NAME (stop after that transaction), BSC_TESTNET_RPC (a local URL means: a fork).
+// --new-sale (replace a sale that can no longer be completed; ignored while the current one can), --stop-after NAME (stop after that transaction), BSC_TESTNET_RPC (a local URL means: a fork).
 import { execFileSync, spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  BaseError, ContractFunctionRevertedError, createPublicClient, createTestClient, createWalletClient, encodeAbiParameters, encodePacked,
-  formatEther, formatUnits, http, keccak256, parseAbi, parseEther, parseEventLogs, parseUnits, toHex, zeroAddress, zeroHash,
+  BaseError, ContractFunctionRevertedError, createPublicClient, createTestClient, encodeAbiParameters, encodeDeployData,
+  encodeFunctionData, encodePacked, formatEther, formatUnits, http, keccak256, parseAbi, parseEther, parseEventLogs, parseUnits, toHex, zeroAddress, zeroHash,
 } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
@@ -85,7 +86,6 @@ const { accounts, artifact, chain, deployments, erc20Abi, makeFhe, USDC, CUSDC }
 // Longer timeouts than the shared clients: estimating the buy that migrates takes a while, above all on a fork.
 const transport = http(rpc, { timeout: 180_000 });
 const publicClient = createPublicClient({ chain, transport, pollingInterval: onFork ? 200 : 1500 });
-const walletFor = (account) => createWalletClient({ account, chain, transport });
 
 for (let i = 0; ; i++) {
   try {
@@ -110,15 +110,14 @@ const fresh = () => ({
   startedAt: new Date().toISOString(), tx: {}, checks: {},
 });
 // A rehearsal on the script's own fork always starts again: the fork is gone when the script exits.
-const state = !ownFork && !flag('check') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fresh();
-if (flag('new-sale')) {
-  // Keeps the OpenFour copy and the preset; opens another sale, another token and another early buy.
-  for (const key of ['openSale', 'createToken', 'earlyBuy', 'buyFirst', 'buyRest', 'migrate']) delete state.tx[key];
-  delete state.earlyBuy;
-}
+const state = !ownFork && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fresh();
+// The signed transactions themselves, kept out of the evidence, so that one that never reached the chain can be sent again.
+const rawFile = `${root}cache/openfour-testnet-raw-${ownFork ? 'rehearsal' : onFork ? 'fork' : 'public'}.json`;
+const raws = !ownFork && existsSync(rawFile) ? JSON.parse(readFileSync(rawFile, 'utf8')) : {};
 const save = () => {
   if (flag('check')) return;
-  mkdirSync(new URL('.', `file://${file}`), { recursive: true });
+  for (const f of [file, rawFile]) mkdirSync(dirname(f), { recursive: true });
+  writeFileSync(rawFile, JSON.stringify(raws));
   writeFileSync(file, `${JSON.stringify(state, (_, v) => (typeof v === 'bigint' ? String(v) : v), 2)}\n`);
 };
 const check = (name, value) => {
@@ -160,7 +159,7 @@ async function fund() {
   const float = OPERATOR_GAS_UNITS * gasPrice;
   console.log(`gas price ${formatUnits(gasPrice, 9)} gwei; operator ${operator.address} holds ${formatEther(have)} tBNB of a ${formatEther(float)} float`);
   // A new run starts with the whole float; a resumed one is topped up only when it is down to half.
-  if (state.finishedAt || have >= (Object.keys(state.tx).length ? float / 2n : float)) return;
+  if ((state.finishedAt && !flag('new-sale')) || have >= (Object.keys(state.tx).length ? float / 2n : float)) return;
   const need = float - have;
   if (!existsSync(`${root}.secrets/wallets.json`)) throw new Error(`send ${formatEther(need)} tBNB to ${operator.address} and run again`);
   const { deployer } = accounts();
@@ -168,30 +167,78 @@ async function fund() {
   console.log(`deployer ${deployer.address} holds ${formatEther(balance)} tBNB, sends ${formatEther(need)}`);
   if (flag('check')) return;
   if (balance <= need) throw new Error('the deployer does not hold enough tBNB');
-  const hash = await walletFor(deployer).sendTransaction({ to: operator.address, value: need });
-  await publicClient.waitForTransactionReceipt({ hash });
+  const n = Object.keys(state.tx).filter((k) => k.startsWith('fund:')).length + 1;
+  await step(`fund:${n}`, 'test BNB for the operator', () => ({ account: deployer, to: operator.address, value: need }));
 }
 
 // ---- transactions --------------------------------------------------------------------------------------------------
-/**
- * Send once, ever. The hash is saved before the receipt is awaited. `expect` is 'success' or 'reverted'.
- * A transaction with the wrong outcome is moved aside, so the next run sends it again.
- */
-async function step(key, label, send, expect = 'success') {
-  let t = state.tx[key];
-  if (!t) {
-    t = state.tx[key] = { label, hash: await send() };
-    save();
+/** The receipt, if the node has one. */
+const receiptOf = (hash) => publicClient.getTransactionReceipt({ hash }).catch((e) => {
+  if (e.name === 'TransactionReceiptNotFoundError') return undefined;
+  throw e;
+});
+/** Broadcast a signed transaction, or broadcast it again. Returns false if the chain can no longer include it. */
+async function broadcast(hash) {
+  if (await receiptOf(hash)) return true;
+  if (!raws[hash]) return true; // nothing to send again, only to wait for
+  try {
+    await publicClient.sendRawTransaction({ serializedTransaction: raws[hash] });
+  } catch (e) {
+    const text = `${e.details ?? ''} ${e.message}`;
+    if (/already known|already imported|known transaction/i.test(text)) return true;
+    // Either it was mined (hardhat also answers a reverted transaction with an error), or the node refused it.
+    for (let i = 0; i < (onFork ? 1 : 5); i++) {
+      if (await receiptOf(hash)) return true;
+      if (!onFork) await pause(2000);
+    }
+    if (/nonce too low|nonce.*(used|expected)|insufficient funds|underpriced/i.test(text)) {
+      console.log('  not accepted:', e.details ?? e.shortMessage);
+      return false;
+    }
+    throw e; // a network error: it may have been sent. The record stays, and the next run looks again.
   }
+  return true;
+}
+/**
+ * Send once, ever. `build` returns { account, to, data, value, gas }. The transaction is signed and its hash saved before
+ * it is sent. `expect` is 'success' or 'reverted'. One with the wrong outcome is moved aside, so the next run replaces it.
+ */
+async function step(key, label, build, expect = 'success') {
+  for (let attempt = 1; ; attempt++) {
+    if (!state.tx[key]) {
+      try {
+        const { account, ...request } = await build();
+        const prepared = await publicClient.prepareTransactionRequest({ account, chain, ...request });
+        const raw = await account.signTransaction(prepared);
+        const hash = keccak256(raw);
+        raws[hash] = raw;
+        state.tx[key] = { label, hash };
+        save();
+      } catch (e) {
+        // Public nodes sit behind a load balancer, and one of them can be a block behind the last transaction.
+        if (onFork || attempt >= 3) throw e;
+        console.log('  trying again:', e.shortMessage ?? e.message);
+        await pause(4000);
+        continue;
+      }
+    }
+    if (await broadcast(state.tx[key].hash)) break;
+    delete state.tx[key];
+    save();
+    if (attempt >= 3) throw new Error(`${label}: the node keeps refusing the transaction`);
+    await pause(onFork ? 200 : 4000);
+  }
+  const t = state.tx[key];
   const receipt = await publicClient.waitForTransactionReceipt({ hash: t.hash, timeout: 300_000 });
   if (receipt.status !== expect) {
-    (state.failed ??= []).push(t);
+    (state.failed ??= []).push({ ...t, status: receipt.status, gas: Number(receipt.gasUsed) });
     delete state.tx[key];
     save();
     throw new Error(`${label}: expected ${expect}, got ${receipt.status} (${t.hash})`);
   }
   Object.assign(t, { status: receipt.status, gas: Number(receipt.gasUsed), block: Number(receipt.blockNumber) });
   if (!onFork) t.url = `https://testnet.bscscan.com/tx/${t.hash}`;
+  delete raws[t.hash];
   save();
   console.log(label.padEnd(44), receipt.status.padEnd(8), `gas ${String(receipt.gasUsed).padStart(8)}`, t.url ?? t.hash);
   if (stopAfter && (key === stopAfter || key.startsWith(`${stopAfter}:`))) {
@@ -200,16 +247,19 @@ async function step(key, label, send, expect = 'success') {
   }
   return receipt;
 }
-/** Estimate, add a margin and send. Returns the hash. */
-async function write(request) {
-  const gas = await publicClient.estimateContractGas(request);
-  return walletFor(request.account).writeContract({ ...request, gas: (gas * 12n) / 10n });
+/** Contract call with an estimated gas limit and a margin. */
+async function write({ account, address, abi, functionName, args }) {
+  const gas = await publicClient.estimateContractGas({ account, address, abi, functionName, args });
+  return { account, to: address, data: encodeFunctionData({ abi, functionName, args }), gas: (gas * 12n) / 10n };
 }
 const call = (key, label, account, address, abi, functionName, args = []) =>
   step(key, label, () => write({ account, address, abi, functionName, args }));
 const deploy = (key, label, art, args) => step(key, label, () =>
-  walletFor(operator).deployContract({ abi: art.abi, bytecode: art.bytecode, args }));
+  ({ account: operator, data: encodeDeployData({ abi: art.abi, bytecode: art.bytecode, args }) }));
 const read = (address, abi, functionName, args = []) => publicClient.readContract({ address, abi, functionName, args });
+
+/** Seconds. A quiet fork only mines on demand, so its last block can be old: go by the later of the two clocks. */
+const clock = async () => Math.max(Number((await publicClient.getBlock()).timestamp), Date.now() / 1000);
 
 const sotto = deployments()['97'];
 const art = {
@@ -293,9 +343,43 @@ async function deployOpenFour(forkTool) {
   return state.openfour;
 }
 
+/** --new-sale: keeps the OpenFour copy and the preset; opens another sale, another token and another early buy. */
+async function replaceSale() {
+  if (!state.sale) return;
+  const [phase, bids, config] = await Promise.all(['phase', 'bidCount', 'config'].map((f) => read(state.sale, art.sale.abi, f)));
+  const now = await clock();
+  const closesAt = Number(config.closesAt);
+  const allBids = Number(bids) === PLAN.length;
+  const usable = [
+    allBids || now < closesAt - 30, // Bidding
+    allBids && now < closesAt + 6 * 3600, // Clearing: give Zama six hours
+    allBids && state.tx.createToken && state.tx.earlyBuy, // Settled
+    false, // Failed
+  ][Number(phase)];
+  if (usable) return console.log(`--new-sale ignored: ${state.sale} can still be completed`);
+  const tx = {};
+  for (const key of Object.keys(state.tx)) {
+    if (['openSale', 'createToken', 'earlyBuy', 'buyFirst', 'buyRest', 'migrate'].includes(key) || key.endsWith(state.sale)) {
+      tx[key] = state.tx[key];
+      delete state.tx[key];
+    }
+  }
+  (state.abandonedSales ??= []).push({ sale: state.sale, token: state.token, tx });
+  for (const key of ['sale', 'token', 'vault', 'tokenCurveModule', 'earlyBuy', 'settlement', 'finishedAt', 'gas']) delete state[key];
+  save();
+}
+
 // ---- the run -------------------------------------------------------------------------------------------------------
 const gasPrice = await publicClient.getGasPrice();
 await checkModule();
+if (!flag('check')) {
+  // Transactions an earlier run signed but did not see mined. Settle them first: later steps look at the chain, find the
+  // work done and would never come back for the receipt.
+  for (const [key, t] of Object.entries(state.tx)) {
+    if (!t.status) await step(key, t.label, () => { throw new Error(`${t.label} was dropped; run again`); }, key === 'earlyBuy' ? 'reverted' : 'success');
+  }
+  if (flag('new-sale')) await replaceSale();
+}
 if (realKeys) await fund();
 if (flag('check')) {
   console.log('Nothing was sent.');
@@ -436,29 +520,20 @@ if (!state.tx.earlyBuy) {
   };
 }
 // A fixed gas limit, so that the node does not refuse to send it and the failure is on chain for anyone to see.
-await step('earlyBuy', 'buy before the sale settles (must revert)', async () => {
-  try {
-    return await walletFor(operator).writeContract({ address: of.core, abi: coreAbi, functionName: 'buy', args: earlyArgs, gas: 1_500_000n });
-  } catch (e) {
-    // hardhat mines a reverting transaction and still answers with an error that carries its hash.
-    const hash = onFork && (await publicClient.getBlock({ includeTransactions: true })).transactions
-      .find((t) => t.from.toLowerCase() === operator.address.toLowerCase())?.hash;
-    if (hash) return hash;
-    throw e;
-  }
-}, 'reverted');
+await step('earlyBuy', 'buy before the sale settles (must revert)', () => (
+  { account: operator, to: of.core, data: encodeFunctionData({ abi: coreAbi, functionName: 'buy', args: earlyArgs }), gas: 1_500_000n }
+), 'reverted');
 check('buy before settlement', state.earlyBuy);
 
 // ---- 5. three sealed bids ------------------------------------------------------------------------------------------
 const config = await read(sale, art.sale.abi, 'config');
 const operatorAbi = parseAbi(['function wrap(address,uint256)', 'function setOperator(address,uint48)']);
 for (let n = Number(await read(sale, art.sale.abi, 'bidCount')); n < PLAN.length; n++) {
-  // A quiet fork only mines on demand, so its last block can be old: go by the later of the two clocks.
-  if (Math.max(Number((await publicClient.getBlock()).timestamp), Date.now() / 1000) >= Number(config.closesAt) - 30) break;
+  if ((await clock()) >= Number(config.closesAt) - 30) break;
   const [name, rung, budget] = PLAN[n];
   const who = bidders[name];
   if (realKeys && (await publicClient.getBalance({ address: who.address })) < (BIDDER_GAS_UNITS * gasPrice) / 2n) {
-    await step(`gas:${name}`, `gas money for ${name}`, () => walletFor(operator).sendTransaction({ to: who.address, value: BIDDER_GAS_UNITS * gasPrice }));
+    await step(`gas:${name}:${sale}`, `gas money for ${name}`, () => ({ account: operator, to: who.address, value: BIDDER_GAS_UNITS * gasPrice }));
   }
   const shield = parseUnits('1000', 6); // the same for every bidder, so shielding says nothing about the bid
   await call(`mint:${name}`, `${name}: mint test USDC`, who, USDC, erc20Abi, 'mint', [who.address, shield]);
@@ -498,12 +573,11 @@ if ((await phase()) === 0) {
   await call(`close:${sale}`, 'close', operator, sale, art.sale.abi, 'close');
 }
 if ((await phase()) === 1) {
+  const kmsCode = onFork && (await publicClient.getCode({ address: KMS_VERIFIER }));
   await step(`finalize:${sale}`, 'finalize', async () => {
-    let kmsCode;
     let rung, demandAt, demandAbove, proof;
     if (onFork) {
       // Stand-in, fork only: runtime code that answers `true` to every call. Put back right after finalize.
-      kmsCode = await publicClient.getCode({ address: KMS_VERIFIER });
       await testClient.setCode({ address: KMS_VERIFIER, bytecode: '0x600160005260206000f3' });
       ({ rung, demandAt, demandAbove } = CERTIFICATE);
       proof = '0x';
@@ -530,14 +604,11 @@ if ((await phase()) === 1) {
       proof = cert.proof;
       state.settlement = 'Zama testnet KMS signatures, verified on chain by the sale';
     }
-    try {
-      return await write({
-        account: operator, address: sale, abi: art.sale.abi, functionName: 'finalize', args: [Number(rung), demandAt, demandAbove, proof],
-      });
-    } finally {
-      if (kmsCode) await testClient.setCode({ address: KMS_VERIFIER, bytecode: kmsCode });
-    }
+    return write({
+      account: operator, address: sale, abi: art.sale.abi, functionName: 'finalize', args: [Number(rung), demandAt, demandAbove, proof],
+    });
   });
+  if (onFork) await testClient.setCode({ address: KMS_VERIFIER, bytecode: kmsCode });
 }
 if ((await phase()) !== 2) throw new Error(`the sale is ${PHASES[await phase()]}, not Settled`);
 const certificate = await read(sale, art.sale.abi, 'certificate');
@@ -590,11 +661,20 @@ check('after migration', {
 });
 if (dollars * 10n ** 18n !== price * tokens) process.exitCode = 1;
 
-const total = Object.values(state.tx).reduce((sum, t) => sum + (t.gas ?? 0), of.deployGas);
+const sum = (txs) => txs.reduce((n, t) => n + (t.gas ?? 0), 0);
+const total = of.deployGas + sum(Object.values(state.tx)) + sum(state.failed ?? [])
+  + sum((state.abandonedSales ?? []).flatMap((s) => Object.values(s.tx)));
 state.gas = {
   openfourCopy: of.deployGas, total, atGwei: 0.1, costAtThatPrice: `${formatEther(BigInt(total) * 100_000_000n)} tBNB`,
 };
-state.finishedAt = new Date().toISOString();
+state.finishedAt ??= new Date().toISOString();
 save();
 console.log(`total gas ${total}, ${state.gas.costAtThatPrice} at 0.1 gwei. Written to ${file.slice(root.length)}`);
+if (!onFork) {
+  console.log('\nFor the docs:\n\n| Step | Transaction |\n| --- | --- |');
+  for (const key of ['registerPreset', 'openSale', 'createToken', 'earlyBuy', `close:${sale}`, `finalize:${sale}`, 'buyFirst', 'buyRest', 'migrate']) {
+    const t = state.tx[key];
+    if (t) console.log(`| ${t.label} (${t.status}) | [${t.hash.slice(0, 10)}…](${t.url}) |`);
+  }
+}
 process.exit();

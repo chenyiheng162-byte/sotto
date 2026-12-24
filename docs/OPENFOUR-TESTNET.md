@@ -42,12 +42,16 @@ tokens so that one token costs a whole number of USDC units; otherwise the modul
 
 ## If it stops
 
-Run the same command again. Each transaction hash is saved before its receipt is awaited, so a second run waits for the
-same transaction and then carries on. A transaction with the wrong outcome is moved to `failed` and sent again.
+Run the same command again. Each transaction is signed and its hash saved before it is sent, so a second run looks for
+that transaction, sends the same one again if the network lost it, and then carries on. It is never signed twice while the
+first can still be mined. One with the wrong outcome is moved to `failed` and replaced. The signed copies are in `cache/`;
+keep that directory, `.secrets/` and the evidence file until the run is finished.
 
 - **Decryption.** Zama's testnet gateway can be slow. The script gives up after `--wait` minutes (default 30) with exit
   code 2; run it again later. An unsettled sale can be voided 7 days after it closes.
-- **Fewer than three bids before the deadline.** Run again with `--new-sale` and a larger `--minutes` (default 20).
+- **Fewer than three bids before the deadline.** Run again with `--new-sale` and a larger `--minutes` (default 20). The
+  replaced sale stays in the evidence under `abandonedSales`. The flag is ignored while the current sale can still be
+  completed, so repeating the command does not open sale after sale.
 - **The fork tool stops halfway.** It cannot resume, so the next run deploys a new copy (about 8M gas).
 
 ## Gas
@@ -73,6 +77,18 @@ The public run will differ somewhat.
 
 The float of 0.006 tBNB covers the operator and three bidder floats of 0.0005 tBNB with room to redeploy. What is left
 stays in those throwaway accounts.
+
+## Interruptions tried on a fork
+
+With `--keys`, on a local fork that stayed up between runs:
+
+| Interruption | Next run |
+| --- | --- |
+| Killed after sending `launch`, and the node dropped the transaction | Sent the same transaction again, same hash |
+| Killed while a transfer was pending, which was mined later | Found the receipt and carried on |
+| Status, gas and block of three finished steps removed from the state file | Filled in again from the chain |
+| Deadline passed with one bid of three | Stopped with an error; `--new-sale` opened a second sale and completed it |
+| `--new-sale` repeated after that sale had closed with all bids | Ignored, and the same sale was completed |
 
 ## What the rehearsal does not show
 

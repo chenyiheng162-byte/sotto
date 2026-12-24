@@ -1,196 +1,196 @@
 {
   "note": "REHEARSAL on a local fork of BSC testnet. None of these transactions exist on a public chain. Settlement is SIMULATED.",
   "openfourDocs": "https://github.com/four-meme-community/openfour-docs/tree/079a45e",
-  "startedAt": "2026-12-24T12:20:12.784Z",
+  "startedAt": "2026-12-24T12:39:29.461Z",
   "tx": {
     "registerModule": {
       "label": "register SottoCurveModule",
       "hash": "0x1d9c977f3b416e664bab9f4f5329481c4e8b779feeb70fea9154e5fac2623356",
       "status": "success",
       "gas": 509572,
-      "block": 150342253
+      "block": 150344793
     },
     "validator": {
       "label": "deploy SottoPresetValidator",
       "hash": "0x1fc151aa0cce66c2fa572cae1d9ffdf71917a24469e7b17be2603b342c212236",
       "status": "success",
       "gas": 571049,
-      "block": 150342254
+      "block": 150344794
     },
     "registerPreset": {
       "label": "register preset (Bonding V1 + Sotto curve)",
       "hash": "0x4241bfc663998025fef3c60e784fa92a79d06cb5cbb95fcef7c7412cb963d238",
       "status": "success",
       "gas": 472273,
-      "block": 150342255
+      "block": 150344795
     },
     "openSale": {
       "label": "open sealed sale",
-      "hash": "0x7b85c4296d3333c46a42ddf8a8c572001921599c8330b0dd3aeefc74700027e0",
+      "hash": "0x3b125c9b5eb331f1dc9d77dc4df85e1d4dab1caa50ce8129cc209686dadcfa1c",
       "status": "success",
       "gas": 2928241,
-      "block": 150342256
+      "block": 150344796
     },
     "mintQuote": {
       "label": "mint test USDC for the public round",
       "hash": "0x456f6738120d26b72e280bdbbcf3488729d965dff145d7156cdcee33fc635d28",
       "status": "success",
       "gas": 52587,
-      "block": 150342257
+      "block": 150344797
     },
     "approveQuote": {
       "label": "approve USDC to our Core",
       "hash": "0xae0830859d062db8c0fd0026c11783216bb31c6e72d6d86bda65c26be4b47447",
       "status": "success",
       "gas": 46904,
-      "block": 150342258
+      "block": 150344798
     },
     "createToken": {
       "label": "create the OpenFour token",
-      "hash": "0x7ab0b302a286e27bef71a37f1075711c0b597a2adba708ef0cf7a8651aedecd3",
+      "hash": "0xe1c640a74093da25ad17950340e8586a52d321891ae5035c4ff457a99d30ac6c",
       "status": "success",
-      "gas": 3066151,
-      "block": 150342259
+      "gas": 3066139,
+      "block": 150344799
     },
     "earlyBuy": {
       "label": "buy before the sale settles (must revert)",
-      "hash": "0x90e85cb21f360c9183fc790fabac92276eca96827af17f7285571aa75e995d17",
+      "hash": "0xd43c62cb2ef138f12959810510bded689b211500fde380cc6e617f98c77076b4",
       "status": "reverted",
       "gas": 158734,
-      "block": 150342260
+      "block": 150344800
     },
     "mint:ada": {
       "label": "ada: mint test USDC",
       "hash": "0x7dc22f3b2d6ba9cc4b1f5297bb3039a4ef475fc7399d6e0b3dcea5ee0cf18718",
       "status": "success",
       "gas": 52575,
-      "block": 150342261
+      "block": 150344801
     },
     "approve:ada": {
       "label": "ada: approve",
       "hash": "0x01cbb25fd1951a6d69083efdfa0d135adee7d021c53945b33e386f3dfcc22958",
       "status": "success",
       "gas": 46892,
-      "block": 150342262
+      "block": 150344802
     },
     "wrap:ada": {
       "label": "ada: shield 1000 USDC",
       "hash": "0x0fe63df9482e0767850f65b608c72ea5e69704edd19f27c0faf7ccad696903eb",
       "status": "success",
       "gas": 374961,
-      "block": 150342263
+      "block": 150344803
     },
     "operator:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "ada: authorise the sale",
-      "hash": "0x554c063bc060d9f671a2fbdb716baae92f74a5e5b9668ec3eb3b86f9c81015fd",
+      "hash": "0x509fe2399fbc0aa7d241a03df8063378012c915a0586039204a58b510d91a0a2",
       "status": "success",
       "gas": 51210,
-      "block": 150342264
+      "block": 150344804
     },
     "bid:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "ada: sealed bid",
-      "hash": "0x70f827ec7107898850353571e1e71baec218a1e49d487ffc9ff0d458d341201d",
+      "hash": "0x8254ce1fbf2305769a666a8e61c6f34e7bebe4a98603944ca2dff57420fc86f0",
       "status": "success",
       "gas": 1711465,
-      "block": 150342265
+      "block": 150344805
     },
     "mint:ben": {
       "label": "ben: mint test USDC",
       "hash": "0x9e61837db8fb2c4251c4ff3f47e1a85861c9dcadbd5ab8a131b3a29c9b4c1201",
       "status": "success",
       "gas": 52575,
-      "block": 150342266
+      "block": 150344806
     },
     "approve:ben": {
       "label": "ben: approve",
       "hash": "0x44cbe63d5926afc47dcd6bf382184bff27d5151756fc7f33ee8c760240224f01",
       "status": "success",
       "gas": 46892,
-      "block": 150342267
+      "block": 150344807
     },
     "wrap:ben": {
       "label": "ben: shield 1000 USDC",
       "hash": "0xa2cd6f81c649b5ea0032bd59600c87d3e507a040cb80c6e3b82f2333cd990c38",
       "status": "success",
       "gas": 374961,
-      "block": 150342268
+      "block": 150344808
     },
     "operator:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "ben: authorise the sale",
-      "hash": "0x18ae34c27707e7fbbb6fce7d4824807dfdb2902da21b8262b08049f6674973c5",
+      "hash": "0x5db7e59f17a4496910ec064da90487964a2636f1ee6032212a481b799fd0166f",
       "status": "success",
       "gas": 51210,
-      "block": 150342269
+      "block": 150344809
     },
     "bid:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "ben: sealed bid",
-      "hash": "0xca768d627a08cc58cd79e190e82efaff6aa16a6fdbc3a6d25a68ebb87492f825",
+      "hash": "0x9e943a667c2b4e1661e7b83eb0d1e1d792cf717d3c6f7dc13a9f73f4076015f0",
       "status": "success",
-      "gas": 1479110,
-      "block": 150342270
+      "gas": 1479098,
+      "block": 150344810
     },
     "mint:cleo": {
       "label": "cleo: mint test USDC",
       "hash": "0x11106bd35cd590abc019574a604f23fc731b6463848ed755e4712d0bd8a4dd37",
       "status": "success",
       "gas": 52575,
-      "block": 150342271
+      "block": 150344811
     },
     "approve:cleo": {
       "label": "cleo: approve",
       "hash": "0x267416d1c42cb4f0f600b3ea9f838e0db2aa337d8f1a85954c6ee99fcd1e1fd3",
       "status": "success",
       "gas": 46892,
-      "block": 150342272
+      "block": 150344812
     },
     "wrap:cleo": {
       "label": "cleo: shield 1000 USDC",
       "hash": "0x19cc67e5bc1b15b0728ccf59f9b63f3e7f6cbf713123b178a217124d88035f03",
       "status": "success",
       "gas": 374961,
-      "block": 150342273
+      "block": 150344813
     },
     "operator:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "cleo: authorise the sale",
-      "hash": "0xb3fcb06921ab27048edb440a52c9421be71591a966e773f053cfc11e22e5aab2",
+      "hash": "0x5ec3ae5917bbb94702399db3ed52475499e10048783d5b5d0a19789dfcc2f2d7",
       "status": "success",
       "gas": 51210,
-      "block": 150342274
+      "block": 150344814
     },
     "bid:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "cleo: sealed bid",
-      "hash": "0x62731f2072f38629895d4bd7d55b52c80ee720452abfd66857b68b0261ffd084",
+      "hash": "0x1d14e8fc7afbdd8f62797641b84224df60f7e65fac0d297e4778c179bb91845c",
       "status": "success",
-      "gas": 1479098,
-      "block": 150342275
+      "gas": 1479110,
+      "block": 150344815
     },
     "close:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "close",
       "hash": "0x7764ce80f9f8845c1346a8bb05c97435b3a1dcc1e323ca880ae226f2b99903a9",
       "status": "success",
       "gas": 1032562,
-      "block": 150342277
+      "block": 150344817
     },
     "finalize:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
       "label": "finalize",
       "hash": "0x4fd7b6178e86ddc772c6d4e2bd59d7f527b01e0c089b34d6d8dc4dd867f0d68a",
       "status": "success",
       "gas": 834976,
-      "block": 150342278
+      "block": 150344818
     },
     "buyFirst": {
       "label": "buy 10M tokens at the certified price",
-      "hash": "0xcacda06315ba3ccd6bffce3f501ce1f63ad771ed1bcf2f82b82ec8313773598b",
+      "hash": "0xc2e46e0938127b7915ba7ae789363c7082d7154a4203a22557b32af99036cf63",
       "status": "success",
       "gas": 677355,
-      "block": 150342279
+      "block": 150344819
     },
     "buyRest": {
       "label": "buy out the public round",
-      "hash": "0x96f30eca770017162eb66e8d8f83976cd09095351a241d838fd969d48844326e",
+      "hash": "0xc023999d0558a97a42ddef7d80fb19948d24f3fb961149ada8a1ab789fbd820d",
       "status": "success",
       "gas": 2753613,
-      "block": 150342280
+      "block": 150344820
     }
   },
   "checks": {
@@ -212,7 +212,7 @@
     },
     "after migration": {
       "vaultPhase": "Migrated",
-      "pool": "0x1607e69384d1b0546b1Ee5cD6702101139db7C62",
+      "pool": "0xa63bc2eF93c0aFa06Df90663F3bB07f837504b31",
       "poolTokens": "98000000",
       "poolUsdc": "196",
       "openingPriceUsdcPerToken": "0.000002",
@@ -261,10 +261,10 @@
   "presetId": "20270115001",
   "quote": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   "operator": "0x479d1840C9BA44Cbf690B663dE5DC2d91b229Af1",
-  "closesAt": 1798118571,
+  "closesAt": 1798117405,
   "sale": "0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421",
   "declaredRaise": "800000000",
-  "token": "0xec74fcC0F870087483c1667d0889168a81317d80",
+  "token": "0x4cafb5F4660152aFfC21A84f914049CC01C06442",
   "vault": "0x345657b2E2BaCE9BeE5Dc1d1Ff7Bc9E9BB3F1f47",
   "tokenCurveModule": "0xB0b5d0f9b615251d938339A1FD041F73d241C708",
   "earlyBuy": {
@@ -275,9 +275,9 @@
   "settlement": "SIMULATED on the fork: KMSVerifier replaced by a stub, certificate typed in by the script",
   "gas": {
     "openfourCopy": 8040501,
-    "total": 27391105,
+    "total": 27391093,
     "atGwei": 0.1,
-    "costAtThatPrice": "0.0027391105 tBNB"
+    "costAtThatPrice": "0.0027391093 tBNB"
   },
-  "finishedAt": "2026-12-24T12:25:21.110Z"
+  "finishedAt": "2026-12-24T12:47:33.710Z"
 }
