@@ -63,6 +63,8 @@ const browser = async (address) => {
 
 let failed = 0;
 try {
+  // A node already on this port would be tested instead of the fork.
+  if (await rpc(RPC, 'eth_chainId').then(() => true, () => false)) throw new Error(`${RPC} is already in use`);
   for (let i = 0; ; i++) {
     if (await rpc(RPC, 'eth_chainId').then(() => true, () => false)) break;
     if (i > 120) throw new Error('the fork did not start');
