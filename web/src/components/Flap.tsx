@@ -75,7 +75,7 @@ function Recording() {
       <video controls muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}flap-demo.jpg`}
         src={`${import.meta.env.BASE_URL}flap-demo.mp4`}
         aria-label="Captioned screen recording of a sealed Flap launch on a local chain" />
-      <p className="fine">Silent, with captions. Recorded on a local chain with a stand-in Portal and mock encryption.</p>
+      <p className="fine">Under a minute, silent, with captions, played at 1.3x. Recorded on a local chain with a stand-in Portal and mock encryption.</p>
       <h3>Against Flap’s real Portal</h3>
       <p>
         On local forks of BSC testnet, a sealed round that raised 20 BNB opened its PancakeSwap pool at exactly the price

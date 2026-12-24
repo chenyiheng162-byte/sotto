@@ -205,7 +205,8 @@ three bids encrypted by the live Zama testnet are accepted ([output](docs/eviden
 
 The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
 encryption. [On the published site](https://chenyiheng162-byte.github.io/sotto/#/flap) anyone can create a Launcher through
-Flap's real Portal on BSC testnet and bid on it with real encryption. Captioned, silent recording of the local flow:
+Flap's real Portal on BSC testnet and bid on it with real encryption. Captioned, silent recording of the local flow
+(57 seconds, played at 1.3x):
 [flap-demo.mp4](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4).
 
 ```bash
@@ -213,6 +214,11 @@ npm run chain        # terminal 1
 npm run flap:local   # terminal 2, once
 npm run web:local    # then open http://127.0.0.1:5199/#/flap
 ```
+
+`npm run check:web` clicks settle, launch, claim, redeem, the refund of a failed round and a refused-then-repeated
+unwrap in headless Chrome with a simulated wallet (local chain, mock encryption). `node scripts/check-web-fork.mjs` clicks
+**Settle** and **Claim** in the production build on a fork of BSC testnet, with the live Zama relayer doing the public
+decryption; it needs the network and an RPC that still serves the old block.
 
 ### Reused from Sotto, and added for Flap
 
