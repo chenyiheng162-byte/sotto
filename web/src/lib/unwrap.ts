@@ -1,26 +1,60 @@
-// Unwrapping takes two transactions, with a public decryption between them. The request id is kept in this browser
-// until the second one lands, so a refused or failed second step can be picked up instead of starting over.
+// Unwrapping takes two transactions, with a public decryption between them. If the second one was refused or failed, the
+// open request is found again and finished instead of starting over. Anyone can move a Flap raise along, so the request
+// may come from another browser: it is looked up on chain, and also remembered here for when it is too old for that.
 import { parseEventLogs, zeroAddress, type Address, type Hex } from 'viem';
 
 import { wrapperAbi } from './abi.ts';
-import { chain, publicClient } from './chain.ts';
+import { chain, isLocal, publicClient } from './chain.ts';
 import { fheFor } from './fhe.ts';
 import { whenReady, write } from './tx.ts';
 import type { Connected } from './wallet.ts';
 
-const key = (wrapper: Address, holder: Address) => `sotto.unwrap.${chain.id}.${wrapper}.${holder}`;
+const requested = wrapperAbi.find((x) => x.type === 'event' && x.name === 'UnwrapRequested')!;
+const SPAN = 10_000n; // the most blocks the public testnet node searches at once
+const SPANS = 60; // about three days of BSC blocks
 
-/** Sends `request`, or returns nothing to send if an earlier request of `holder` is still waiting. */
-export async function requestUnwrap(wrapper: Address, holder: Address, request: () => Promise<Hex>): Promise<{ id: Hex; tx?: Hex }> {
-  const saved = localStorage.getItem(key(wrapper, holder)) as Hex | null;
-  if (saved) {
-    const requester = await publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'unwrapRequester', args: [saved] });
-    if (requester !== zeroAddress) return { id: saved };
+const key = (wrapper: Address, holder: Address) => `sotto.unwrap.${chain.id}.${wrapper}.${holder}`;
+/** Storage can be blocked in the browser. Unwrapping still has to work then. */
+const storage = (use: (s: Storage) => string | null | void) => {
+  try { return use(localStorage) ?? null; } catch { return null; }
+};
+
+const isOpen = async (wrapper: Address, id: Hex) =>
+  await publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'unwrapRequester', args: [id] }) !== zeroAddress;
+
+/** The oldest request for `holder` made after `since` (seconds) that was never finished. */
+async function openRequest(wrapper: Address, holder: Address, since: number): Promise<Hex | undefined> {
+  const head = await publicClient.getBlock();
+  // Counts 0.4 s a block; BSC takes about 0.45 s, so this starts a little early.
+  const back = isLocal ? head.number : BigInt(Math.max(0, Math.ceil((Number(head.timestamp) - since) / 0.4)));
+  const spans = Math.min(SPANS, Number(back / SPAN) + 1);
+  const ids: Hex[] = [];
+  for (let i = spans - 1; i >= 0; i -= 6) {
+    const found = await Promise.all(Array.from({ length: Math.min(6, i + 1) }, (_, k) => {
+      const toBlock = head.number - BigInt(i - k) * SPAN;
+      if (toBlock < 0n) return [];
+      const fromBlock = toBlock >= SPAN ? toBlock - SPAN + 1n : 0n;
+      return publicClient.getLogs({ address: wrapper, event: requested, args: { receiver: holder }, fromBlock, toBlock });
+    }));
+    ids.push(...found.flat().map((l) => l.args.unwrapRequestId!));
   }
+  for (const id of ids) if (await isOpen(wrapper, id)) return id;
+  return undefined;
+}
+
+/** Sends `request`, or returns nothing to send if an earlier request for `holder` is still waiting. */
+export async function requestUnwrap(
+  wrapper: Address, holder: Address, since: number, request: () => Promise<Hex>,
+): Promise<{ id: Hex; tx?: Hex }> {
+  const saved = storage((s) => s.getItem(key(wrapper, holder))) as Hex | null;
+  if (saved && await isOpen(wrapper, saved)) return { id: saved };
+  // A node that will not search its logs must not stop a first unwrap.
+  const earlier = await openRequest(wrapper, holder, since).catch((e) => void console.warn('Could not look for an open unwrap:', e));
+  if (earlier) return { id: earlier };
   const tx = await request();
   const { logs } = await publicClient.getTransactionReceipt({ hash: tx });
   const id = parseEventLogs({ abi: wrapperAbi, logs, eventName: 'UnwrapRequested' })[0]!.args.unwrapRequestId;
-  localStorage.setItem(key(wrapper, holder), id);
+  storage((s) => s.setItem(key(wrapper, holder), id));
   return { id, tx };
 }
 
@@ -28,6 +62,6 @@ export async function finishUnwrap(wallet: Connected, wrapper: Address, holder: 
   const fhe = await fheFor(wallet.client);
   const { values, proof } = await whenReady(() => fhe.decryptPublic([id]));
   const tx = await write(wallet, { address: wrapper, abi: wrapperAbi, functionName: 'finalizeUnwrap', args: [id, values[0]!, proof] });
-  localStorage.removeItem(key(wrapper, holder));
+  storage((s) => s.removeItem(key(wrapper, holder)));
   return tx;
 }

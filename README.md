@@ -215,10 +215,10 @@ npm run flap:local   # terminal 2, once
 npm run web:local    # then open http://127.0.0.1:5199/#/flap
 ```
 
-`npm run check:web` clicks settle, launch, claim, redeem, the refund of a failed round and a refused-then-repeated
-unwrap in headless Chrome with a simulated wallet (local chain, mock encryption). `node scripts/check-web-fork.mjs` clicks
-**Settle** and **Claim** in the production build on a fork of BSC testnet, with the live Zama relayer doing the public
-decryption; it needs the network and an RPC that still serves the old block.
+`npm run check:web` drives headless Chrome with a simulated wallet (local chain, mock encryption): settle, launch, claim,
+redeem, the refund of a failed round, and an unwrap that one browser starts and another finishes.
+`node scripts/check-web-fork.mjs` clicks **Settle** and **Claim** in the production build on a fork of BSC testnet, with
+the live Zama relayer doing the public decryption. It needs the network and an RPC that still serves the old block.
 
 ### Reused from Sotto, and added for Flap
 

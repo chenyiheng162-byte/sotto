@@ -1,6 +1,7 @@
 import type { Abi, Address, ContractFunctionArgs, ContractFunctionName, Hex } from 'viem';
 
 import { chain, publicClient } from './chain.ts';
+import { errorText } from './format.ts';
 import type { Connected } from './wallet.ts';
 
 /** Send a transaction, wait for it, and throw if it reverted. */
@@ -28,7 +29,10 @@ export async function whenReady<T>(action: () => Promise<T>, tries = 15): Promis
     try {
       return await action();
     } catch (error) {
-      if (i >= tries || isWalletError(error)) throw error;
+      if (isWalletError(error)) throw error;
+      if (i >= tries) {
+        throw new Error(`Not decrypted yet (${errorText(error)}). The testnet can take many minutes. Nothing is lost: press the button again later to continue.`, { cause: error });
+      }
       console.info('Not decryptable yet, retrying:', error);
       await new Promise((r) => setTimeout(r, 4000));
     }

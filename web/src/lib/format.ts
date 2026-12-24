@@ -36,5 +36,5 @@ export function errorText(error: unknown): string {
   if (/insufficient funds|exceeds the balance/i.test(text)) {
     return 'This wallet has no tBNB for gas. Get some from a BSC testnet faucet (docs.bnbchain.org lists them), then try again.';
   }
-  return text.split('\n')[0]!.slice(0, 220);
+  return text.split('\n')[0]!.slice(0, 280);
 }

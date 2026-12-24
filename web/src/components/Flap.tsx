@@ -337,7 +337,7 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
     let request: Hex;
     return act('raise', [
       ['Unwrap the raise', async () => {
-        const { id, tx } = await requestUnwrap(flap!.cwbnb, address, () => write(wallet!, { ...launcher, functionName: 'unwrapProceeds' }));
+        const { id, tx } = await requestUnwrap(flap!.cwbnb, address, sale.closesAt, () => write(wallet!, { ...launcher, functionName: 'unwrapProceeds' }));
         request = id;
         return tx;
       }],
@@ -428,7 +428,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     let amount: bigint;
     await run('redeem', [
       ['Unwrap the vouchers (this makes the amount public)', async () => {
-        const { id, tx } = await requestUnwrap(token.address, wallet.address, async () => {
+        const { id, tx } = await requestUnwrap(token.address, wallet.address, sale.closesAt, async () => {
           const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
           return write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
         });

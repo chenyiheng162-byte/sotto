@@ -100,6 +100,8 @@ const checks = {
     await page.js('window.__rejectTx = 2');
     await page.click('Unwrap the raise');
     assert.match(await page.idle(), /reject|declined|refused|cancel/i);
+    // As if somebody else picks it up: nothing about the open request is left in this browser.
+    await page.js('localStorage.clear()');
     await page.click('Unwrap the raise');
     await page.seen('The Launcher holds', 30_000);
     await page.click('Launch on the stand-in Portal');
@@ -140,6 +142,7 @@ const checks = {
     await page.js('window.__rejectTx = 2');
     await page.click('Unwrap to public');
     assert.match(await page.idle(), /reject|declined|refused|cancel/i);
+    await page.js('localStorage.clear()');
     await page.click('Unwrap to public');
     await page.done(30_000);
     const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);

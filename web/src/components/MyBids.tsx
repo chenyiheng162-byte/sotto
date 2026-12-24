@@ -53,7 +53,7 @@ export function MyBids({ sale, bids, wallet, onDone }: Props) {
     let request: Hex = zeroHash;
     await run('unwrap', [
       ['Request the public tokens', async () => {
-        const { id, tx } = await requestUnwrap(token.address, wallet.address, async () => {
+        const { id, tx } = await requestUnwrap(token.address, wallet.address, sale.closesAt, async () => {
           const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
           if (!isSet(balance)) throw new Error(`You have no private ${sale.symbol} to unwrap.`);
           return write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
