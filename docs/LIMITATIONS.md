@@ -7,7 +7,7 @@
   raise, so the main cost is the tokens they buy instead of selling. Sealed bids make it harder, because the issuer
   cannot see where to place the shill, but no auction without identity checks can fully prevent it.
 - **Few bidders.** The certificate says more about each person when fewer people bid, and with a single bid it reveals
-  that bid. There is no minimum number of bids in the deployed contract. See
+  that bid's budget and often its limit price. There is no minimum number of bids in the deployed contract. See
   [PRIVACY.md](PRIVACY.md#how-much-three-numbers-give-away).
 - **No cancellation.** A bid cannot be withdrawn or changed. A bidder can add another bid.
 - **Discrete prices.** The clearing price is a rung, so it can be up to one step below the ideal price.

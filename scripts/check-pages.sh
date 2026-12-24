@@ -29,7 +29,7 @@ check() { # page, text it must show
   done
   echo "#/$1 does not show: $2"; tail -5 "$tmp/chrome.log"; exit 1
 }
-check '' 'Nobody sees it.</h1>'
+check '' 'Your bid stays encrypted.</h1>'
 check launch 'Launch a token</h1>'
 check flap 'flap-demo.mp4'
 check how 'How a Sotto sale works</h1>'

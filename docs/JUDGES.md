@@ -1,0 +1,43 @@
+# Sotto: judge brief
+
+**Sotto sells new tokens by sealed bid on BSC testnet. Bids stay encrypted, every winner pays one price, and anyone can
+check that the pricing rule was followed.**
+
+[Live app](https://chenyiheng162-byte.github.io/sotto/) · [2-minute demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4) · [What to look at, by track](../README.md#for-judges)
+
+**The problem.** Public bids show bots what others will pay, so launches get sniped. Commit-reveal only delays this: the
+reveal publishes every bid. In Sotto, each bid's limit price and budget are encrypted in the browser. The contract finds
+the clearing price under encryption, then opens three numbers: the price, the demand at it, and the demand one step above.
+
+## Verify it in one minute, no wallet
+
+1. Open [this settled sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E),
+   our own test with scripted bidders.
+2. Press **Run the checks**. Five lines should read "Pass". At 2.00, demand of 450 covers the 400 needed. At 2.50, 250
+   does not cover 500. So 2.00 is the highest price that sells everything.
+3. Under **What the chain sees**, each bid's price and budget are only encrypted handles.
+
+With more time, [walk through the sale](https://chenyiheng162-byte.github.io/sotto/#/replay), or press **Encrypt only** on
+the [open sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179) (until 31
+January 2027). It encrypts a sample bid in your browser, usually in under a minute, and sends no transaction.
+
+## Sponsor features used
+
+- **Zama:** demand and price are computed on encrypted values, and the contract checks the key-management network's
+  signatures on the three opened numbers. Payments use confidential USDC (ERC-7984), and the web app uses
+  `@zama-fhe/sdk`. The sale above ran on the live Zama testnet, not a mock.
+- **Flap:** Flap's Portal on BSC testnet created a Sotto Launcher, and three encrypted bids were settled and claimed. The
+  launch into a pool ran only on local forks.
+- **Four.meme:** an OpenFour curve module refuses trades until the sealed sale settles. It ran only on a local fork and is
+  not registered with OpenFour.
+
+## Not done yet
+
+- Unaudited, on BSC testnet, with test tokens only. See the [mainnet path](../README.md#mainnet-path).
+- Small sales are not private. In the sale above, the public totals differ by 200 USDC, which is one bidder's whole
+  budget. There is no minimum number of bids.
+- Bidder addresses, bid times and the number of bids are public. Wrapping and unwrapping tokens can give hints.
+- The checks confirm the pricing rule. That the totals are the true sums of the bids rests on the Zama Protocol.
+- An issuer can bid from other wallets to push the price up.
+
+Written with AI assistance. Details: [privacy model](PRIVACY.md), [limitations](LIMITATIONS.md).

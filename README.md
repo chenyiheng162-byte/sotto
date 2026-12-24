@@ -1,6 +1,6 @@
 # Sotto
 
-**Sealed-bid token launches on BNB Chain. Everyone who wins pays one price, and losing bids are never revealed.**
+**Sealed-bid token launches on BNB Chain. Everyone who wins pays one price, and bids stay encrypted after the sale.**
 
 Token launches leak intent. Public bids show bots what others will pay, so launches get sniped, copied and
 front-run. Commit–reveal auctions hide bids only until the reveal, then publish all of them, losers included.
@@ -8,7 +8,8 @@ front-run. Commit–reveal auctions hide bids only until the reveal, then publis
 In Sotto, a bid is a limit price and a budget, **both** encrypted in the browser with the
 [Zama Protocol](https://docs.zama.org/protocol), so no bid ever goes on a public price book. The contract adds up the
 demand curve while it is encrypted, finds the clearing price under encryption, and then opens exactly three numbers,
-from which anyone can check the pricing rule. The sale never opens anything else in public.
+from which anyone can check the pricing rule. The sale never opens anything else in public. With few bidders, those
+numbers can reveal one bidder's budget ([how often](docs/PRIVACY.md#how-much-three-numbers-give-away)).
 
 **[Try it on BSC testnet](https://chenyiheng162-byte.github.io/sotto/)** or
 **[watch the 2-minute demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4)**. You need a little tBNB for gas; the test USDC is free in the app.
@@ -25,6 +26,8 @@ the [docs list other faucets](https://docs.bnbchain.org/bnb-smart-chain/develope
 > Unaudited hackathon software. BSC testnet and test tokens only.
 
 ## For judges
+
+One page with a one-minute check: [docs/JUDGES.md](docs/JUDGES.md).
 
 **No wallet needed:**
 
@@ -65,7 +68,7 @@ from and what is new: [prior work](#prior-work-and-what-is-new). A short write-u
 4. **Certify.** Anyone submits the three values with the key-management network's signatures to `finalize()`. The
    contract checks the signatures and the pricing rule in the clear.
 5. **Claim.** Every bidder gets two encrypted transfers: tokens and a refund. Winners and losers follow the same path,
-   so a claim does not show who won. Winners can unwrap to the plain ERC-20.
+   so a claim does not show who won. Winners can unwrap to the plain ERC-20, which is public and can show it.
 
 ### The clearing certificate
 
@@ -93,7 +96,7 @@ over bids. The cost is that two sums become public, which matters when there are
 | --- | --- |
 | A bid's limit price, budget, fill and refund | The bidder, and any viewer the bidder grants |
 | The rest of the demand curve | Nobody, including the issuer |
-| The three certificate numbers | Everyone, after the sale closes. With one bid, they reveal that bid |
+| The three certificate numbers | Everyone, after the sale closes, even if it fails. With one bid, they reveal its budget and often its limit price |
 | Bidder addresses, bid times, number of bids | Everyone |
 | Amounts moved between USDC and cUSDC | Everyone |
 

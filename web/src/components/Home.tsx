@@ -5,10 +5,13 @@ import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
 import { listSales, Phase, supply, type Sale } from '../lib/sale.ts';
 import { useNow } from './useNow.ts';
 
+// Published next to the app, not part of this repository.
+const DEMO = 'https://chenyiheng162-byte.github.io/sotto/demo.mp4';
+
 export function statusOf(sale: Sale, now: number): { text: string; tone: 'open' | 'wait' | 'done' } {
   if (sale.phase === Phase.Settled) return { text: `Cleared at ${usd(sale.certificate.price)}`, tone: 'done' };
   if (sale.phase === Phase.Failed) return { text: 'Not sold, refunds open', tone: 'done' };
-  if (sale.phase === Phase.Clearing) return { text: 'Price being decrypted', tone: 'wait' };
+  if (sale.phase === Phase.Clearing) return { text: 'Price not certified yet', tone: 'wait' };
   if (now < sale.opensAt) return { text: `Opens in ${duration(sale.opensAt - now)}`, tone: 'wait' };
   if (now < sale.closesAt) return { text: `${duration(sale.closesAt - now)} left`, tone: 'open' };
   return { text: 'Ready to close', tone: 'wait' };
@@ -31,13 +34,15 @@ export function Home() {
   return (
     <>
       <section className="intro">
-        <h1>Bid what it’s worth to you. Nobody sees it.</h1>
+        <h1>Bid what it’s worth to you. Your bid stays encrypted.</h1>
         <p>
-          Sotto sells new tokens on BNB Chain testnet by sealed bid. Your price and budget are encrypted before they
-          leave your browser and stay encrypted on chain. When the sale closes, everyone who wins pays the same price,
-          and losing bids are never revealed.
+          Sotto sells new tokens on BNB Chain testnet by sealed bid. Your price and budget are encrypted in your
+          browser and stay encrypted on chain. When the sale closes, every winner pays the same price, and three numbers
+          are published so anyone can check the pricing rule. With few bidders, those numbers can reveal one bidder’s
+          budget.
         </p>
         {!isLocal && <p><a className="cta" href="#/replay">Walk through a real sale, no wallet</a></p>}
+        {!isLocal && <p className="try"><a href={DEMO}>Watch the 2-minute demo</a></p>}
         {(toTry || toCheck) && (
           <p className="try">
             <b>Or try the live sales:</b>
@@ -49,6 +54,12 @@ export function Home() {
       <section aria-labelledby="sales-title">
         <h2 id="sales-title">Sales</h2>
         <p>Test sales. Most of the bids come from our own test wallets.</p>
+        {sales?.some((s) => s.phase === Phase.Clearing) && (
+          <p className="fine">
+            “Price not certified yet” means that bidding has ended. Once Zama’s testnet has decrypted the three numbers,
+            anyone can finish that step on the sale’s page.
+          </p>
+        )}
         {!deployment && <p className="empty">The contracts are not deployed on this network yet.</p>}
         {error && <p className="error">Could not load sales. {error}</p>}
         {deployment && !sales && !error && <p className="empty">Loading sales…</p>}

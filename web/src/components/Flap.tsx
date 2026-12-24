@@ -33,7 +33,7 @@ export function Flap({ address, wallet, connect }: Props) {
       <section className="intro">
         <h1>A sealed raise that opens the pool.</h1>
         <p>
-          A Flap Pool Launch where nobody sees what you bid. Bids are in confidential WBNB, every winner pays one price,
+          A Flap Pool Launch with sealed bids. Bids are encrypted, in confidential WBNB, every winner pays one price,
           and the whole raise seeds the token’s pool at that price.
         </p>
       </section>

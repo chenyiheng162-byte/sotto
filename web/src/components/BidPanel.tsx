@@ -124,7 +124,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
       </div>
       <p className="fine">This step is public, so use an amount larger than your bid. Otherwise it hints at your budget.</p>
 
-      {sale.bidCount < 5 && (
+      {sale.bidCount < 10 && (
         <p className="fine">
           {sale.bidCount === 0
             ? 'No bids yet. If yours stays the only one, the totals published after closing give away your budget, and can give away your limit price too.'

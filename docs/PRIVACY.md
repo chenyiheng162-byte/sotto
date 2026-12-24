@@ -35,10 +35,12 @@ function opens anything beyond the table above.
 
 1. **Participation.** Addresses, bid times and the number of bids are public.
 2. **Shielding.** Wrapping USDC is public. Shielding 250 USDC right before bidding suggests a 250 USDC budget. The app
-   offers round amounts and says so. Unwrapping after a sale leaks in the same way.
+   offers round amounts and says so. Unwrapping after a sale leaks in the same way: a claim does
+   not show who won, but unwrapping sale tokens can.
 3. **Small groups.** The certificate contains two sums. With one bid above the clearing rung, `D[k+1]` is that bid's
    budget. With few bids, outsiders can narrow things down, and bidders who pool what they know can do more.
-4. **Failed sales.** The demand at the reserve price is public even if the minimum raise is missed.
+4. **Failed sales.** The three numbers are public even if the minimum raise is missed and everyone is refunded. If there
+   was only one bid, they show its budget.
 5. **Network data.** The RPC node and the relayer see IP addresses.
 
 ## How much three numbers give away

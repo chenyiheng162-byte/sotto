@@ -1,4 +1,4 @@
-# Sotto: a token sale where nobody sees your bid
+# Sotto: a token sale where your bid stays encrypted
 
 When a token launches in public, everyone can read what you are willing to pay, and bots act on it. Commit-reveal
 auctions only delay this: at the reveal every bid is published, the losing ones too.
@@ -14,8 +14,8 @@ pricing rule was applied to them. Every winner pays the same price, and winners 
 ## What stays private, and what does not
 
 Limit prices, budgets, fills and refunds are readable by the bidder and by anyone the bidder grants. Bidder addresses,
-bid times, the number of bids, the three numbers and the amounts wrapped into the confidential token are public. With
-very few bidders the three numbers say a lot, and with one bid they reveal it. The full threat model is in
+bid times, the number of bids, the three numbers and the amounts wrapped into the confidential token are public. With few
+bidders the three numbers can reveal one bidder's budget, and with one bid they always do. The full threat model is in
 [PRIVACY.md](PRIVACY.md).
 
 ## Where it goes next
