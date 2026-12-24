@@ -1,0 +1,91 @@
+{
+  "chain": 97,
+  "steps": [
+    {
+      "label": "confidential WBNB wrapper",
+      "tx": "https://testnet.bscscan.com/tx/0x64d0a4f11b42dc4138b3388fe22042feea42a22f963b45940a844eedad986538",
+      "gas": 2054396
+    },
+    {
+      "label": "SottoFactory (WBNB)",
+      "tx": "https://testnet.bscscan.com/tx/0xf53ddd0f4c94595ced7e908d47cdd0e14b2ebe0ecc8eb63081e50b44d34191fb",
+      "gas": 4631561
+    },
+    {
+      "label": "SottoLauncherFactory",
+      "tx": "https://testnet.bscscan.com/tx/0xb9c514d12688c6e9c8e2cb78559d97cf96aea62131c4d34005d3dcbb1fc9c0e5",
+      "gas": 4754287
+    },
+    {
+      "label": "Portal.newLauncher",
+      "tx": "https://testnet.bscscan.com/tx/0xa15bc44bfaee50054fdb520f8c6369c6fea6e4da3f544ecdc14bc8cf090297dc",
+      "gas": 3313624
+    },
+    {
+      "label": "ada: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0x9d2f682b775b040b3e7b63c31e42eb656a0b0da6a3229026b6f85fd8f95bafaf",
+      "gas": 1272668
+    },
+    {
+      "label": "ben: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0xb4b4d0f7b8de9cb1e7ea56e39f22220463ab75a169fd6694b20cb0a43ce08403",
+      "gas": 1136878
+    },
+    {
+      "label": "cleo: sealed bid",
+      "tx": "https://testnet.bscscan.com/tx/0xe248a22548d2e15c47a5a1aaa5b323a09c56859f28cab3b93f53787bbb653b12",
+      "gas": 1136914
+    },
+    {
+      "label": "close",
+      "tx": "https://testnet.bscscan.com/tx/0x7a55e9ccec78a0250ea3aeb57e61d8a0d37e16fb3e7729864b42b36b89b3cd42",
+      "gas": 672435
+    },
+    {
+      "label": "finalize",
+      "tx": "https://testnet.bscscan.com/tx/0xfe0080f6608936c8785847d90d1799e805dd0e32106bfa295a5fdbe7b0d2c933",
+      "gas": 1168806
+    },
+    {
+      "label": "unwrapProceeds",
+      "tx": "https://testnet.bscscan.com/tx/0x71898443528287f5390464c0a331dd7418d587b5edcf34db348fe8b4d452fd43",
+      "gas": 428965
+    },
+    {
+      "label": "finalizeUnwrap",
+      "tx": "https://testnet.bscscan.com/tx/0xfe3529d8469a23b66f069853a680ed358878a88b4257ee6086b8edd9cbdbbce1",
+      "gas": 396762
+    },
+    {
+      "label": "ada: claim",
+      "tx": "https://testnet.bscscan.com/tx/0x910c279e30f12fd8223e9ff33d4b19513c8d71eb7460fd316ff5f017a07c4796",
+      "gas": 1073114
+    },
+    {
+      "label": "ben: claim",
+      "tx": "https://testnet.bscscan.com/tx/0x10cd1a875f862bfb791b70156928f15c900b54b84b718d3d018f401a878f9d1c",
+      "gas": 1073126
+    },
+    {
+      "label": "cleo: claim",
+      "tx": "https://testnet.bscscan.com/tx/0x0b93d74249e8df72f623279d542860149f6cf3204353f38e286eb919d50b38c5",
+      "gas": 1073126
+    }
+  ],
+  "cwbnb": "0x75472b7DEe3f51228Db5091732bab14C4D7aF7d9",
+  "sottoFactory": "0x2362b5d66dc3b11e93e5d6ff2c316db4e91f611f",
+  "factory": "0xc591ca75fab83c86b3fd3f27fdd1e9677ede9481",
+  "launcher": "0x91077cb600F63bB3f761E04eC461A03B0b69c6a3",
+  "sale": "0x65F43513A872070795d4ded798856cbBF01DCe32",
+  "certificate": {
+    "rung": "1",
+    "price": "2",
+    "demandAt": "2500",
+    "demandAbove": "1500",
+    "raised": "2000",
+    "soldUnits": "1000000000000000"
+  },
+  "proceedsWei": "1997000000000000",
+  "unwrapRequestId": "0x5daad39e0ee1253775cb44b9655d4041d819a30a52ff00000000000000610500",
+  "launch": "not sent, simulation reverted: The contract function \"launch\" reverted with the following signature:\n0xa32ef056"
+}

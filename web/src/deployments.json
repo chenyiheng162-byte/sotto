@@ -10,6 +10,13 @@
       "wrappers": "0x4e24c537763bb6ca865060c5205d1b35a2ac92794cb3eb8bc8c42789d36d0c5d",
       "factory": "0xde1c2569353d66cba8d36e786246d1c6a764197487a54e0bb5c3e46add6ac55d",
       "curveModule": "0x4f4ef997501327ac68eeffa3687b333cb11c3dfb486d4b701db7a350ee0b9f92"
+    },
+    "flap": {
+      "wbnb": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
+      "cwbnb": "0x75472b7DEe3f51228Db5091732bab14C4D7aF7d9",
+      "portal": "0x000042108465206185A077Edc3F3fd2b49060000",
+      "factory": "0xc591ca75fab83c86b3fd3f27fdd1e9677ede9481",
+      "launcher": "0x91077cb600F63bB3f761E04eC461A03B0b69c6a3"
     }
   }
 }
