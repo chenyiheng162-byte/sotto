@@ -8,7 +8,7 @@ import { useNow } from './useNow.ts';
 export function statusOf(sale: Sale, now: number): { text: string; tone: 'open' | 'wait' | 'done' } {
   if (sale.phase === Phase.Settled) return { text: `Cleared at ${usd(sale.certificate.price)}`, tone: 'done' };
   if (sale.phase === Phase.Failed) return { text: 'Not sold, refunds open', tone: 'done' };
-  if (sale.phase === Phase.Clearing) return { text: 'Waiting for the certificate', tone: 'wait' };
+  if (sale.phase === Phase.Clearing) return { text: 'Price being decrypted', tone: 'wait' };
   if (now < sale.opensAt) return { text: `Opens in ${duration(sale.opensAt - now)}`, tone: 'wait' };
   if (now < sale.closesAt) return { text: `${duration(sale.closesAt - now)} left`, tone: 'open' };
   return { text: 'Ready to close', tone: 'wait' };
@@ -48,6 +48,7 @@ export function Home() {
       </section>
       <section aria-labelledby="sales-title">
         <h2 id="sales-title">Sales</h2>
+        <p>Test sales. Most of the bids come from our own test wallets.</p>
         {!deployment && <p className="empty">The contracts are not deployed on this network yet.</p>}
         {error && <p className="error">Could not load sales. {error}</p>}
         {deployment && !sales && !error && <p className="empty">Loading sales…</p>}
