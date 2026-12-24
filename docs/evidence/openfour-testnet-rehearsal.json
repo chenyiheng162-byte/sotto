@@ -1,0 +1,283 @@
+{
+  "note": "REHEARSAL on a local fork of BSC testnet. None of these transactions exist on a public chain. Settlement is SIMULATED.",
+  "openfourDocs": "https://github.com/four-meme-community/openfour-docs/tree/079a45e",
+  "startedAt": "2026-12-24T12:20:12.784Z",
+  "tx": {
+    "registerModule": {
+      "label": "register SottoCurveModule",
+      "hash": "0x1d9c977f3b416e664bab9f4f5329481c4e8b779feeb70fea9154e5fac2623356",
+      "status": "success",
+      "gas": 509572,
+      "block": 150342253
+    },
+    "validator": {
+      "label": "deploy SottoPresetValidator",
+      "hash": "0x1fc151aa0cce66c2fa572cae1d9ffdf71917a24469e7b17be2603b342c212236",
+      "status": "success",
+      "gas": 571049,
+      "block": 150342254
+    },
+    "registerPreset": {
+      "label": "register preset (Bonding V1 + Sotto curve)",
+      "hash": "0x4241bfc663998025fef3c60e784fa92a79d06cb5cbb95fcef7c7412cb963d238",
+      "status": "success",
+      "gas": 472273,
+      "block": 150342255
+    },
+    "openSale": {
+      "label": "open sealed sale",
+      "hash": "0x7b85c4296d3333c46a42ddf8a8c572001921599c8330b0dd3aeefc74700027e0",
+      "status": "success",
+      "gas": 2928241,
+      "block": 150342256
+    },
+    "mintQuote": {
+      "label": "mint test USDC for the public round",
+      "hash": "0x456f6738120d26b72e280bdbbcf3488729d965dff145d7156cdcee33fc635d28",
+      "status": "success",
+      "gas": 52587,
+      "block": 150342257
+    },
+    "approveQuote": {
+      "label": "approve USDC to our Core",
+      "hash": "0xae0830859d062db8c0fd0026c11783216bb31c6e72d6d86bda65c26be4b47447",
+      "status": "success",
+      "gas": 46904,
+      "block": 150342258
+    },
+    "createToken": {
+      "label": "create the OpenFour token",
+      "hash": "0x7ab0b302a286e27bef71a37f1075711c0b597a2adba708ef0cf7a8651aedecd3",
+      "status": "success",
+      "gas": 3066151,
+      "block": 150342259
+    },
+    "earlyBuy": {
+      "label": "buy before the sale settles (must revert)",
+      "hash": "0x90e85cb21f360c9183fc790fabac92276eca96827af17f7285571aa75e995d17",
+      "status": "reverted",
+      "gas": 158734,
+      "block": 150342260
+    },
+    "mint:ada": {
+      "label": "ada: mint test USDC",
+      "hash": "0x7dc22f3b2d6ba9cc4b1f5297bb3039a4ef475fc7399d6e0b3dcea5ee0cf18718",
+      "status": "success",
+      "gas": 52575,
+      "block": 150342261
+    },
+    "approve:ada": {
+      "label": "ada: approve",
+      "hash": "0x01cbb25fd1951a6d69083efdfa0d135adee7d021c53945b33e386f3dfcc22958",
+      "status": "success",
+      "gas": 46892,
+      "block": 150342262
+    },
+    "wrap:ada": {
+      "label": "ada: shield 1000 USDC",
+      "hash": "0x0fe63df9482e0767850f65b608c72ea5e69704edd19f27c0faf7ccad696903eb",
+      "status": "success",
+      "gas": 374961,
+      "block": 150342263
+    },
+    "operator:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ada: authorise the sale",
+      "hash": "0x554c063bc060d9f671a2fbdb716baae92f74a5e5b9668ec3eb3b86f9c81015fd",
+      "status": "success",
+      "gas": 51210,
+      "block": 150342264
+    },
+    "bid:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ada: sealed bid",
+      "hash": "0x70f827ec7107898850353571e1e71baec218a1e49d487ffc9ff0d458d341201d",
+      "status": "success",
+      "gas": 1711465,
+      "block": 150342265
+    },
+    "mint:ben": {
+      "label": "ben: mint test USDC",
+      "hash": "0x9e61837db8fb2c4251c4ff3f47e1a85861c9dcadbd5ab8a131b3a29c9b4c1201",
+      "status": "success",
+      "gas": 52575,
+      "block": 150342266
+    },
+    "approve:ben": {
+      "label": "ben: approve",
+      "hash": "0x44cbe63d5926afc47dcd6bf382184bff27d5151756fc7f33ee8c760240224f01",
+      "status": "success",
+      "gas": 46892,
+      "block": 150342267
+    },
+    "wrap:ben": {
+      "label": "ben: shield 1000 USDC",
+      "hash": "0xa2cd6f81c649b5ea0032bd59600c87d3e507a040cb80c6e3b82f2333cd990c38",
+      "status": "success",
+      "gas": 374961,
+      "block": 150342268
+    },
+    "operator:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ben: authorise the sale",
+      "hash": "0x18ae34c27707e7fbbb6fce7d4824807dfdb2902da21b8262b08049f6674973c5",
+      "status": "success",
+      "gas": 51210,
+      "block": 150342269
+    },
+    "bid:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ben: sealed bid",
+      "hash": "0xca768d627a08cc58cd79e190e82efaff6aa16a6fdbc3a6d25a68ebb87492f825",
+      "status": "success",
+      "gas": 1479110,
+      "block": 150342270
+    },
+    "mint:cleo": {
+      "label": "cleo: mint test USDC",
+      "hash": "0x11106bd35cd590abc019574a604f23fc731b6463848ed755e4712d0bd8a4dd37",
+      "status": "success",
+      "gas": 52575,
+      "block": 150342271
+    },
+    "approve:cleo": {
+      "label": "cleo: approve",
+      "hash": "0x267416d1c42cb4f0f600b3ea9f838e0db2aa337d8f1a85954c6ee99fcd1e1fd3",
+      "status": "success",
+      "gas": 46892,
+      "block": 150342272
+    },
+    "wrap:cleo": {
+      "label": "cleo: shield 1000 USDC",
+      "hash": "0x19cc67e5bc1b15b0728ccf59f9b63f3e7f6cbf713123b178a217124d88035f03",
+      "status": "success",
+      "gas": 374961,
+      "block": 150342273
+    },
+    "operator:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "cleo: authorise the sale",
+      "hash": "0xb3fcb06921ab27048edb440a52c9421be71591a966e773f053cfc11e22e5aab2",
+      "status": "success",
+      "gas": 51210,
+      "block": 150342274
+    },
+    "bid:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "cleo: sealed bid",
+      "hash": "0x62731f2072f38629895d4bd7d55b52c80ee720452abfd66857b68b0261ffd084",
+      "status": "success",
+      "gas": 1479098,
+      "block": 150342275
+    },
+    "close:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "close",
+      "hash": "0x7764ce80f9f8845c1346a8bb05c97435b3a1dcc1e323ca880ae226f2b99903a9",
+      "status": "success",
+      "gas": 1032562,
+      "block": 150342277
+    },
+    "finalize:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "finalize",
+      "hash": "0x4fd7b6178e86ddc772c6d4e2bd59d7f527b01e0c089b34d6d8dc4dd867f0d68a",
+      "status": "success",
+      "gas": 834976,
+      "block": 150342278
+    },
+    "buyFirst": {
+      "label": "buy 10M tokens at the certified price",
+      "hash": "0xcacda06315ba3ccd6bffce3f501ce1f63ad771ed1bcf2f82b82ec8313773598b",
+      "status": "success",
+      "gas": 677355,
+      "block": 150342279
+    },
+    "buyRest": {
+      "label": "buy out the public round",
+      "hash": "0x96f30eca770017162eb66e8d8f83976cd09095351a241d838fd969d48844326e",
+      "status": "success",
+      "gas": 2753613,
+      "block": 150342280
+    }
+  },
+  "checks": {
+    "deployed SottoCurveModule matches the compiled code, immutables aside": true,
+    "buy before settlement": {
+      "salePhase": "Bidding",
+      "moduleReason": "Sealed round not settled",
+      "ethCallRevert": "CoreErrCurveRejected()"
+    },
+    "settlement": {
+      "how": "SIMULATED on the fork: KMSVerifier replaced by a stub, certificate typed in by the script",
+      "certifiedUsdcPerMillionTokens": "2",
+      "modulePriceUsdcPerToken": "0.000002"
+    },
+    "after the first buy": {
+      "received": "10000000",
+      "toVaultUsdc": "20",
+      "sellBack": "refused: CoreErrCurveRejected()"
+    },
+    "after migration": {
+      "vaultPhase": "Migrated",
+      "pool": "0x1607e69384d1b0546b1Ee5cD6702101139db7C62",
+      "poolTokens": "98000000",
+      "poolUsdc": "196",
+      "openingPriceUsdcPerToken": "0.000002",
+      "certifiedPriceUsdcPerToken": "0.000002",
+      "openingEqualsCertified": true
+    }
+  },
+  "openfour": {
+    "core": "0x4cb2de90E202C399c438f6B7c6B587d2197B8e94",
+    "registry": "0xF3493335F5B63DcEf181BE6171BC368090377F73",
+    "tools": "0x5C596F1beDf5aBc4cE7325529369743e8D55DCD3",
+    "bondingV1": "1778027615722",
+    "deployGas": 8040501,
+    "deployTxs": [
+      "0x19624bca6de3a4dec858d02a31385acf433a9fab838bba9278fa67f299ed986e",
+      "0xa37360214ecd2f9fc87a897e6dddbb89fe5ea8256f2ddb28e6767020fc13bb18",
+      "0x1ef8e34e9446e37d0053d64dbaf557db74f0a18bc8c6576ba9c20204dbce293c",
+      "0x4c5f29c5b4419229d1bfab89d063d4e130b6842993db3b9b2222306d71ea2b4a",
+      "0xf81bf5f940f8f4d8634ee0f0aba3fe9c13c14da3dc155a3705c67f7a25a01a2d",
+      "0x92310a7f8695ed0fc30a7c0baf053a06681efea845b2d84263afcdde7c4e9d5b",
+      "0xb7d5be44d9761c2da40045f73ae0138eccee0ed5f7bbe932cafb0de751d12b93",
+      "0x2c42c1a2972d1480e79ba1b5d53fbb9e09bcab628802974c79751ad1ce7b5033",
+      "0xcb99ee217488388ef1d5098aefc77364b528b770eaa07e452d86b2058c7cb808",
+      "0x38db35b71592eaa54aa85f22a5ebb4dbb2c556747361bcd3a2ae354bc007969a",
+      "0x1ffc40c17b4cda1f0293050b08c5a78afd411d1f161192f75fb8faa33a3c0f9a",
+      "0xf836678b0c8637fae283014a72ff460082435b75312c745f9f94cc17436f9139",
+      "0x0e91529b3ad1116126db56159a367d1a8d95303d21c40a16253d7f89f6bf995e",
+      "0x8744346f82cb899f55f6dca9be4b08e14a17644d6ec3e71c2a1d53cdb5f21a24",
+      "0xdaa2142b4c181844b2cbfda45389f721dc583063b6c0d717b50c592c45f7237a",
+      "0xdf415cab93ca8b2948f710b76d5f05f0ebba157ff79e1129a5397c6876ecec3d",
+      "0x7d637848b48c7bd4aa988c266d2e26aa6e96a2986b48222936ddb31ffd7dd8e2",
+      "0x0bd832c8cfce7bcb2ee3040a74b98e73e49264113a9cb4890501f798968ef9bf",
+      "0x9574edfb91cd064b7cb0354c38f066d018e493af6251335928bf9420cfbab21c",
+      "0x4a01e857cd762ab5500b16d65f365819b240bc4ec1531806d890487a1e5db924",
+      "0x12babc53d13f54d7c38a472c57ccfea1df148f8f2f2716b19405f2e94d409799",
+      "0x5fced6ccd30f6eba0263feffa5ed5c8a9fd9e74b5f245682c97df393676fa972",
+      "0x011f3d9884a4afc90dde34df61e197de95df433538ed7af95d250a870f0d5338",
+      "0xa21f0e27ceac414248aad0657fcfdad611a2b88e7a39fcf9c8a9d3d202e8a5d1",
+      "0x89c5a7c201ff5118fee963d6eb4df8b0d8ccf6496733f1b10426c0e6c44c0c8d",
+      "0x77792232eba405be426883b65c3aadf5497893dd210ba6867eda7ad8c6f42508"
+    ]
+  },
+  "validator": "0xe62ab23f3df2ae09d164c922302f09ba388fd4b5",
+  "curveModule": "0xeefed74028df8443ad3b3c0776726426412141bf",
+  "sottoFactory": "0x0de9b827135d79c31761b26ada9a1c59757c8716",
+  "presetId": "20270115001",
+  "quote": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "operator": "0x479d1840C9BA44Cbf690B663dE5DC2d91b229Af1",
+  "closesAt": 1798118571,
+  "sale": "0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421",
+  "declaredRaise": "800000000",
+  "token": "0xec74fcC0F870087483c1667d0889168a81317d80",
+  "vault": "0x345657b2E2BaCE9BeE5Dc1d1Ff7Bc9E9BB3F1f47",
+  "tokenCurveModule": "0xB0b5d0f9b615251d938339A1FD041F73d241C708",
+  "earlyBuy": {
+    "salePhase": "Bidding",
+    "moduleReason": "Sealed round not settled",
+    "ethCallRevert": "CoreErrCurveRejected()"
+  },
+  "settlement": "SIMULATED on the fork: KMSVerifier replaced by a stub, certificate typed in by the script",
+  "gas": {
+    "openfourCopy": 8040501,
+    "total": 27391105,
+    "atGwei": 0.1,
+    "costAtThatPrice": "0.0027391105 tBNB"
+  },
+  "finishedAt": "2026-12-24T12:25:21.110Z"
+}

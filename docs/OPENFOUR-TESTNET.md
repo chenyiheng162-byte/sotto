@@ -1,0 +1,84 @@
+# Sotto and OpenFour on BSC testnet
+
+[`scripts/openfour-testnet.mjs`](../scripts/openfour-testnet.mjs) runs one sealed round and one OpenFour launch end to
+end. It deploys **our own copy** of OpenFour's Core and Registry with OpenFour's
+[fork tool](https://github.com/four-meme-community/openfour-docs/tree/079a45e/developer/fork-deploy). The copy is **not
+registered with OpenFour**, and OpenFour has not reviewed it.
+
+**Status: rehearsed on a local fork only.** It has not been run on the public testnet. The rehearsal is in
+[`evidence/openfour-testnet-rehearsal.json`](evidence/openfour-testnet-rehearsal.json); a public run writes
+`evidence/openfour-testnet.json`.
+
+## Run it
+
+```bash
+npm ci && npm --prefix web ci && npm run compile
+node scripts/openfour-testnet.mjs --fork          # rehearsal: no keys, no funds, nothing public
+node scripts/openfour-testnet.mjs --fork --keys   # rehearsal of the key and funding path too
+node scripts/openfour-testnet.mjs --check         # public testnet: balances, sends nothing
+node scripts/openfour-testnet.mjs                 # public testnet
+```
+
+The public run needs Node, git, and 0.006 tBNB (at a gas price of 0.1 gwei) on the deployer in
+`.secrets/wallets.json`. On its first run (also with `--check`) it writes a throwaway operator key to `.secrets/openfour-operator.json`,
+sends the operator its float, and derives the three bidder keys from it. OpenFour's fork tool is given only the operator
+key. Without `.secrets/wallets.json`, send the float to the printed operator address by hand. Do not run it while
+another script is sending from the same deployer.
+
+## What happens
+
+| Step | Acceptance |
+| --- | --- |
+| Deploy our copy of OpenFour with its fork tool | Core and Registry owned by the operator |
+| Register the `SottoCurveModule` already on testnet and a new `SottoPresetValidator`; add a preset (Bonding V1 with our curve) | The script first checks the module's code against this repository, immutables aside |
+| Open a new sealed sale in USDC, create the OpenFour token priced by it | The declared raise is the top of the ladder |
+| Buy before settlement | Sent with a fixed gas limit so it is **mined and reverts**; the reason is recorded from an `eth_call` (`CoreErrCurveRejected`) |
+| Three sealed bids, close, decrypt, finalize | Certificate 2 USDC per 1M tokens |
+| Buy 10M tokens, then the rest | Selling back is refused (`eth_call`) |
+| Migration to PancakeSwap | Pool opening price equals the certified price exactly: 196 USDC against 98M tokens |
+
+The quote asset is the sale's own pay token, Zama's test USDC, which has 6 decimals. The ladder uses whole USDC per 1M
+tokens so that one token costs a whole number of USDC units; otherwise the module rounds the price up.
+
+## If it stops
+
+Run the same command again. Each transaction hash is saved before its receipt is awaited, so a second run waits for the
+same transaction and then carries on. A transaction with the wrong outcome is moved to `failed` and sent again.
+
+- **Decryption.** Zama's testnet gateway can be slow. The script gives up after `--wait` minutes (default 30) with exit
+  code 2; run it again later. An unsettled sale can be voided 7 days after it closes.
+- **Fewer than three bids before the deadline.** Run again with `--new-sale` and a larger `--minutes` (default 20).
+- **The fork tool stops halfway.** It cannot resume, so the next run deploys a new copy (about 8M gas).
+
+## Gas
+
+Measured in the fork rehearsal, except `finalize`, where the fork skips the signature check: the public figure is from
+[the full sale on testnet](evidence/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E.json). `close` matched that sale exactly.
+The public run will differ somewhat.
+
+| Step | Gas |
+| --- | --- |
+| OpenFour copy, 26 transactions (the tool pays 0.05 gwei) | 8,040,000 |
+| Register module, deploy validator, register preset | 1,553,000 |
+| Open sealed sale | 2,928,000 |
+| Mint and approve USDC for the public round | 82,000 to 99,000 |
+| Create OpenFour token | 3,066,000 |
+| Refused early buy | 159,000 |
+| Each bidder: mint, approve, shield, authorise, bid | 2,004,000 to 2,237,000 |
+| Close | 1,033,000 |
+| Finalize (public) | about 1,167,000 |
+| First buy | 677,000 |
+| Last buy, with migration | 2,754,000 |
+| **All** | **about 27.7 million, 0.0028 tBNB at 0.1 gwei** |
+
+The float of 0.006 tBNB covers the operator and three bidder floats of 0.0005 tBNB with room to redeploy. What is left
+stays in those throwaway accounts.
+
+## What the rehearsal does not show
+
+- **Settlement is simulated on the fork.** Zama's gateway cannot see a local fork, so the script swaps the KMSVerifier's
+  code for a stub for the one `finalize` call and types in the certificate of the known bids. The bids are encrypted by
+  the live relayer and the sale computes its demand handles as usual, but nothing checks that the typed certificate
+  matches them. [`openfour-fork.mjs`](OPENFOUR.md) replays a real `finalize` with its KMS signatures instead.
+- The public round sells a different token from the sealed one, as described in [OPENFOUR.md](OPENFOUR.md).
+- Only Bonding V1 with an ERC-20 quote and no premium is run.

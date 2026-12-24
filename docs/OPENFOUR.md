@@ -74,6 +74,11 @@ Three things the run showed:
   and none with the creator, so there is nothing to seal before the public round. Tokens bought there can be put into a
   new sale with `sellExisting` (the run opens one, but cannot settle it, because the fork has no Zama service).
 
+## Public testnet run
+
+[OPENFOUR-TESTNET.md](OPENFOUR-TESTNET.md) has a resumable script for the same flow on BSC testnet with our own copy of
+OpenFour. It has been rehearsed on a local fork, with simulated settlement, and not yet run on the public chain.
+
 ## Not done yet
 
 - Registration on OpenFour itself, which is done by OpenFour, and a run on a public testnet.
