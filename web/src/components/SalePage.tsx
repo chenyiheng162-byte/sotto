@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import type { Address } from 'viem';
 
 import { saleAbi } from '../lib/abi.ts';
@@ -8,12 +8,14 @@ import { duration, errorText, short, tokens, usd } from '../lib/format.ts';
 import { loadSale, myBids, Phase, supply, type MyBid, type Sale } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
+import { Access } from './Access.tsx';
 import { Audit } from './Audit.tsx';
 import { BidPanel } from './BidPanel.tsx';
 import { ChainView } from './ChainView.tsx';
 import { Ladder } from './Ladder.tsx';
 import { MyBids } from './MyBids.tsx';
 import { Revealed } from './Revealed.tsx';
+import { SharedBids } from './SharedBids.tsx';
 import { TaskView } from './TaskView.tsx';
 import { useNow } from './useNow.ts';
 import { useTask } from './useTask.ts';
@@ -26,6 +28,8 @@ export function SalePage({ address, wallet, connect }: Props) {
   const [mine, setMine] = useState<{ owner?: Address; bids: MyBid[] }>({ bids: [] });
   const [error, setError] = useState('');
   const [rung, setRung] = useState<number>();
+  // Goes up when somebody may have been let in: a grant changes nothing else that this page watches.
+  const [access, reread] = useReducer((n: number) => n + 1, 0);
   const now = useNow();
 
   const refresh = useCallback(async () => {
@@ -80,8 +84,10 @@ export function SalePage({ address, wallet, connect }: Props) {
           {sale.phase === Phase.Failed && <Failed sale={sale} wallet={wallet} />}
         </div>
       </div>
-      {wallet && mine.owner === wallet.address && <MyBids key={wallet.address} sale={sale} bids={mine.bids} wallet={wallet} onDone={refresh} />}
+      {wallet && mine.owner === wallet.address && <MyBids key={wallet.address} sale={sale} bids={mine.bids} wallet={wallet} onDone={refresh} onShared={reread} />}
+      {wallet && <SharedBids key={`shared-${wallet.address}`} sale={sale} wallet={wallet} version={access} />}
       <ChainView sale={sale} />
+      <Access sale={sale} version={access} onReread={reread} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, share
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ const cleanup = () => {
 // A time limit or Ctrl+C must not leave the chain and the web server behind.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGALRM']) process.on(signal, () => { cleanup(); process.exit(1); });
 const up = async (probe, what) => {
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 600; i++) {
     if (await probe().then(() => true, () => false)) return;
     await sleep(500);
   }
@@ -153,6 +153,100 @@ const checks = {
   },
 };
 
+// The bidder names an auditor in the page; the auditor, in another browser, reads exactly those bids.
+checks.share = async (page) => {
+  const auditor = accounts.at(-1);
+  const answers = `[...document.querySelectorAll('.access tbody tr')].map((r) => [...r.cells].slice(1).map((c) => c.innerText).join(', '))`;
+  const shared = `[...document.querySelectorAll('[aria-labelledby=shared-title] tbody tr')].map((r) => [...r.cells].slice(1, 5).map((c) => c.innerText))`;
+  const share = async () => {
+    await page.js(`document.querySelector('[aria-labelledby=mine-title] details').open = true`);
+    await page.type('[aria-label="Address to share with"]', auditor);
+    await page.type('[aria-label="Check another address"]', auditor);
+    await page.click('Share bids');
+    await page.done();
+    // The bidder's own page shows the new reader without a reload.
+    await page.waitFor(`(${answers})[0]?.endsWith(', Yes')`, 'the grant in the access table of the bidder');
+  };
+  await page.go('#/launch');
+  await page.type('input[placeholder="Murmur"]', 'Murmur');
+  await page.type('input[placeholder="MURMUR"]', 'MUR');
+  await page.click('Open the sale');
+  await page.seen('Place a sealed bid');
+  await page.click('1,000');
+  await page.done();
+  await page.type('#budget', '250');
+  await page.click('Seal bid');
+  await page.waitFor(`document.querySelectorAll('[aria-labelledby=mine-title] tbody tr').length === 1`, 'the bid row');
+  await page.done();
+  const hash = await page.js('location.hash');
+
+  const reader = await open({ app: APP, rpcUrl: RPC, address: auditor });
+  const visit = async () => {
+    await reader.cdp('Page.navigate', { url: 'about:blank' });
+    await reader.go(hash);
+    await reader.connect();
+    await reader.waitFor(`document.querySelectorAll('.access tbody tr').length === 1`, 'the access table');
+  };
+  const reads = async () => {
+    await reader.click('Read these bids');
+    await reader.waitFor(`!document.querySelector('[aria-labelledby=shared-title] .redacted')`, 'the shared values');
+    return (await reader.js(shared))[0];
+  };
+  try {
+    await visit();
+    await reader.type('[aria-label="Check another address"]', auditor);
+    await reader.waitFor(`(${answers})[0].split(', ').length === 4`, 'the auditor column');
+    // This account opened the sale and bid on it, so it is the issuer too.
+    assert.equal((await reader.js(answers))[0], 'Yes, Yes, No, No');
+    assert.equal(await reader.js(`!!document.querySelector('#shared-title')`), false);
+
+    await share();
+    // The auditor's page was already open: one click finds the grant and the bid, without a reload.
+    await reader.click('Check again');
+    await reader.waitFor(`(${answers})[0]?.endsWith(', Yes')`, 'the grant in the access table');
+    await reader.waitFor(`!!document.querySelector('#shared-title')`, 'the bid shared with the auditor');
+    // Pasting another address must never leave the auditor's "Yes" next to it, not even for a moment.
+    const swapped = await reader.js(`(async () => {
+      const input = document.querySelector('[aria-label="Check another address"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '0x000000000000000000000000000000000000dEaD');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      const seen = [];
+      for (let i = 0; i < 6000 && seen.at(-1) !== 'Yes, Yes, No, No'; i++) {
+        // The first look comes before any answer about the new address can have arrived.
+        await new Promise((r) => setTimeout(r, i ? 10 : 0));
+        const now = (${answers})[0];
+        if (now !== seen.at(-1)) seen.push(now);
+      }
+      return seen;
+    })()`);
+    assert.deepEqual(swapped.filter((s) => s !== 'Yes, Yes, No'), ['Yes, Yes, No, No']);
+    const [limit, budget, spent, received] = await reads();
+    assert.notEqual(limit, '–');
+    assert.deepEqual([budget, spent, received], ['250.00', '–', '–']);
+
+    // Claiming adds two values that the first grant did not cover.
+    await later(3700);
+    await page.go(hash);
+    await page.click('Settle this sale');
+    await page.seen('Every winner pays this price');
+    await page.click('Claim tokens and refund');
+    await page.waitFor(`document.querySelector('[aria-labelledby=mine-title] tbody tr')?.innerText.includes('Claimed')`, 'the claim');
+    await visit();
+    await reader.type('[aria-label="Check another address"]', auditor);
+    await reader.waitFor(`(${answers})[0].endsWith(', Partly')`, 'a partial grant');
+    assert.deepEqual((await reads()).slice(1), ['250.00', '–', '–']);
+    await share();
+    await visit();
+    const all = await reads();
+    assert.equal(all[1], '250.00');
+    assert.ok(!all.includes('–'), all.join(' '));
+    if (process.env.SHOTS) await reader.shot(`${process.env.SHOTS}/auditor.png`);
+    assert.deepEqual(reader.errors, []);
+  } finally {
+    await reader.close();
+  }
+};
+
 async function publicBalanceOfSaleToken(sale, wallet) {
   const abi = parseAbi(['function underlying() view returns (address)', 'function balanceOf(address) view returns (uint256)']);
   const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
@@ -165,6 +259,7 @@ const only = process.argv.slice(2);
 // A misspelt name must not pass by running nothing.
 for (const name of only) assert.ok(name in checks, `unknown check: ${name}`);
 let failed = 0;
+let accounts;
 try {
   // Anything already on these ports would be tested instead of this checkout.
   for (const url of [RPC, APP]) if (await fetch(url).then(() => true, () => false)) throw new Error(`${url} is already in use`);
@@ -174,7 +269,7 @@ try {
   run('scripts/deploy.mjs');
   start(new URL('web/', root), ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5199', '--strictPort'], { VITE_CHAIN: 'local' });
   await up(() => fetch(APP), 'the web server');
-  const accounts = await rpc(RPC, 'eth_accounts');
+  accounts = await rpc(RPC, 'eth_accounts');
   for (const [i, [name, check]] of Object.entries(checks).entries()) {
     if (only.length && !only.includes(name)) continue;
     // A fresh browser and a fresh account for each check.

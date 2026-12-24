@@ -3,42 +3,24 @@ import { isAddress, zeroHash, type Address, type Hex } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
 import { publicClient } from '../lib/chain.ts';
-import { fheFor } from '../lib/fhe.ts';
-import { errorText, tokens, usd } from '../lib/format.ts';
 import { isSet, Phase, type MyBid, type Sale } from '../lib/sale.ts';
-import { whenReady, write } from '../lib/tx.ts';
+import { write } from '../lib/tx.ts';
 import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
+import { BidTable, useReveal } from './BidTable.tsx';
 import { TaskView } from './TaskView.tsx';
 import { useTask } from './useTask.ts';
 
-type Props = { sale: Sale; bids: MyBid[]; wallet: Connected; onDone: () => void };
+type Props = { sale: Sale; bids: MyBid[]; wallet: Connected; onDone: () => void; onShared: () => void };
 
-export function MyBids({ sale, bids, wallet, onDone }: Props) {
-  const [clear, setClear] = useState<Record<Hex, bigint>>({});
-  const [reading, setReading] = useState(false);
-  const [error, setError] = useState('');
+export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
+  const { clear, reading, error, reveal, hidden } = useReveal(sale, bids, wallet);
   const [viewer, setViewer] = useState('');
   const { task, run, running } = useTask();
   if (bids.length === 0) return null;
 
-  const handles = bids.flatMap((b) => [b.rung, b.budget, b.spend, b.tokens]).filter(isSet);
-  const hidden = handles.some((h) => clear[h] === undefined);
   const over = sale.phase === Phase.Settled || sale.phase === Phase.Failed;
   const unclaimed = bids.filter((b) => !b.claimed);
-
-  const reveal = async () => {
-    setReading(true);
-    setError('');
-    try {
-      const fhe = await fheFor(wallet.client);
-      setClear(await whenReady(() => fhe.decryptMine(handles.map((handle) => ({ handle, contract: sale.address }))), 8));
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setReading(false);
-    }
-  };
 
   const claim = async () => {
     const ok = await run('claim', unclaimed.map((b) => [
@@ -70,10 +52,9 @@ export function MyBids({ sale, bids, wallet, onDone }: Props) {
       `Share bid ${Number(b.id) + 1}`,
       () => write(wallet, { address: sale.address, abi: saleAbi, functionName: 'grantView', args: [b.id, viewer as Address] }),
     ]));
+    // Also after an error: the bids before it were shared.
+    onShared();
   };
-
-  const cell = (h: Hex, f: (v: bigint) => string) =>
-    !isSet(h) ? <td>–</td> : clear[h] === undefined ? <td><span className="redacted" aria-label="Sealed" /></td> : <td className="mono">{f(clear[h])}</td>;
 
   return (
     <section className="panel wide" aria-labelledby="mine-title">
@@ -82,26 +63,11 @@ export function MyBids({ sale, bids, wallet, onDone }: Props) {
         {hidden && <button className="secondary" onClick={reveal} disabled={reading}>{reading ? 'Decrypting…' : 'Show my bids'}</button>}
       </div>
       {error && <p className="error">{error}</p>}
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr><th scope="col">Bid</th><th scope="col">Limit price</th><th scope="col">Budget</th><th scope="col">Spent</th><th scope="col">{sale.symbol} received</th><th scope="col">Status</th></tr>
-          </thead>
-          <tbody>
-            {bids.map((b) => (
-              <tr key={String(b.id)}>
-                <td>{Number(b.id) + 1}</td>
-                {cell(b.rung, (v) => usd(sale.ladder[Number(v)]!))}
-                {cell(b.budget, usd)}
-                {cell(b.spend, usd)}
-                {cell(b.tokens, tokens)}
-                <td>{b.claimed ? 'Claimed' : over ? 'Ready to claim' : 'Sealed'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="fine">Only you can decrypt this table. Showing it asks for a signature, not a transaction.</p>
+      <BidTable
+        sale={sale} bids={bids} clear={clear} last="Status"
+        describe={(b) => (b.claimed ? 'Claimed' : over ? 'Ready to claim' : 'Sealed')}
+      />
+      <p className="fine">Only you, and anyone you share a bid with, can decrypt this table. Showing it asks for a signature, not a transaction.</p>
       <div className="actions">
         {over && unclaimed.length > 0 && (
           <button onClick={claim} disabled={running}>
@@ -114,7 +80,11 @@ export function MyBids({ sale, bids, wallet, onDone }: Props) {
       </div>
       <details>
         <summary>Show these bids to someone else</summary>
-        <p className="fine">An accountant or auditor can be allowed to decrypt your bids. You cannot take this back.</p>
+        <p className="fine">
+          An accountant or auditor can be allowed to decrypt your bids. You cannot take this back. They open this page and
+          connect the wallet you name here.
+          {unclaimed.length > 0 && ' What you spent and received is added when you claim: share again after that to include it.'}
+        </p>
         <div className="inline">
           <input aria-label="Address to share with" placeholder="0x…" value={viewer} onChange={(e) => setViewer(e.target.value.trim())} />
           <button className="secondary" onClick={grant} disabled={running || !isAddress(viewer)}>Share bids</button>

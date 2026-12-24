@@ -100,6 +100,11 @@ over bids. The cost is that two sums become public, which matters when there are
 | Bidder addresses, bid times, number of bids | Everyone |
 | Amounts moved between USDC and cUSDC | Everyone |
 
+**Showing a bid to an auditor.** Under "Your bids", a bidder names an address. That wallet opens the same sale page and
+finds "Bids shared with you", where it decrypts those bids and no others. The grant is per bid and permanent. A bid shared
+before it was claimed has to be shared again to include what was spent and received. The auditor needs no gas: reading asks
+for a signature.
+
 Read [docs/PRIVACY.md](docs/PRIVACY.md) for the threat model, and [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for what
 Sotto does not protect against.
 
@@ -109,7 +114,7 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 47 contract tests, 3 for the leak panel and 7 for the replay page and its checks
+npm run compile && npm test        # 47 contract tests, 3 for the leak panel, 7 for the replay page and its checks, 3 for who can read a bid
 npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
@@ -237,7 +242,8 @@ npm run web:local    # then open http://127.0.0.1:5199/#/flap
 ```
 
 `npm run check:web` drives headless Chrome with a simulated wallet (local chain, mock encryption): settle, launch, claim,
-redeem, the refund of a failed round, and an unwrap that one browser starts and another finishes.
+redeem, the refund of a failed round, an unwrap that one browser starts and another finishes, and a bid that its bidder
+shares with an auditor in a second browser.
 `node scripts/check-web-fork.mjs` clicks **Settle** and **Claim** in the production build on a fork of BSC testnet, with
 the live Zama relayer doing the public decryption. It needs the network and an RPC that still serves the old block.
 
@@ -258,7 +264,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks |
+| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks; 3 for who can read a bid |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup and recorder, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |

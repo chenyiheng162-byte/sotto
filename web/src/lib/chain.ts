@@ -2,6 +2,7 @@ import { createPublicClient, http, type Address } from 'viem';
 import { bscTestnet, hardhat } from 'viem/chains';
 
 import deployments from '../deployments.json';
+import type { Reader } from './access.ts';
 
 export type Deployment = {
   usdc: Address; cusdc: Address; factory: Address; curveModule: Address; fromBlock: number;
@@ -26,6 +27,9 @@ export const publicClient = createPublicClient({
   pollingInterval: isLocal ? 300 : 2500,
   batch: { multicall: !isLocal },
 });
+
+/** The same client, for code that does not know the browser setup. */
+export const reader = publicClient as unknown as Reader;
 
 const explorer = 'https://testnet.bscscan.com';
 export const addressUrl = (a: string) => `${explorer}/address/${a}`;

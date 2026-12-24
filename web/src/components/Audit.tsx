@@ -1,17 +1,13 @@
 import { useState } from 'react';
-import { parseAbi } from 'viem';
 
 import { saleAbi } from '../lib/abi.ts';
+import { aclAbi } from '../lib/access.ts';
 import { acl, addressUrl, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { auditChecks, part, type Check, type Shown } from '../lib/audit.ts';
 import { errorText } from '../lib/format.ts';
 import type { Sale } from '../lib/sale.ts';
 
-const aclAbi = parseAbi([
-  'function isAllowedForDecryption(bytes32) view returns (bool)',
-  'function persistAllowed(bytes32, address) view returns (bool)',
-]);
 const NODE = 'The public BSC testnet node did not give the data';
 
 async function readAndCheck(load: () => Promise<Sale>, shown?: Shown): Promise<Check[]> {

@@ -15,6 +15,12 @@ bots, not the issuer, and not after the sale.
 | Clearing rung, demand at it, demand above it | Public | `close()` |
 | Any of a bidder's own values | A viewer the bidder names. Permanent | `grantView()` |
 
+`grantView()` covers the values that exist when it is called. Spend and tokens received are created by `claim()`, so a
+grant made before that has to be repeated to include them. The sale page shows the auditor's side of a grant, and lists for
+each of the latest 20 bids whether the bidder, the issuer, the public or any given address may decrypt it, read from Zama's access contract.
+Zama also offers delegation, set by a wallet directly on that contract and not through Sotto: it lends out everything the
+wallet may read in a given contract, and the list does not cover it.
+
 The sale contract's own access is not a back door. Contracts can compute on ciphertexts but cannot read them, and no
 function opens anything beyond the table above.
 

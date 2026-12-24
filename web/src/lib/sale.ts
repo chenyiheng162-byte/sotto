@@ -1,7 +1,8 @@
 import { erc20Abi, zeroHash, type Address, type Hex } from 'viem';
 
 import { factoryAbi, saleAbi } from './abi.ts';
-import { deployment, publicClient } from './chain.ts';
+import { readable } from './access.ts';
+import { acl, deployment, publicClient, reader } from './chain.ts';
 
 export enum Phase { Bidding, Clearing, Settled, Failed }
 
@@ -25,6 +26,8 @@ export type Sale = {
 };
 
 export type MyBid = { id: bigint; rung: Hex; budget: Hex; spend: Hex; tokens: Hex; claimed: boolean };
+/** Someone else's bid. A value the reader was not given is zero, like one that does not exist yet. */
+export type SharedBid = MyBid & { bidder: Address };
 
 export async function listSales(limit = 12): Promise<Sale[]> {
   if (!deployment) return [];
@@ -67,6 +70,22 @@ export async function myBids(address: Address, bidder: Address): Promise<MyBid[]
     const b = await publicClient.readContract({ ...sale, functionName: 'getBid', args: [id] });
     return { id, rung: b.rung, budget: b.budget, spend: b.spend, tokens: b.tokens, claimed: b.claimed };
   }));
+}
+
+/** How many of the latest bids are searched for ones shared with the connected wallet. */
+export const SEARCHED = 100;
+
+/** Other people's bids, among the latest `SEARCHED`, that `viewer` may decrypt at least in part. */
+export async function sharedBids(address: Address, bidCount: number, viewer: Address): Promise<SharedBid[]> {
+  const ids = Array.from({ length: Math.min(bidCount, SEARCHED) }, (_, i) => BigInt(bidCount - 1 - i));
+  const found = await Promise.all(ids.map(async (id) => {
+    const b = await publicClient.readContract({ address, abi: saleAbi, functionName: 'getBid', args: [id] });
+    if (b.bidder.toLowerCase() === viewer.toLowerCase()) return undefined;
+    return readable(reader, acl, {
+      id, bidder: b.bidder, rung: b.rung, budget: b.budget, spend: b.spend, tokens: b.tokens, claimed: b.claimed,
+    }, viewer);
+  }));
+  return found.filter((b) => b !== undefined);
 }
 
 export const isSet = (handle: Hex) => handle !== zeroHash;
