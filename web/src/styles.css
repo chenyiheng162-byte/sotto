@@ -106,7 +106,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 
 .ladder { margin: 0; }
 .ladder ol { list-style: none; margin: 0; padding: 0; }
-.ladder-head, .rung button, .rung > div { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) 5rem; gap: 0.9rem; align-items: center; }
+.ladder-head, .rung button, .rung > div { display: grid; grid-template-columns: max(4.25rem, calc(var(--chars) * 0.7rem)) minmax(0, 1fr) 5rem; gap: 0.9rem; align-items: center; }
 .ladder-head { font-size: 0.875rem; color: var(--soft); padding: 0 0.6rem 0.45rem; border-bottom: 1px solid var(--ink); }
 .ladder-head span:last-child, .rung .note { text-align: right; }
 .rung { border-bottom: 1px solid var(--line); }
@@ -179,7 +179,7 @@ footer { border-top: 1px solid var(--line); padding: 1.1rem 0 1.6rem; font-size:
 @media (max-width: 40rem) {
   .top nav { order: 3; flex-basis: 100%; gap: 1.1rem; }
   .wallet { margin-left: auto; }
-  .ladder-head, .rung button, .rung > div { grid-template-columns: 3.4rem minmax(0, 1fr) 4.2rem; gap: 0.6rem; }
+  .ladder-head, .rung button, .rung > div { grid-template-columns: max(3.4rem, calc(var(--chars) * 0.7rem)) minmax(0, 1fr) 4.2rem; gap: 0.6rem; }
   .two { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

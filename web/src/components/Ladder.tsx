@@ -16,6 +16,9 @@ export function Ladder({ sale, picked, onPick, unit = 'USDC' }: Props) {
   const scale = [c.demandAt, ...sale.ladder.map((_, k) => target(sale, k))].reduce((a, b) => (b > a ? b : a), 1n);
   const pct = (v: bigint) => `${Number((v * 1000n) / scale) / 10}%`;
 
+  // Testnet rounds have prices as small as 0.000001, which need a wider column.
+  const chars = Math.max(...sale.ladder.map((p) => usd(p).length));
+
   const rows = sale.ladder.map((price, k) => {
     const need = target(sale, k);
     let known: bigint | undefined;
@@ -53,7 +56,7 @@ export function Ladder({ sale, picked, onPick, unit = 'USDC' }: Props) {
   });
 
   return (
-    <figure className="ladder">
+    <figure className="ladder" style={{ '--chars': chars } as CSSProperties}>
       <div className="ladder-head" aria-hidden="true">
         <span>Price</span><span>Demand at this price or higher</span><span>{unit}</span>
       </div>
