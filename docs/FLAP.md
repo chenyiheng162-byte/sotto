@@ -62,6 +62,7 @@ the raise already follows from the certificate. Two things to know:
 `SottoQuoteLauncherFactory` makes the same Launchers for an ERC-20 the Portal has enabled as a quote token. The Sotto
 factory's pay token is the confidential wrapper of that token, bids are placed in it, and the pool is paired with it.
 
+- The quote token must have 18 decimals, the unit the creation form uses. The factory cannot be deployed over any other.
 - The factory asks the Portal (`launchQuoteConfig`, `quoteTokenCreationDisabled`) at every Launcher creation.
 - At launch the Launcher approves the Portal for exactly the raise and sends no BNB. It accepts no BNB at all.
 - Refunds after `abort()` are paid in the quote token.

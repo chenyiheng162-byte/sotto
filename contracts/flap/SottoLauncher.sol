@@ -289,9 +289,8 @@ contract SottoLauncher is LauncherBase, Initializable, ReentrancyGuard, IStrateg
         d.name = name;
         d.symbol = symbol;
         d.quoteToken = quoteToken;
-        // In 18-decimal fixed point, whatever the quote token's own decimals are.
-        uint256 scale = 10 ** (18 - IERC20Metadata(address(asset)).decimals());
-        d.targetRaise = Math.max(minRaise, uint256(LOTS) * _floorPrice) * _quoteRate() * scale;
+        // 18 decimals: the factory takes only WBNB or an 18-decimal quote token.
+        d.targetRaise = Math.max(minRaise, uint256(LOTS) * _floorPrice) * _quoteRate();
         d.poolTokenRatio = 5e17; // at most: the pool gets as many tokens as the sealed round sold
         d.titleZh = unicode"密封竞价发射";
         d.titleEn = "Sealed-bid launch";

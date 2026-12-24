@@ -53,7 +53,7 @@ if ((await publicClient.getChainId()) !== 97) throw new Error('not BSC testnet (
 const file = process.env.STATE_FILE ?? fileURLToPath(new URL(
   rehearse ? '../cache/flap-launch-rehearsal.json' : '../docs/evidence/flap-launch-testnet.json', import.meta.url));
 const state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {
-  chain: 97, rehearsal: rehearse, quoteToken: QUOTE, steps: {}, pending: {}, unwraps: {},
+  chain: 97, rehearsal: rehearse, quoteToken: QUOTE, steps: {}, pending: {},
 };
 if (state.rehearsal !== rehearse) throw new Error(`${file} belongs to the other mode`);
 const save = () => {
@@ -79,41 +79,55 @@ const abi = {
     'function launchQuoteConfig(uint8,address) view returns (bool enabled, uint256 quotePriceUsd)',
     'function quoteTokenCreationDisabled(address) view returns (bool)',
   ]),
-  pair: parseAbi(['function getReserves() view returns (uint112, uint112, uint32)', 'function token0() view returns (address)']),
+  pair: parseAbi(['function getReserves() view returns (uint112, uint112, uint32)', 'function token0() view returns (address)',
+    'event Sync(uint112 reserve0, uint112 reserve1)']),
 };
 const read = (address, a, functionName, args = []) => publicClient.readContract({ address, abi: a, functionName, args });
 const rpc = (method, params) => publicClient.request({ method, params });
 
-/** Sends once: the hash is saved before waiting, so a re-run waits for it instead of sending it again. */
-async function tx(label, send) {
-  if (state.steps[label]) return publicClient.getTransactionReceipt({ hash: state.steps[label].hash });
+/** Sends once: the hash is saved before waiting, so a re-run waits for it instead of sending it again. `keep` picks
+ *  what later steps need from the receipt; it is saved too, because public nodes drop old receipts. */
+async function tx(label, send, keep = () => ({})) {
+  if (state.steps[label]) return state.steps[label];
   let hash = state.pending[label];
-  if (hash && !(await publicClient.getTransaction({ hash }).catch(() => undefined))) hash = undefined; // dropped
+  if (hash && !(await known(hash))) hash = undefined; // dropped
   if (!hash) {
     hash = await send();
     state.pending[label] = hash;
     save();
   }
-  const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 180_000 });
+  // A public RPC is many nodes, some of them a little behind: a few confirmations keep the next read from missing this.
+  const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 180_000, confirmations: rehearse ? 1 : 5 });
   delete state.pending[label];
   if (receipt.status !== 'success') {
     save();
     throw new Error(`${label} reverted: ${link(hash)}`);
   }
-  state.steps[label] = { hash, gas: Number(receipt.gasUsed), ...(rehearse ? {} : { url: link(hash) }) };
+  state.steps[label] = { hash, gas: Number(receipt.gasUsed), ...(rehearse ? {} : { url: link(hash) }), ...keep(receipt) };
   save();
   console.log(label.padEnd(30), `gas ${String(receipt.gasUsed).padStart(8)}`, rehearse ? '' : link(hash));
   if (process.env.STOP_AFTER === label && rehearse) process.exit(75); // to rehearse resuming
-  return receipt;
+  return state.steps[label];
+}
+/** Whether any node knows a transaction, asked more than once so that one lagging node does not cause a second send. */
+async function known(hash) {
+  for (let n = 0; n < 6; n++) {
+    if (await publicClient.getTransaction({ hash }).catch(() => undefined)) return true;
+    await new Promise((r) => setTimeout(r, rehearse ? 200 : 3_000));
+  }
+  return false;
 }
 /** Estimates first, so a call that would revert is never sent and costs nothing. */
-const call = (label, who, address, a, functionName, args = []) => tx(label, async () => {
+const call = (label, who, address, a, functionName, args = [], keep = undefined) => tx(label, async () => {
   const request = { address, abi: a, functionName, args, account: who };
   const gas = await publicClient.estimateContractGas(request);
   return walletFor(who).writeContract({ ...request, gas: (gas * 13n) / 10n });
-});
+}, keep);
 const deploy = (label, art, args) => tx(label, () =>
-  walletFor(deployer).deployContract({ abi: art.abi, bytecode: art.bytecode, args }));
+  walletFor(deployer).deployContract({ abi: art.abi, bytecode: art.bytecode, args }),
+(receipt) => ({ contractAddress: receipt.contractAddress }));
+const requestId = (a, eventName) => (receipt) =>
+  ({ unwrapRequestId: parseEventLogs({ abi: a, logs: receipt.logs, eventName })[0].args.unwrapRequestId });
 
 // 0. Preflight. Nothing is sent before these pass.
 if (rehearse) {
@@ -161,9 +175,9 @@ if (!state.launcher) {
       .map((type) => ({ type })) }],
     [['Murmur', 'MURMUR', 'sotto-flap-testnet-quote', TOKENS_FOR_SALE, e('3000'), e('12000'), 4, MIN_RAISE, BigInt(state.closesAt)]],
   );
-  const receipt = await call('Portal.newLauncher', deployer, PORTAL, abi.portal, 'newLauncher', [state.factory, data]);
-  const [opened] = parseEventLogs({ abi: abi.launcher, logs: receipt.logs, eventName: 'LauncherOpened' });
-  state.launcher = opened.address;
+  ({ launcher: state.launcher } = await call('Portal.newLauncher', deployer, PORTAL, abi.portal, 'newLauncher',
+    [state.factory, data],
+    (receipt) => ({ launcher: parseEventLogs({ abi: abi.launcher, logs: receipt.logs, eventName: 'LauncherOpened' })[0].address })));
   save();
 }
 const { launcher } = state;
@@ -228,7 +242,10 @@ if ((await phase()) === CLEARING) {
 }
 if ((await phase()) !== SETTLED) throw new Error('the sale did not settle (under its minimum raise, or voided)');
 const certificate = await read(state.sale, abi.sale, 'certificate');
-if (certificate.demandAt !== expected.demandAt || certificate.demandAbove !== expected.demandAbove) {
+// Anyone may bid in a public sale. Then the totals are not this script's alone, and only the certificate counts.
+state.strangerBids = Number(await read(state.sale, abi.sale, 'bidCount')) - placed.length;
+if (state.strangerBids > 0) console.log(`${state.strangerBids} bid(s) from other wallets are in this sale`);
+else if (certificate.demandAt !== expected.demandAt || certificate.demandAbove !== expected.demandAbove) {
   throw new Error('the certificate does not match the bids this script placed');
 }
 state.certificate = Object.fromEntries(Object.entries(certificate).map(([k, v]) => [k, String(v)]));
@@ -239,24 +256,33 @@ save();
 // 5. Move the raise to the Launcher as plain test dollars.
 const stage = async () => Number(await read(launcher, abi.launcher, 'stage'));
 if ((await stage()) === 0 && (await read(QUOTE, abi.token, 'balanceOf', [launcher])) < proceeds) {
-  const receipt = await call('unwrapProceeds', deployer, launcher, abi.launcher, 'unwrapProceeds');
-  const [event] = parseEventLogs({ abi: abi.launcher, logs: receipt.logs, eventName: 'ProceedsUnwrapping' });
-  await finishUnwrap('finalizeUnwrap (raise)', state.cquote, event.args.unwrapRequestId, proceeds / rate);
+  const { unwrapRequestId } = await call('unwrapProceeds', deployer, launcher, abi.launcher, 'unwrapProceeds', [],
+    requestId(abi.launcher, 'ProceedsUnwrapping'));
+  await finishUnwrap('finalizeUnwrap (raise)', state.cquote, unwrapRequestId, proceeds / rate);
 }
 
 // 6. Launch. Simulated by the estimate first, so a refusal by the Portal costs nothing.
 if ((await stage()) === 0) {
-  await call('launch', deployer, launcher, abi.launcher, 'launch', [mineSalt()]);
+  // The pair's last Sync in the launch itself: the opening reserves, whatever is traded afterwards.
+  await call('launch', deployer, launcher, abi.launcher, 'launch', [mineSalt()], (receipt) => {
+    const [{ args }] = parseEventLogs({ abi: abi.launcher, logs: receipt.logs, eventName: 'Launched' });
+    const { reserve0, reserve1 } = parseEventLogs({ abi: abi.pair, logs: receipt.logs, eventName: 'Sync' })
+      .filter((l) => l.address.toLowerCase() === args.pool.toLowerCase()).at(-1).args;
+    return { openingReserves: [String(reserve0), String(reserve1)] };
+  });
 }
 const token = await read(launcher, abi.launcher, 'token');
 const pool = await read(launcher, abi.launcher, 'pool');
-const [r0, r1] = await read(pool, abi.pair, 'getReserves');
+// Without a launch of our own (anyone may call it), the reserves now are the best there is.
+const [r0, r1] = state.steps.launch?.openingReserves.map(BigInt) ?? await read(pool, abi.pair, 'getReserves');
 const token0 = await read(pool, abi.pair, 'token0');
 const [tokenReserve, quoteReserve] = token0.toLowerCase() === token.toLowerCase() ? [r0, r1] : [r1, r0];
 const certified = (certificate.price * rate) / TPL; // quote units per whole token
 const opening = (quoteReserve * 10n ** 18n) / tokenReserve;
-// Trades after the launch move the reserves, so the figures from the first look are the ones kept.
 if (!state.launch) {
+  if (quoteReserve !== proceeds || opening < certified || opening - certified > 1n) {
+    throw new Error(`the pool did not open at the certified price: opened at ${opening}, certified ${certified}`);
+  }
   state.launch = {
     token, pool, quoteReserve: String(quoteReserve), tokenReserve: String(tokenReserve),
     openingPrice: String(opening), certifiedPrice: String(certified),
@@ -264,9 +290,6 @@ if (!state.launch) {
   save();
   console.log('pool', pool, 'holds', formatEther(quoteReserve), 'test dollars and', formatEther(tokenReserve), 'tokens');
   console.log('opening price', String(opening), 'certified', String(certified), '(quote units per token)');
-  if (quoteReserve !== proceeds || opening < certified || opening - certified > 1n) {
-    throw new Error('the pool did not open at the certified price');
-  }
 }
 
 // 7. Claim, and for winners: unwrap the voucher and redeem it for the launched token.
@@ -281,14 +304,12 @@ for (const { name, rung, budget } of placed) {
   const vouchers = (spend(rung, budget) * sale.lotUnits) / certificate.price; // voucher wrapper units
   if (vouchers === 0n || state.steps[`${name}: redeem`]) continue;
   const label = `${name}: unwrap voucher`;
-  let id = state.unwraps[label];
-  if (!id) {
+  if (!state.steps[label]) {
     const handle = await read(sale.saleToken, abi.wrapper, 'confidentialBalanceOf', [who.address]);
-    const receipt = await call(label, who, sale.saleToken, abi.wrapper, 'unwrap', [who.address, who.address, handle]);
-    const [event] = parseEventLogs({ abi: abi.wrapper, logs: receipt.logs, eventName: 'UnwrapRequested' });
-    id = state.unwraps[label] = event.args.unwrapRequestId;
-    save();
+    await call(label, who, sale.saleToken, abi.wrapper, 'unwrap', [who.address, who.address, handle],
+      requestId(abi.wrapper, 'UnwrapRequested'));
   }
+  const id = state.steps[label].unwrapRequestId;
   await finishUnwrap(`${name}: finalizeUnwrap (voucher)`, sale.saleToken, id, vouchers);
   const amount = await read(voucher, abi.token, 'balanceOf', [who.address]);
   await call(`${name}: approve voucher`, who, voucher, abi.token, 'approve', [launcher, amount]);
@@ -329,7 +350,9 @@ async function decrypt(handles, rehearsalValues) {
   const until = Date.now() + waitMinutes * 60_000;
   for (;;) {
     try {
-      const out = await fhe.decryptPublic(handles);
+      const out = await Promise.race([fhe.decryptPublic(handles), new Promise((_, no) => {
+        setTimeout(() => no(new Error('no answer in time')), Math.max(until - Date.now(), 1_000)).unref();
+      })]);
       fhe.dispose();
       return out;
     } catch (error) {

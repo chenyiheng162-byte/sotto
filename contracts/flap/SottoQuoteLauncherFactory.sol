@@ -9,7 +9,7 @@ import {FieldDescriptor, LauncherDataSchema} from "./vendor/IVaultSchemas.sol";
 /// @title SottoQuoteLauncherFactory - sealed-bid launches priced in an ERC-20 quote token
 /// @notice Same Launchers as {SottoLauncherFactory}. The Sotto factory's pay token wraps a token the Portal
 /// has enabled as a quote token (checked at every creation), bids are placed in it, and the pool is
-/// paired with it. Amounts in the form are in that token, which must have 18 decimals or fewer.
+/// paired with it. Amounts in the form are in that token, which must have 18 decimals.
 contract SottoQuoteLauncherFactory is SottoLauncherFactory {
     constructor(SottoFactory sottoFactory_, IWrappedNative wbnb_) SottoLauncherFactory(sottoFactory_, wbnb_) {}
 

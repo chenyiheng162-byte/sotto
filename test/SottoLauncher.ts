@@ -473,19 +473,15 @@ void describe('SottoLauncher priced in an ERC-20 quote token', async () => {
     );
   });
 
-  void it('reports the target raise in 18 decimals for a 6-decimal quote token', async () => {
+  void it('refuses a quote token that does not have 18 decimals, which the form could not state', async () => {
     const usdc = await viem.deployContract('MockUSDC');
     await ctx.wrappers.write.getOrCreate([usdc.address]);
     const sottoFactory = await viem.deployContract('SottoFactory', [
       await ctx.wrappers.read.wrapperOf([usdc.address]), ctx.wrappers.address,
     ]);
-    const factory = await viem.deployContract('SottoQuoteLauncherFactoryHarness', [
-      sottoFactory.address, ctx.native.address, portal.address, ctx.guardian.account.address,
-    ]);
-    await portal.write.setQuote([usdc.address, true, false]);
-    const data = ctx.encode(await ctx.form({ floorRaise: 3_000_000_000n, ceilingRaise: 12_000_000_000n }));
-    await portal.write.newLauncher([factory.address, data], { account: ctx.creator.account });
-    const d = JSON.parse(await portal.read.lastDescription()) as Record<string, unknown>;
-    assert.equal(d.targetRaise, String(e('3000')));
+    await assert.rejects(
+      viem.deployContract('SottoQuoteLauncherFactory', [sottoFactory.address, ctx.native.address]),
+      /QuoteNot18Decimals/,
+    );
   });
 });

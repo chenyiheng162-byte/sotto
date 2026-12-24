@@ -2,33 +2,35 @@ Output of a rehearsal of `npm run flap:launch` (`REHEARSE=1`), 2026-12-24.
 A LOCAL FORK of BSC testnet run as chain 97. Nothing was sent to a public network, so there are no transactions to look up.
 Real on the fork: Flap's Pool Launch Portal, PancakeSwap, the test dollar, Zama's deployed host contracts, and the encryption of the three bids.
 Stood in: decryption. Zama cannot decrypt for a fork, so the KMS signature check was replaced by a stub and the script supplied
-the cleartexts it computed from the known bids. The run was stopped and re-run on purpose twice (after the second bid and before decryption).
+the cleartexts it computed from the known bids. The run was stopped on purpose six times and continued by the
+same command: after creating the Launcher, after the second bid, before decryption, after requesting the unwrap, after the launch,
+and after the first voucher unwrap.
 
 quote token 0x190C989D5665a0e404B444b53CAE9AbCfb600157 (Flap's test dollar)
 confidential test dollar         gas  2052319
 SottoFactory                     gas  4631561
-SottoQuoteLauncherFactory        gas  4978846
-Portal.newLauncher               gas  3364251
+SottoQuoteLauncherFactory        gas  4949702
+Portal.newLauncher               gas  3360830
 ada: mint                        gas    51202
 ada: approve                     gas    46247
 ada: wrap                        gas   358549
-ada: operator                    gas    46373
-ada: sealed bid                  gas  1272656
+ada: operator                    gas    46385
+ada: sealed bid                  gas  1272668
 ben: mint                        gas    51202
 ben: approve                     gas    46247
 ben: wrap                        gas   370379
-ben: operator                    gas    46373
-ben: sealed bid                  gas  1136914
+ben: operator                    gas    46385
+ben: sealed bid                  gas  1136890
 cleo: mint                       gas    51190
 cleo: approve                    gas    46247
 cleo: wrap                       gas   370367
-cleo: operator                   gas    46373
+cleo: operator                   gas    46385
 cleo: sealed bid                 gas  1136902
 close                            gas   672435
 finalize                         gas   838538
 unwrapProceeds                   gas   429024
 finalizeUnwrap (raise)           gas    66739
-launch                           gas  4612625
+launch                           gas  4620116
 ada: claim                       gas  1073114
 ada: unwrap voucher              gas   378149
 ada: finalizeUnwrap (voucher)    gas    66625
@@ -40,7 +42,7 @@ ben: finalizeUnwrap (voucher)    gas    61813
 ben: approve voucher             gas    45981
 ben: redeem                      gas   155561
 cleo: claim                      gas  1073126
-total gas 31269769
+total gas 31244719
 
 certificate  price 6 test dollars per lot of 1,000,000 tokens; demand at or above 7,500, above 4,500; raised 6,000; all 1,000,000,000 tokens sold
 pool         5999.999997 test dollars and 999999999.5 tokens (one base unit per bid stays in the sale)

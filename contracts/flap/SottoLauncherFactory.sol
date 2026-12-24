@@ -3,6 +3,7 @@ pragma solidity ^0.8.27;
 
 import {IERC7984ERC20Wrapper} from "@openzeppelin/confidential-contracts/interfaces/IERC7984ERC20Wrapper.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/interfaces/IERC20Metadata.sol";
 import {Clones} from "@openzeppelin/contracts/proxy/Clones.sol";
 
 import {SottoFactory} from "../SottoFactory.sol";
@@ -52,6 +53,7 @@ contract SottoLauncherFactory is LauncherFactoryBase {
     error InvalidForm();
     error PayTokenNotWrappedNative();
     error QuoteNotEnabled(address quoteToken);
+    error QuoteNot18Decimals(address quoteToken);
     error NotImmutable();
 
     constructor(SottoFactory sottoFactory_, IWrappedNative wbnb_) {
@@ -59,6 +61,8 @@ contract SottoLauncherFactory is LauncherFactoryBase {
         address underlying = pay.underlying();
         bool native = underlying == address(wbnb_);
         if (!native && !_allowsErc20Quote()) revert PayTokenNotWrappedNative();
+        // The form and the description Flap reads both state amounts in 18 decimals.
+        if (!native && IERC20Metadata(underlying).decimals() != 18) revert QuoteNot18Decimals(underlying);
         sottoFactory = sottoFactory_;
         wbnb = wbnb_;
         asset = IERC20(underlying);
