@@ -64,6 +64,16 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .intro { padding: clamp(2rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem); display: grid; gap: 1.25rem; }
 .intro h1 { font-size: clamp(2.4rem, 7vw, 4.5rem); max-width: 15ch; letter-spacing: -0.035em; line-height: 1.02; }
 .intro p { max-width: 42rem; font-size: 1.125rem; color: var(--soft); }
+.cta { display: inline-block; font-weight: 600; color: var(--sheet); background: var(--seal-deep); border-radius: 6px; padding: 0.8rem 1.2rem; text-decoration: none; }
+.cta:hover { background: var(--seal); }
+.intro p .cta { font-size: 1.05rem; }
+.replay { max-width: 48rem; }
+.replay .banner { margin: 1rem 0; }
+.replay .cta { margin: 1.25rem 0 0.5rem; }
+.steps { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 1.25rem; }
+.steps .sealed-result { width: 100%; border-top: 1px solid var(--line); padding-top: 0.8rem; }
+.steps dd { min-width: 0; color: var(--soft); }
+.steps + .panel { margin-bottom: 0; }
 .try { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; }
 .intro .try { font-size: 1rem; color: var(--ink); }
 .panel > ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }

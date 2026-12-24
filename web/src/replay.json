@@ -1,0 +1,130 @@
+{
+  "sale": "0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E",
+  "token": "0x41DaE92007aC3a926C35D011101E5B5E1784D7eA",
+  "lots": "200",
+  "lotUnits": "1000000000000",
+  "ladder": [
+    "500000",
+    "1000000",
+    "1500000",
+    "2000000",
+    "2500000",
+    "3000000",
+    "3500000",
+    "4000000"
+  ],
+  "closesAt": 1797600571,
+  "open": {
+    "tx": "0x2c1907aa06c12d62c9eb3744ddc734276a5a8329d8d7b4471484bbcf407dc879",
+    "time": 1797600092
+  },
+  "bids": [
+    {
+      "name": "ada",
+      "bidder": "0x17f2eE20273f8d15773EBb3521dB669e651415F6",
+      "shield": "0x4a6154c748f1b2e45bdb74a7c69536a35c6738b13040843c52c0ce86a98d2b9c",
+      "sealed": {
+        "tx": "0x5532d42b14afc9c847ae6657843e185207d08f1ae11e4dc18acf3c1b9d4c0c2c",
+        "time": 1797600119,
+        "rung": "0x55d9357f7adc8afb740f610cfdd366d728a98ffddb0000000000000000610200",
+        "budget": "0x4ba9c9d8f944d21710c880fb460acf521bcf7acda10100000000000000610500"
+      },
+      "claim": {
+        "tx": "0xb1e42370f04f78e8563e9e8b2634fd4fb77f9416d4d96b2767a5df2f97d62ee6",
+        "time": 1797600589,
+        "spend": "0xae5454ff531bde63b656181b6c8a36db00d294807dff00000000000000610500",
+        "tokens": "0x1fd2bb6801b861d98f3ef4e729c658d9d930f753b8ff00000000000000610500"
+      },
+      "published": {
+        "rung": 7,
+        "budget": "150",
+        "spend": "150",
+        "tokens": "75000000"
+      }
+    },
+    {
+      "name": "ben",
+      "bidder": "0xB07104d029De2CA0983bAe65335D2D77918B7585",
+      "shield": "0x092acce196d84b6cec9597b2005e40ee249b02def954f37ce3c1f72b77bde64b",
+      "sealed": {
+        "tx": "0x6ac2da1572c080791704d0273ce82ae9d9044eb8faf490a05f149dd0344ccdb3",
+        "time": 1797600142,
+        "rung": "0xb50e6924192d7503adff4a44077e68dfce6c39fa170000000000000000610200",
+        "budget": "0x0bd8bf7d4adcc14740903533b89df0b2c7beb6174f0100000000000000610500"
+      },
+      "claim": {
+        "tx": "0x8ad71635e5541b7d7470644d2d7ff78e800cda1d94437fc91f6859beb5b07dfe",
+        "time": 1797600604,
+        "spend": "0x72b85da7e64c7b093b993a309c7d485e614853e263ff00000000000000610500",
+        "tokens": "0x5ef99daf3af3efc27d9e2791a027561d17612f1489ff00000000000000610500"
+      },
+      "published": {
+        "rung": 4,
+        "budget": "100",
+        "spend": "100",
+        "tokens": "50000000"
+      }
+    },
+    {
+      "name": "cleo",
+      "bidder": "0x1a79B196e4726ef2Ee15f8566e3E970C1be48529",
+      "shield": "0x51512974b6cbdc13d4bebe964823df1eb8e1ec843b3c86883e1114eb9d65040e",
+      "sealed": {
+        "tx": "0x98d58559fd4e9091b65094d9bd7548fadb2d98e8a9c8ecc7c0e2eec5f095ef9f",
+        "time": 1797600162,
+        "rung": "0x8fa805731dad63a4f557f12ef3e44d0055cf40f6990000000000000000610200",
+        "budget": "0xf995de24f23ca06ed5f53c92417e058fbb1720b4450100000000000000610500"
+      },
+      "claim": {
+        "tx": "0x27fd818b8d338c63a97f909755e67afb8378632552e08c1e076a9254368ad2d9",
+        "time": 1797600619,
+        "spend": "0x6da9c46edbd6edbabcc3b1cc8d12bf1bdf31142692ff00000000000000610500",
+        "tokens": "0xbb85dd0de5d4912f0b2315e524ea249cfc687adf3dff00000000000000610500"
+      },
+      "published": {
+        "rung": 3,
+        "budget": "200",
+        "spend": "150",
+        "tokens": "75000000"
+      }
+    },
+    {
+      "name": "dov",
+      "bidder": "0x7954FD1cbBbb37ab8e875193f7F21EF8cc9a900f",
+      "shield": "0xaa732b7a42b0982359916a853db264285a6a7dcbf2a2dc898990fcf624ad8e3e",
+      "sealed": {
+        "tx": "0x6216cfda9558e4a42741f52c06c01773a2f2a748c40dbcccbbcd2410dd335b6c",
+        "time": 1797600186,
+        "rung": "0x5feaa2ed10ffcfb947b578d2d2722d05faac3e56e50000000000000000610200",
+        "budget": "0x0a3f2b8360bc7a80ad6c602dc7f67016ab3e5ba4650100000000000000610500"
+      },
+      "claim": {
+        "tx": "0xaec55993f38b3cbe310e0ef474528fb8f499ec52762bc0f87b9903f95252221b",
+        "time": 1797600634,
+        "spend": "0xa80a359b5fa1904bf6c413ac1b46c063a71d5c5041ff00000000000000610500",
+        "tokens": "0xc9f314c067bddca0f92ba6eb97d707d53d425fee38ff00000000000000610500"
+      },
+      "published": {
+        "rung": 1,
+        "budget": "175.5",
+        "spend": "0",
+        "tokens": "0"
+      }
+    }
+  ],
+  "close": {
+    "tx": "0xab7e997dc3f6c199bcb76f88a94381fcffbace9b7fd2e900eb5698eebf4a7a86",
+    "time": 1797600576
+  },
+  "finalize": {
+    "tx": "0x071d4faeaa2a24ecdd5cf3d8ace20f719607d467e5c606751f4af0c42df0ce43",
+    "time": 1797600587
+  },
+  "certificate": {
+    "rung": 3,
+    "demandAt": "450000000",
+    "demandAbove": "250000000",
+    "price": "2000000",
+    "raised": "400000000"
+  }
+}

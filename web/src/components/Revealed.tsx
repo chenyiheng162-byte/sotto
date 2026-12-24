@@ -1,9 +1,8 @@
 import { usd } from '../lib/format.ts';
-import { revealed } from '../lib/leak.ts';
-import type { Sale } from '../lib/sale.ts';
+import { revealed, type Published } from '../lib/leak.ts';
 
 /** Says plainly what the certificate of this particular sale tells an outsider. */
-export function Revealed({ sale }: { sale: Sale }) {
+export function Revealed({ sale }: { sale: Published }) {
   const out = revealed(sale);
   const price = (rung: number) => usd(sale.ladder[rung]!);
   const cleared = price(sale.certificate.rung);

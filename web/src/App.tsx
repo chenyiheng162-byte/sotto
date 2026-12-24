@@ -5,6 +5,7 @@ import { Flap } from './components/Flap.tsx';
 import { Home } from './components/Home.tsx';
 import { How } from './components/How.tsx';
 import { Launch } from './components/Launch.tsx';
+import { Replay } from './components/Replay.tsx';
 import { SalePage } from './components/SalePage.tsx';
 import { WalletButton } from './components/WalletButton.tsx';
 import { isLocal } from './lib/chain.ts';
@@ -68,6 +69,8 @@ export function App() {
           <Launch wallet={wallet} connect={connect} />
         ) : page === 'flap' ? (
           <Flap key={param ?? ''} address={param && isAddress(param) ? (param as Address) : undefined} wallet={wallet} connect={connect} />
+        ) : page === 'replay' ? (
+          <Replay />
         ) : page === 'how' ? (
           <How />
         ) : (

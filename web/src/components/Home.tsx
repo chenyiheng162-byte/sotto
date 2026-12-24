@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { deployment } from '../lib/chain.ts';
+import { deployment, isLocal } from '../lib/chain.ts';
 import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
 import { listSales, Phase, supply, type Sale } from '../lib/sale.ts';
 import { useNow } from './useNow.ts';
@@ -37,9 +37,10 @@ export function Home() {
           leave your browser and stay encrypted on chain. When the sale closes, everyone who wins pays the same price,
           and losing bids are never revealed.
         </p>
+        {!isLocal && <p><a className="cta" href="#/replay">Walk through a real sale, no wallet</a></p>}
         {(toTry || toCheck) && (
           <p className="try">
-            <b>No wallet needed to look around:</b>
+            <b>Or try the live sales:</b>
             {toTry && <a href={`#/sale/${toTry.address}`}>encrypt a bid without sending it</a>}
             {toCheck && <a href={`#/sale/${toCheck.address}`}>check a finished sale</a>}
           </p>

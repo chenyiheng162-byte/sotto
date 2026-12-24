@@ -33,3 +33,5 @@ check '' 'Nobody sees it.</h1>'
 check launch 'Launch a token</h1>'
 check flap 'flap-demo.mp4'
 check how 'How a Sotto sale works</h1>'
+check replay 'A real sale, step by step</h1>'
+node scripts/check-replay-page.mjs "$url"
