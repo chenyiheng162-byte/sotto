@@ -153,6 +153,9 @@ function Failed({ sale, wallet }: { sale: Sale; wallet?: Connected }) {
     <section className="panel">
       <h2>Nothing was sold</h2>
       <p>The sale did not reach its minimum, or it was voided. Every bidder can claim a full refund.</p>
+      <p className="fine">
+        Closing a sale publishes its demand total even when nothing sells. With only one bid, that total is its budget.
+      </p>
       {wallet?.address.toLowerCase() === sale.issuer.toLowerCase() && (
         <button className="secondary" onClick={reclaim} disabled={running}>Take back my tokens</button>
       )}

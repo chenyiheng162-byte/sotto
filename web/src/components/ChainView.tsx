@@ -26,8 +26,9 @@ export function ChainView({ sale }: { sale: Sale }) {
     <section className="panel wide" aria-labelledby="chain-title">
       <h2 id="chain-title">What the chain sees</h2>
       <p>
-        Each bid stores an address and two handles. A handle points to a ciphertext: it is not the price or the budget,
-        and only the bidder, or someone the bidder names, can decrypt it.
+        Each bid is stored as an address and encrypted handles for its limit price and budget; a claim adds two more, for
+        what was spent and received. A handle points to a ciphertext: it is not the value, and only the bidder, or someone
+        the bidder names, can decrypt it.
       </p>
       {sale.bidCount === 0 && <p className="fine">No bids yet.</p>}
       {error && <p className="error">Could not read the bids. {error}</p>}
