@@ -19,8 +19,9 @@ node scripts/openfour-testnet.mjs --check         # public testnet: balances, se
 node scripts/openfour-testnet.mjs                 # public testnet
 ```
 
-The public run needs Node, git, and 0.006 tBNB (at a gas price of 0.1 gwei) on the deployer in
-`.secrets/wallets.json`. On its first run (also with `--check`) it writes a throwaway operator key to `.secrets/openfour-operator.json`,
+The public run needs Node, git, and 60 million gas worth of tBNB on the deployer in `.secrets/wallets.json` (0.006 tBNB
+at a gas price of 0.1 gwei; the script reads the current price). It takes the bidding window plus however long Zama needs
+to decrypt, so run it where it will not be cut off. On its first run (also with `--check`) it writes a throwaway operator key to `.secrets/openfour-operator.json`,
 sends the operator its float, and derives the three bidder keys from it. OpenFour's fork tool is given only the operator
 key. Without `.secrets/wallets.json`, send the float to the printed operator address by hand. Do not run it while
 another script is sending from the same deployer.
@@ -37,6 +38,9 @@ another script is sending from the same deployer.
 | Buy 10M tokens, then the rest | Selling back is refused (`eth_call`) |
 | Migration to PancakeSwap | Pool opening price equals the certified price exactly: 196 USDC against 98M tokens |
 
+The bidders and the only buyer are the script's own throwaway accounts, with test tokens anyone can mint: the run shows
+that the steps work, not that there is demand.
+
 The quote asset is the sale's own pay token, Zama's test USDC, which has 6 decimals. The ladder uses whole USDC per 1M
 tokens so that one token costs a whole number of USDC units; otherwise the module rounds the price up.
 
@@ -52,6 +56,8 @@ keep that directory, `.secrets/` and the evidence file until the run is finished
 - **Fewer than three bids before the deadline.** Run again with `--new-sale` and a larger `--minutes` (default 20). The
   replaced sale stays in the evidence under `abandonedSales`. The flag is ignored while the current sale can still be
   completed, so repeating the command does not open sale after sale.
+- **Deploying the copy is slow.** OpenFour's fork tool pays 0.05 gwei, below what the node suggests. Such transactions
+  do get mined on the testnet, but not by every validator, so allow some minutes for its 26 transactions.
 - **The fork tool stops halfway.** It cannot resume, so the next run deploys a new copy (about 8M gas).
 
 ## Gas
