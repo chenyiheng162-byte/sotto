@@ -43,6 +43,8 @@ async function round(page, budgets, { shield = true } = {}) {
   await page.go('#/flap');
   await page.click('Open the sealed round');
   await page.seen('Place a sealed bid');
+  // Under load the text can show before the new launch's own page is up.
+  await page.waitFor(`location.hash.startsWith('#/flap/0x') && !!document.querySelector('#budget')`, 'the bid form');
   if (budgets.length && shield && !(await page.js(`document.querySelector('form button.seal').disabled === false`))) {
     await page.click('Make 5 BNB confidential');
     await page.waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
@@ -160,6 +162,8 @@ async function publicBalanceOfSaleToken(sale, wallet) {
 }
 
 const only = process.argv.slice(2);
+// A misspelt name must not pass by running nothing.
+for (const name of only) assert.ok(name in checks, `unknown check: ${name}`);
 let failed = 0;
 try {
   // Anything already on these ports would be tested instead of this checkout.

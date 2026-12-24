@@ -46,6 +46,9 @@ export async function open({ app, rpcUrl, address, width = 1280, height = 800 })
     '--headless=new', '--disable-gpu', '--mute-audio', '--no-first-run', '--hide-scrollbars',
     '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank',
   ], { stdio: 'ignore' });
+  // A time limit ends the script through process.exit(): Chrome must not outlive it.
+  const stop = () => chrome.kill();
+  process.on('exit', stop);
   const portFile = join(dir, 'DevToolsActivePort');
   for (let i = 0; !existsSync(portFile); i++) {
     if (i > 150) throw new Error('Chrome did not start');
@@ -125,6 +128,7 @@ export async function open({ app, rpcUrl, address, width = 1280, height = 800 })
     const gone = new Promise((r) => chrome.once('exit', r));
     chrome.kill();
     await gone;
+    process.off('exit', stop);
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   };
   return { cdp, js, waitFor, seen, has, click, idle, done, type, go, connect, shot, close, errors };
