@@ -1,0 +1,115 @@
+# Sotto and Flap Pool Launch
+
+`SottoLauncher` is a [Flap Pool Launch](https://docs.flap.sh/en/flap/v2/developers/pool-launch/build-on-pool-launch)
+Launcher whose raise is a sealed-bid Sotto sale. Bids are encrypted, every winner pays one price, and the raise opens the
+token's DEX pool at that price.
+
+```mermaid
+sequenceDiagram
+  participant Creator
+  participant P as Flap Portal
+  participant L as SottoLauncher
+  participant S as SottoSale
+  participant B as Bidders
+  Creator->>P: newLauncher(SottoLauncherFactory, form)
+  P->>L: factory clones and initializes
+  L->>S: open a sale of vouchers, paid in confidential WBNB
+  B->>S: sealed bids
+  Note over S: deadline, close(), finalize()
+  L->>S: unwrapProceeds() (anyone)
+  L->>P: launch(salt) (anyone): raise + tokens
+  P->>L: initializeDistribution: one token per voucher sold
+  B->>S: claim()
+  B->>L: redeem vouchers for tokens
+```
+
+## Why a voucher
+
+Flap creates the token in the launch transaction itself, and a Sotto sale must hold what it sells before the first bid.
+So the sealed round sells a plain ERC-20 voucher. After the launch, `redeem` swaps it 1:1 for the Flap token.
+
+## From raise to pool
+
+- The pool's BNB side is exactly what the sale paid the Launcher, computed from the public certificate. WBNB sent to the
+  Launcher by anyone else does not change it.
+- The pool's token side is what that BNB buys at the clearing price, rounded down. The pool opens at the certified price.
+- The launch mints twice the tokens on sale. Voucher holders get one per voucher sold, the pool gets its side, and the
+  rest is burned.
+- LP tokens are burned by Flap. The token has a 1% tax on pool buys and sells for 30 days, all of it added to liquidity.
+
+## If something goes wrong
+
+| Case | Result |
+| --- | --- |
+| The raise is under `minRaise`, or nobody bids | The sale fails and every bid is refunded. No token is created. |
+| The sale is not settled 7 days after close | `voidStale()` on the sale refunds every bid. |
+| Settled, but no launch 14 days after close (Portal paused, raise under Flap's floor, …) | Anyone calls `abort()`. Vouchers then redeem for WBNB, pro rata. |
+| The Flap Guardian needs to stop a launch | `abort()` without waiting. It can only open refunds, not move money. |
+
+Both `launch` and `abort` need the proceeds unwrapped first: `unwrapProceeds()`, then `finalizeUnwrap` on the
+confidential WBNB wrapper. Anyone can do both.
+
+## Privacy
+
+Bids are as private as in any Sotto sale ([PRIVACY.md](PRIVACY.md)). Launching adds no new secret to the public side:
+the raise already follows from the certificate. Two things to know:
+
+- **Redeeming shows a fill.** A winner unwraps their confidential voucher to redeem it, and that amount is public.
+- **Shielding shows an amount.** Turning WBNB into confidential WBNB is public, as with cUSDC.
+
+## Run it
+
+```bash
+npm test               # includes 10 Launcher tests against a stand-in Portal
+npm run fork:flap      # against Flap's real Portal on forks of BSC testnet, in two passes
+```
+
+`fork:flap` needs no key and no tBNB, and sends nothing to a public network. `BSC_TESTNET_RPC` overrides the RPC.
+It is two passes, not one continuous run, because no single chain ID serves both sides:
+
+1. **Chain 31337.** Create a Launcher through the Portal, place three sealed bids, settle and unwrap. FHE is Hardhat's
+   local mock, which needs this chain ID; Zama's live network cannot decrypt for a fork. The factory's enabled flag is
+   set in the forked state. `launch` then reverts inside Flap's contracts with `UnsupportedChain(31337)`.
+2. **Chain 97.** The production factory creates a Launcher through the Portal. The certificate and bid count from pass 1
+   are written over its sale ([`SettledSaleStub`](../contracts/mocks/SettledSaleStub.sol)) and the same amount of WBNB
+   is sent to it. It launches, the PancakeSwap pool is read, and the vouchers are redeemed. Claim and unwrap are
+   confidential steps this fork cannot run, so the sale's address is impersonated to hand over the vouchers.
+
+One run on 2026-12-22 (blocks 150003110 and 150003823):
+
+| Check | Result |
+| --- | --- |
+| Certified raise / pool BNB side | 20 BNB / 19.999997 BNB (one base unit per bid stays in the sale) |
+| Opening price / certified price | 20000000000 wei per token / 20000000000 |
+| Launch gas | 4,320,182 |
+| Vouchers redeemed | 1,000,000,000 for the same number of tokens |
+| A 0.001 BNB raise | `LaunchLiquidityTooLow`: worth 0.60 USD on the fork, floor about 1501.50 USD |
+
+## Status and limits
+
+- **Not deployed to a public network yet**, and not audited.
+- **Mainnet needs Flap.** Launcher factories must be audited and enabled by the Flap team. Flap's guide says testnet
+  can be tried before that step, and on the chain 97 fork the Portal accepted the production factory as it is.
+- **Not yet run end to end on one chain.** Real Zama encryption and Flap's launch together need a BSC testnet
+  deployment.
+- **Web pages are local only.** The Flap launch page (`npm run flap:local`) covers creating, bidding, settling,
+  launching, claiming and redeeming, but only on a local chain with a stand-in Portal and mock encryption. The stand-in
+  takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC
+  testnet the page only reads Flap's Portal. It has no refund path (`abort`, `voidStale`), and unspent confidential WBNB
+  stays wrapped: the page has no unwrap button for it.
+- **Flap's creation floor applies.** A raise below it cannot launch and is refunded through `abort()` after 14 days.
+  Creators should set `minRaise` above the floor so that small sales fail and refund at once.
+- **Supply.** At most 5e14 tokens on sale; the confidential amounts allow about 1.8e13.
+- **Dust.** The sale keeps up to 0.000001 BNB per bid against rounding.
+- How Flap's Portal behaves when someone pre-creates the DEX pair for a predicted token address was not tested. `launch`
+  takes the salt at call time, so a caller can pick another one.
+
+## Deploying to BSC testnet (not done)
+
+1. Get a confidential WBNB wrapper: `ConfidentialWrapperFactory.getOrCreate(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd)`.
+2. Deploy `SottoFactory(cWBNB, wrappers)`, then `SottoLauncherFactory(sottoFactory, WBNB)`. The factory reads Flap's
+   Portal and Guardian from the chain ID.
+3. Create a Launcher with `Portal.newLauncher(factory, abi.encode(LaunchForm))` on
+   `0x000042108465206185A077Edc3F3fd2b49060000`.
+
+Flap's interfaces and base contracts are in `contracts/flap/vendor/`.

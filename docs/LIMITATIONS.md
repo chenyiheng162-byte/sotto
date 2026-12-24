@@ -29,6 +29,10 @@
 - The OpenFour module has run against OpenFour Core only on a local fork of BSC testnet
   ([OPENFOUR.md](OPENFOUR.md)). It is not registered with OpenFour.
 
+## Flap launches
+
+The Flap Launcher has its own limits: see [FLAP.md](FLAP.md#status-and-limits).
+
 ## Next steps
 
 1. Sell one token in both rounds with a custom OpenFour token module, then run the preset on a public testnet.

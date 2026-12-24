@@ -75,9 +75,11 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 31 contract tests and 3 for the leak panel, about 20 seconds
+npm run compile && npm test        # 41 contract tests and 3 for the leak panel
 npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
+
+GitHub Actions runs the install, compile, tests, typecheck, web build and local-chain flow below on every push to `main`.
 
 Full demo on a local chain, in three terminals:
 
@@ -170,15 +172,46 @@ settles, then fill at the certified price, and the token sells out and migrates 
 with OpenFour or live on any public chain, and the public round sells a different token from the sealed one. See
 [docs/OPENFOUR.md](docs/OPENFOUR.md).
 
+## Flap Pool Launch
+
+[`SottoLauncher`](contracts/flap/SottoLauncher.sol) is a Flap Pool Launch Launcher whose raise is a sealed round: bids in
+confidential WBNB, one price for every winner, and the whole raise opens the PancakeSwap pool at that price. If the
+launch cannot happen, voucher holders get the raise back. `npm run fork:flap` checks it against Flap's real Portal on
+local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
+It is not deployed to a public network. See [docs/FLAP.md](docs/FLAP.md).
+
+The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
+encryption. [On the published site](https://chenyiheng162-byte.github.io/sotto/#/flap) it only reads Flap's Portal on BSC
+testnet. Captioned, silent recording of the local flow:
+[flap-demo.mp4](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4).
+
+```bash
+npm run chain        # terminal 1
+npm run flap:local   # terminal 2, once
+npm run web:local    # then open http://127.0.0.1:5199/#/flap
+```
+
+### Reused from Sotto, and added for Flap
+
+| | Contents |
+| --- | --- |
+| Reused, unchanged | `SottoSale`, `SottoFactory`, `ConfidentialWrapper`, `LaunchToken`: the encrypted demand curve, the clearing certificate, claims and refunds |
+| Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `docs/FLAP.md` |
+| Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
+
+The BSC testnet deployment above is Sotto's sealed sale and OpenFour module. It does not include the Flap Launcher. Also
+added for Flap: `web/src/components/Flap.tsx`, `web/src/lib/flap.ts`, `scripts/flap-local.mjs` and
+`scripts/record-flap.mjs`.
+
 ## Repository
 
 | Path | Contents |
 | --- | --- |
-| `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator |
-| `test/` | 31 contract tests, including 25 random sales checked against an independent model in `model.ts`, and 3 for the leak panel |
-| `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour fork run, leakage table |
+| `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
+| `test/` | 41 contract tests, including 25 random sales checked against an independent model in `model.ts` and 10 for the Flap Launcher, and 3 for the leak panel |
+| `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup and recorder, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
-| `docs/` | Architecture, privacy model, limitations, OpenFour integration |
+| `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
 
 ## Mainnet path
 
@@ -206,6 +239,8 @@ is the design:
 - an encrypted demand curve over a public ladder, so bidding and closing cost does not grow with the number of bids;
 - a three-number clearing certificate, which lets anyone check the pricing rule without opening the bids or the curve;
 - claims that look the same for winners and losers.
+
+The code, the documentation and the demo recordings were made with AI assistance.
 
 ## License
 

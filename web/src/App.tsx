@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isAddress, type Address } from 'viem';
 
+import { Flap } from './components/Flap.tsx';
 import { Home } from './components/Home.tsx';
 import { How } from './components/How.tsx';
 import { Launch } from './components/Launch.tsx';
@@ -55,6 +56,7 @@ export function App() {
         <nav aria-label="Main">
           <a href="#/" aria-current={!page ? 'page' : undefined}>Sales</a>
           <a href="#/launch" aria-current={page === 'launch' ? 'page' : undefined}>Launch a token</a>
+          <a href="#/flap" aria-current={page === 'flap' ? 'page' : undefined}>Flap launch</a>
           <a href="#/how" aria-current={page === 'how' ? 'page' : undefined}>How it works</a>
         </nav>
         <WalletButton wallet={wallet} open={asking} setOpen={setAsking} onChange={setWallet} />
@@ -64,6 +66,8 @@ export function App() {
           <SalePage key={param} address={param as Address} wallet={wallet} connect={connect} />
         ) : page === 'launch' ? (
           <Launch wallet={wallet} connect={connect} />
+        ) : page === 'flap' ? (
+          <Flap key={param ?? ''} address={param && isAddress(param) ? (param as Address) : undefined} wallet={wallet} connect={connect} />
         ) : page === 'how' ? (
           <How />
         ) : (
