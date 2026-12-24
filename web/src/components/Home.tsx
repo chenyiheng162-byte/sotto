@@ -33,9 +33,9 @@ export function Home() {
       <section className="intro">
         <h1>Bid what it’s worth to you. Nobody sees it.</h1>
         <p>
-          Sotto sells new tokens by sealed bid. Your price and budget are encrypted before they leave your browser and
-          stay encrypted on chain. When the sale closes, everyone who wins pays the same price, and losing bids are
-          never revealed.
+          Sotto sells new tokens on BNB Chain testnet by sealed bid. Your price and budget are encrypted before they
+          leave your browser and stay encrypted on chain. When the sale closes, everyone who wins pays the same price,
+          and losing bids are never revealed.
         </p>
         {(toTry || toCheck) && (
           <p className="try">

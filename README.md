@@ -25,6 +25,16 @@ the [docs list other faucets](https://docs.bnbchain.org/bnb-smart-chain/develope
 
 ## For judges
 
+**90 seconds, no wallet:**
+
+1. [Finished sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E): press
+   **Run the checks**, then read **What this sale revealed**.
+2. [One bid from that sale](https://testnet.bscscan.com/tx/0x5532d42b14afc9c847ae6657843e185207d08f1ae11e4dc18acf3c1b9d4c0c2c):
+   the transaction carries ciphertext handles, not a price or a budget.
+3. [Open sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179): press
+   **Encrypt only** to encrypt a bid in your browser (the first time downloads several megabytes, so it can take a
+   while on a slow connection). Nothing goes to the chain; Zama's testnet relayer receives the ciphertext to check it.
+
 The problem: in a public token launch, bots read what others will pay, and commit-reveal auctions publish every bid
 in the end. Sotto is for issuers who want one fair price, and for buyers who do not want to show their hand.
 
