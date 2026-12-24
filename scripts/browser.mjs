@@ -129,7 +129,16 @@ export async function open({ app, rpcUrl, address, width = 1280, height = 800 })
     chrome.kill();
     await gone;
     process.off('exit', stop);
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    // Chrome's helper processes can still write to the profile for a moment after the main process exits.
+    for (let left = 20; ; left--) {
+      try {
+        rmSync(dir, { recursive: true, force: true });
+        break;
+      } catch (e) {
+        if (!left) { console.warn(`left behind: ${dir} (${e.code})`); break; }
+        await sleep(250);
+      }
+    }
   };
   return { cdp, js, waitFor, seen, has, click, idle, done, type, go, connect, shot, close, errors };
 }
