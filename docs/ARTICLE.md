@@ -22,8 +22,8 @@ very few bidders the three numbers say a lot, and with one bid they reveal it. T
 
 The sealed sale is on BSC testnet with real encryption. Two extensions reuse it. A curve module for OpenFour keeps a
 public round shut until the sealed price is certified, then opens at that price. A Flap Pool Launch Launcher puts the
-whole raise into the token's first pool at that price. Both have run only on local forks of BSC testnet, and neither is
-deployed there. Sotto is unaudited and uses test tokens only.
+whole raise into the token's first pool at that price. Both have run only on local forks of BSC testnet and
+in simulation, and neither is live there. Sotto is unaudited and uses test tokens only.
 
 - App: https://chenyiheng162-byte.github.io/sotto/
 - Code: https://github.com/chenyiheng162-byte/sotto

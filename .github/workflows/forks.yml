@@ -1,5 +1,5 @@
-# The two integration runs against partner contracts, on local forks of BSC testnet. They need no key and send nothing
-# to a public network. Kept apart from CI because they depend on a public RPC.
+# The integration runs against partner contracts: two on local forks of BSC testnet, and a dry run of a sealed Flap
+# round on live testnet state. They need no key and send nothing to a public network. Kept apart from CI because they depend on a public RPC.
 name: Forks
 
 on:
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: ['openfour:fork', 'fork:flap']
+        run: ['openfour:fork', 'fork:flap', 'flap:simulate']
     name: ${{ matrix.run }}
     env:
       npm_config_registry: https://registry.npmjs.org/
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22.23.4
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund && npm --prefix web ci --no-audit --no-fund
       - run: npm run compile
       - name: ${{ matrix.run }}, up to three tries because the public RPC can time out
         run: |

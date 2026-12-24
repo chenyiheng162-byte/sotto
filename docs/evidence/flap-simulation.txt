@@ -1,0 +1,28 @@
+Output of `npm run flap:simulate`, 2026-12-24.
+A simulation on live BSC testnet state (eth_simulateV1). Nothing was sent, so there are no transactions to look up.
+The Portal is Flap's own and the bids were encrypted by the live Zama testnet. It stops before decryption and launch.
+
+block 150320149, chain 97
+Portal 0x000042108465206185A077Edc3F3fd2b49060000
+confidential WBNB wrapper    success  gas  2054396
+SottoFactory (WBNB)          success  gas  4631561
+SottoLauncherFactory         success  gas  4754287
+Flap Portal: newLauncher     success  gas  3313660
+bidder 1: BNB to WBNB        success  gas    45038
+bidder 1: approve            success  gas    46052
+bidder 1: wrap               success  gas   357005
+bidder 1: allow the sale     success  gas    46385
+bidder 1: sealed bid         success  gas  1272676
+bidder 2: BNB to WBNB        success  gas    45038
+bidder 2: approve            success  gas    46052
+bidder 2: wrap               success  gas   365807
+bidder 2: allow the sale     success  gas    46385
+bidder 2: sealed bid         success  gas  1136910
+bidder 3: BNB to WBNB        success  gas    45038
+bidder 3: approve            success  gas    46052
+bidder 3: wrap               success  gas   368831
+bidder 3: allow the sale     success  gas    46385
+bidder 3: sealed bid         success  gas  1136910
+close                        success  gas   672435
+total gas 20476903
+sale after close: 3 sealed bids, waiting for its three public numbers

@@ -61,6 +61,7 @@ the raise already follows from the certificate. Two things to know:
 
 ```bash
 npm test               # includes 10 Launcher tests against a stand-in Portal
+npm run flap:simulate  # Flap's real Portal and real Zama encryption, simulated on live BSC testnet state
 npm run fork:flap      # against Flap's real Portal on forks of BSC testnet, in two passes
 ```
 
@@ -88,13 +89,22 @@ One run on 2026-12-22 (blocks 150003110 and 150003823):
 | Vouchers redeemed | 1,000,000,000 for the same number of tokens |
 | A 0.001 BNB raise | `LaunchLiquidityTooLow`: worth 0.60 USD on the fork, floor about 1501.50 USD |
 
+## Dry run on live testnet state
+
+`npm run flap:simulate` uses `eth_simulateV1` on a public BSC testnet node. On top of the current block it deploys the
+factories, has Flap's real Portal create a Launcher, and places three bids. The live Zama testnet encrypts those bids,
+and its deployed contracts check the proofs: with one hex digit of a proof changed, the bid reverts. The clock then moves
+past the deadline and the sale closes with three sealed bids. [Output of one run](evidence/flap-simulation.txt).
+
+It is a simulation. No transaction exists, and it stops at `close`, because Zama only decrypts what is really on chain.
+
 ## Status and limits
 
 - **Not deployed to a public network yet**, and not audited.
 - **Mainnet needs Flap.** Launcher factories must be audited and enabled by the Flap team. Flap's guide says testnet
   can be tried before that step, and on the chain 97 fork the Portal accepted the production factory as it is.
-- **Not yet run end to end on one chain.** Real Zama encryption and Flap's launch together need a BSC testnet
-  deployment.
+- **Not yet run end to end on one chain.** Flap's Portal and real Zama encryption have run together up to `close`, in a
+  simulation. Settling, claiming and launching with real encryption need a BSC testnet deployment.
 - **Web pages are local only.** The Flap launch page (`npm run flap:local`) covers creating, bidding, settling,
   launching, claiming and redeeming, but only on a local chain with a stand-in Portal and mock encryption. The stand-in
   takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC
@@ -110,8 +120,9 @@ One run on 2026-12-22 (blocks 150003110 and 150003823):
 ## Deploying to BSC testnet (not done)
 
 `npm run flap:testnet` does all of it with the throwaway keys from `npm run wallets`: the three steps below, three sealed
-bids under Zama's live network, settlement and the move of the raise to the Launcher. It needs about 0.015 tBNB and writes
-`docs/evidence/flap-testnet.json`. A test raise is far below Flap's creation floor, so `launch` is only simulated there.
+bids under Zama's live network, settlement, the move of the raise to the Launcher, and the claims. It needs about 0.015 tBNB and writes
+`docs/evidence/flap-testnet.json`. It also adds the addresses to `web/src/deployments.json`: the next build of the web app
+then lets anyone create a Launcher through Flap's real Portal and bid on it. A test raise is far below Flap's creation floor, so `launch` is only simulated there.
 `CHAIN=local npm run flap:testnet` rehearses it after `npm run flap:local`.
 
 The steps:

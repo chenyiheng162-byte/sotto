@@ -32,7 +32,7 @@ in the end. Sotto is for issuers who want one fair price, and for buyers who do 
 | --- | --- | --- |
 | Zama: confidential onchain finance | [The live app](https://chenyiheng162-byte.github.io/sotto/), [who can see what](#who-can-see-what), [one full sale on testnet](#deployment) | Deployed on BSC testnet with real FHE |
 | Four.meme: private moves, public memes | [The OpenFour curve module](#fourmeme-and-openfour), [its fork run](docs/evidence/openfour-fork.json), [threat model](docs/PRIVACY.md), [misuse risks and next steps](docs/LIMITATIONS.md) | Runs against OpenFour Core on a local fork. Not registered with OpenFour |
-| Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4) | Runs against Flap's real Portal on local forks, in two passes. Not deployed to a public network |
+| Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [dry run on live testnet state](docs/evidence/flap-simulation.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4) | Flap's real Portal creates the Launcher and takes bids under real Zama encryption in a simulation on live testnet state. The launch into a pool ran on local forks. Not deployed to a public network |
 
 Simulated or mocked: the payment token on testnet is a test token; local tests, the Flap recording and the first pass of
 the Flap fork run use Zama's mock encryption; the Flap web page runs against a stand-in Portal. Where each idea comes
@@ -95,7 +95,8 @@ npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
 GitHub Actions runs the install, compile, tests, typecheck, web build and local-chain flow below on every push to `main`.
-A second workflow, [Forks](.github/workflows/forks.yml), runs `openfour:fork` and `fork:flap` on forks of BSC testnet.
+A second workflow, [Forks](.github/workflows/forks.yml), runs `openfour:fork`,
+`fork:flap` and `flap:simulate` against BSC testnet state.
 
 Full demo on a local chain, in three terminals:
 
@@ -195,6 +196,8 @@ confidential WBNB, one price for every winner, and the whole raise opens the Pan
 launch cannot happen, voucher holders get the raise back. `npm run fork:flap` checks it against Flap's real Portal on
 local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
 It is not deployed to a public network. See [docs/FLAP.md](docs/FLAP.md).
+`npm run flap:simulate` needs no key and sends nothing: on live BSC testnet state, Flap's Portal creates the Launcher and
+three bids encrypted by the live Zama testnet are accepted ([output](docs/evidence/flap-simulation.txt)).
 `npm run flap:testnet` runs a round on BSC testnet itself; no run is recorded in this repository yet.
 
 The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
@@ -213,7 +216,7 @@ npm run web:local    # then open http://127.0.0.1:5199/#/flap
 | | Contents |
 | --- | --- |
 | Reused, unchanged | `SottoSale`, `SottoFactory`, `ConfidentialWrapper`, `LaunchToken`: the encrypted demand curve, the clearing certificate, claims and refunds |
-| Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `docs/FLAP.md` |
+| Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `scripts/flap-simulate.mjs`, `scripts/flap-testnet.mjs`, `docs/FLAP.md` |
 | Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
 
 The BSC testnet deployment above is Sotto's sealed sale and OpenFour module. It does not include the Flap Launcher. Also
