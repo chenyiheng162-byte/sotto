@@ -71,6 +71,10 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .sealed-result dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
 .sealed-result dd { margin: 0; }
 .handles { font-size: 0.875rem; }
+@media (max-width: 30rem) {
+  .handles { font-size: 0.75rem; }
+  .handles th, .handles td { padding-right: 0.4rem; font-size: inherit; }
+}
 .sales { list-style: none; margin: 1rem 0 0; padding: 0; border-top: 1px solid var(--ink); }
 .sales a { display: grid; grid-template-columns: 1.6fr 1fr 1.6fr 1fr 1.3fr; gap: 0.25rem 1.5rem; align-items: baseline; padding: 1.05rem 0.25rem; border-bottom: 1px solid var(--line); text-decoration: none; }
 .sales a:hover { background: var(--sheet); }

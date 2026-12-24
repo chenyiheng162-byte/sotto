@@ -64,7 +64,7 @@ export function Audit({ sale }: { sale: Sale }) {
       );
       out.push({
         ok: exposed.every((x) => !x),
-        text: `None of the ${curve.length} points of the demand curve is open to the public or to the issuer.`,
+        text: `None of the ${curve.length} stored points of the demand curve is open to the public or to the issuer. Only the certificate’s copies above are.`,
       });
       setChecks(out);
       setState('idle');
