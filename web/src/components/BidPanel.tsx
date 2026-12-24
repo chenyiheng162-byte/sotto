@@ -90,7 +90,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         'Let this sale collect your budget until it closes',
         () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'setOperator', args: [sale.address, sale.closesAt] }),
       ] as [string, () => Promise<Hex>]]),
-      ['Encrypt your price and budget in this browser (up to 30 seconds the first time)', async () => {
+      ['Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
         const fhe = await fheFor(wallet.client);
         sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
       }],

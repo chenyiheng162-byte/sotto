@@ -21,7 +21,7 @@ export function TryEncrypt({ sale, rung }: { sale: Sale; rung: number }) {
   const encrypt = async () => {
     if (!amount) return;
     setResult(undefined);
-    await run('try', [['Encrypt your price and budget in this browser (up to 30 seconds the first time)', async () => {
+    await run('try', [['Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
       const fhe = await fheFor();
       const out = await fhe.encryptBid(sale.address, NOBODY, rung, amount);
       setResult({ price: sale.ladder[rung]!, amount, ...out });
