@@ -76,7 +76,7 @@ It is two passes, not one continuous run, because no single chain ID serves both
    confidential steps this fork cannot run, so the sale's address is impersonated to hand over the vouchers.
 
 The [Forks workflow](https://github.com/chenyiheng162-byte/sotto/actions/workflows/forks.yml) runs it on GitHub Actions; its
-log shows the output.
+log shows the output, and [a copy of one run](evidence/flap-fork.txt) is in the repository.
 
 One run on 2026-12-22 (blocks 150003110 and 150003823):
 
@@ -108,6 +108,13 @@ One run on 2026-12-22 (blocks 150003110 and 150003823):
   takes the salt at call time, so a caller can pick another one.
 
 ## Deploying to BSC testnet (not done)
+
+`npm run flap:testnet` does all of it with the throwaway keys from `npm run wallets`: the three steps below, three sealed
+bids under Zama's live network, settlement and the move of the raise to the Launcher. It needs about 0.015 tBNB and writes
+`docs/evidence/flap-testnet.json`. A test raise is far below Flap's creation floor, so `launch` is only simulated there.
+`CHAIN=local npm run flap:testnet` rehearses it after `npm run flap:local`.
+
+The steps:
 
 1. Get a confidential WBNB wrapper: `ConfidentialWrapperFactory.getOrCreate(0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd)`.
 2. Deploy `SottoFactory(cWBNB, wrappers)`, then `SottoLauncherFactory(sottoFactory, WBNB)`. The factory reads Flap's

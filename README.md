@@ -23,6 +23,21 @@ the [docs list other faucets](https://docs.bnbchain.org/bnb-smart-chain/develope
 
 > Unaudited hackathon software. BSC testnet and test tokens only.
 
+## For judges
+
+The problem: in a public token launch, bots read what others will pay, and commit-reveal auctions publish every bid
+in the end. Sotto is for issuers who want one fair price, and for buyers who do not want to show their hand.
+
+| Track | What to look at | State today |
+| --- | --- | --- |
+| Zama: confidential onchain finance | [The live app](https://chenyiheng162-byte.github.io/sotto/), [who can see what](#who-can-see-what), [one full sale on testnet](#deployment) | Deployed on BSC testnet with real FHE |
+| Four.meme: private moves, public memes | [The OpenFour curve module](#fourmeme-and-openfour), [its fork run](docs/evidence/openfour-fork.json), [threat model](docs/PRIVACY.md), [misuse risks and next steps](docs/LIMITATIONS.md) | Runs against OpenFour Core on a local fork. Not registered with OpenFour |
+| Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4) | Runs against Flap's real Portal on local forks, in two passes. Not deployed to a public network |
+
+Simulated or mocked: the payment token on testnet is a test token; local tests, the Flap recording and the first pass of
+the Flap fork run use Zama's mock encryption; the Flap web page runs against a stand-in Portal. Where each idea comes
+from and what is new: [prior work](#prior-work-and-what-is-new). A short write-up: [docs/ARTICLE.md](docs/ARTICLE.md).
+
 ## How a sale works
 
 1. **Open.** The issuer publishes the supply, a ladder of up to 16 prices, a deadline and an optional minimum raise.
@@ -180,6 +195,7 @@ confidential WBNB, one price for every winner, and the whole raise opens the Pan
 launch cannot happen, voucher holders get the raise back. `npm run fork:flap` checks it against Flap's real Portal on
 local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
 It is not deployed to a public network. See [docs/FLAP.md](docs/FLAP.md).
+`npm run flap:testnet` runs a round on BSC testnet itself; no run is recorded in this repository yet.
 
 The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
 encryption. [On the published site](https://chenyiheng162-byte.github.io/sotto/#/flap) it only reads Flap's Portal on BSC

@@ -1,0 +1,16 @@
+Output of `npm run fork:flap` on GitHub Actions, 2026-12-24, commit a62801e (timestamps removed).
+Run: https://github.com/chenyiheng162-byte/sotto/actions/runs/51516088303
+Both chains are local forks of BSC testnet. Nothing was sent to a public network; pass 1 uses mock FHE.
+
+forked BSC testnet at block 150285879n as chain 31337
+factory enabled on the fork (stands in for Flap's approval)
+pass 1: Launcher created through the Portal: 0x04171bd2dCE2bc4831865E0b74Cc89A5CB5c5Ef7
+certified raise 20 BNB; proceeds 19.999997 BNB
+launch on this fork reverts in Flap's contracts: UnsupportedChain(31337)
+forked BSC testnet at block 150286016n as chain 97
+pass 2: Launcher created through the Portal by the production factory: 0x04171bd2dCE2bc4831865E0b74Cc89A5CB5c5Ef7
+token 0xcD48f724f3D78630556093c5C681bf47a78E7777 pool 0xD1A119415cf195fD2303e2B287c8e2D4Ddbd7C58 launch gas 4314035n
+pool reserves 19.999997 BNB / 999999850 tokens
+opening price (wei per token) 20000000000n certified 20000000000n
+vouchers redeemed 1:1: 1000000000 tokens
+a 0.001 BNB raise does not launch: LaunchLiquidityTooLow: raise worth 0.5994 USD, floor 1501.501501501501501502 USD
