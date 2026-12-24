@@ -16,6 +16,7 @@ const accounts = await rpc(RPC, 'eth_accounts');
 const page = await open({ app: APP, rpcUrl: RPC, address: accounts[15] });
 const frames = [];
 let recording = true;
+let endCard = 0;
 
 const caption = async (text, hold = 0) => {
   await page.js(`(() => {
@@ -102,6 +103,7 @@ try {
   await scroll('#mine', 'end');
   await caption('Vouchers redeemed 1:1 for the token', 3000);
 
+  endCard = Date.now();
   const log = readFileSync(new URL('../docs/evidence/flap-fork.txt', import.meta.url), 'utf8').trim();
   await page.js(`(() => {
     const p = document.createElement('pre');
@@ -123,10 +125,15 @@ const list = frames.map((f, i) => `file '${f.file}'\nduration ${(((frames[i + 1]
 writeFileSync(join(dir, 'list.txt'), `${list}\n`);
 const label = `LOCAL CHAIN, not testnet  |  stand-in for Flap's Portal  |  mock encryption  |  playback ${speed}x`;
 writeFileSync(join(dir, 'label.txt'), label);
+// The last frames show the output of another run, which had the real Portal: they get their own label.
+writeFileSync(join(dir, 'end.txt'), "SEPARATE RUN, output only  |  Flap's real Portal on LOCAL FORKS, not testnet  |  mock encryption");
+const cut = ((frames.find((f) => f.t >= endCard).t - frames[0].t) / 1000 / speed).toFixed(3);
 const font = process.env.FONT ?? '/System/Library/Fonts/Supplemental/Arial Bold.ttf';
+const text = (file, when) =>
+  `drawtext=fontfile='${font}':textfile='${join(dir, file)}':expansion=none:fontcolor=white:fontsize=22:x=(w-tw)/2:y=11:enable='${when}'`;
 const r = spawnSync(process.env.FFMPEG ?? 'ffmpeg', [
   '-y', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'),
-  '-vf', `fps=12,pad=iw:ih+44:0:44:color=0xb3261e,drawtext=fontfile='${font}':textfile='${join(dir, 'label.txt')}':expansion=none:fontcolor=white:fontsize=22:x=(w-tw)/2:y=11,format=yuv420p`,
+  '-vf', `fps=12,pad=iw:ih+44:0:44:color=0xb3261e,${text('label.txt', `lt(t,${cut})`)},${text('end.txt', `gte(t,${cut})`)},format=yuv420p`,
   '-c:v', 'libx264', '-threads', '2', '-crf', '26', '-an', '-movflags', '+faststart', resolve(out),
 ], { stdio: ['ignore', 'ignore', 'inherit'] });
 if (r.status !== 0) process.exit(1);
