@@ -75,6 +75,9 @@ It is two passes, not one continuous run, because no single chain ID serves both
    is sent to it. It launches, the PancakeSwap pool is read, and the vouchers are redeemed. Claim and unwrap are
    confidential steps this fork cannot run, so the sale's address is impersonated to hand over the vouchers.
 
+The [Forks workflow](https://github.com/chenyiheng162-byte/sotto/actions/workflows/forks.yml) runs it on GitHub Actions; its
+log shows the output.
+
 One run on 2026-12-22 (blocks 150003110 and 150003823):
 
 | Check | Result |

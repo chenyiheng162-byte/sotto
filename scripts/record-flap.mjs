@@ -1,13 +1,13 @@
 // Records the silent, captioned Flap demo by driving headless Chrome over the DevTools protocol.
 // Needs `npm run chain`, `npm run flap:local` and the web app in local mode. FFMPEG=path is required;
 // FORK_LOG=path adds the real output of `npm run fork:flap` as one screen.
-//   FFMPEG=... node scripts/record-flap.mjs http://127.0.0.1:5199 docs/flap-demo.mp4
+//   FFMPEG=... node scripts/record-flap.mjs http://127.0.0.1:5199 web/public/flap-demo.mp4
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const [app = 'http://127.0.0.1:5199', out = 'docs/flap-demo.mp4'] = process.argv.slice(2);
+const [app = 'http://127.0.0.1:5199', out = 'web/public/flap-demo.mp4'] = process.argv.slice(2);
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const RPC = 'http://127.0.0.1:8545';
 const dir = mkdtempSync(join(tmpdir(), 'flap-video-'));

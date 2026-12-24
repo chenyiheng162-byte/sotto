@@ -31,5 +31,5 @@ check() { # page, text it must show
 }
 check '' 'Nobody sees it.</h1>'
 check launch 'Launch a token</h1>'
-check flap 'opens the pool.</h1>'
+check flap 'flap-demo.mp4'
 check how 'How a Sotto sale works</h1>'

@@ -80,6 +80,7 @@ npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
 GitHub Actions runs the install, compile, tests, typecheck, web build and local-chain flow below on every push to `main`.
+A second workflow, [Forks](.github/workflows/forks.yml), runs `openfour:fork` and `fork:flap` on forks of BSC testnet.
 
 Full demo on a local chain, in three terminals:
 

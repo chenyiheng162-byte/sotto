@@ -18,6 +18,8 @@ import { TaskView } from './TaskView.tsx';
 import { useNow } from './useNow.ts';
 import { useTask } from './useTask.ts';
 
+const DOCS = 'https://github.com/chenyiheng162-byte/sotto/blob/main/docs/FLAP.md';
+
 type Props = { address?: Address; wallet?: Connected; connect: () => void };
 
 export function Flap({ address, wallet, connect }: Props) {
@@ -42,13 +44,35 @@ export function Flap({ address, wallet, connect }: Props) {
           </div>
         </>
       ) : (
-        <p className="banner wait">
-          <b>Not on BSC testnet yet.</b> Sotto’s Launcher factory is not deployed there, so nothing can be bid or
-          launched from this site. The full flow runs on a local chain; see docs/FLAP.md.
-        </p>
+        <>
+          <p className="banner wait">
+            <b>Not on BSC testnet yet.</b> Sotto’s Launcher factory is not deployed there, so nothing can be bid or
+            launched from this site. Watch the full flow below, or <a href={`${DOCS}#run-it`}>run it yourself</a>.
+          </p>
+          <Recording />
+        </>
       )}
       <Testnet />
     </>
+  );
+}
+
+/** For the published site, where the flow itself cannot run. */
+function Recording() {
+  return (
+    <section className="wide" id="recording">
+      <h2>One launch, start to finish</h2>
+      <video controls muted playsInline preload="metadata" poster={`${import.meta.env.BASE_URL}flap-demo.jpg`}
+        src={`${import.meta.env.BASE_URL}flap-demo.mp4`}
+        aria-label="Captioned screen recording of a sealed Flap launch on a local chain" />
+      <p className="fine">Silent, with captions. Recorded on a local chain with a stand-in Portal and mock encryption.</p>
+      <h3>Against Flap’s real Portal</h3>
+      <p>
+        On local forks of BSC testnet, a sealed round that raised 20 BNB opened its PancakeSwap pool at exactly the price
+        the round certified, and vouchers redeemed 1:1. It took two forks, with the result carried from one to the
+        other: <a href={DOCS}>how it works, what was checked and what is missing</a>.
+      </p>
+    </section>
   );
 }
 

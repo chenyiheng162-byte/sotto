@@ -98,6 +98,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .panel form { display: grid; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .panel form input { font-size: 1.35rem; font-family: var(--mono); }
 .wide { margin-top: clamp(1.25rem, 3vw, 2.5rem); }
+.wide video { display: block; width: 100%; max-width: 56rem; margin: 0.75rem 0 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
 .panel-head, .balance { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.4rem; }
 .shield { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .shield span { margin-right: 0.25rem; }
