@@ -53,7 +53,9 @@ export function deployments() {
   return existsSync(deploymentsFile) ? JSON.parse(readFileSync(deploymentsFile, 'utf8')) : {};
 }
 export function saveDeployment(value) {
-  writeFileSync(deploymentsFile, `${JSON.stringify({ ...deployments(), [chain.id]: value }, null, 2)}\n`);
+  const all = deployments();
+  // Keeps what other scripts recorded for this chain, such as the Flap addresses.
+  writeFileSync(deploymentsFile, `${JSON.stringify({ ...all, [chain.id]: { ...all[chain.id], ...value } }, null, 2)}\n`);
 }
 
 export const erc20Abi = parseAbi([

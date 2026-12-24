@@ -1,9 +1,10 @@
-// The Flap Pool Launch pages. Bidding and launching only run on the local chain, against a stand-in Portal
-// (`npm run flap:local`). On BSC testnet there is no Sotto Launcher factory, so the page only reads.
+// The Flap Pool Launch pages. On the local chain they run the whole flow against a stand-in Portal
+// (`npm run flap:local`). On BSC testnet they use Flap's real Portal, up to the launch, once `npm run flap:testnet` has
+// recorded a Launcher factory in deployments.json. Until then the page only reads.
 import { createPublicClient, encodeAbiParameters, http, parseAbi, type Address, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
-import { isLocal, publicClient } from './chain.ts';
+import { deployment, isLocal, publicClient } from './chain.ts';
 import { loadSale, type Sale } from './sale.ts';
 
 const env = import.meta.env;
@@ -14,7 +15,7 @@ export const flap = isLocal && env.VITE_FLAP_FACTORY
     portal: env.VITE_FLAP_PORTAL as Address,
     factory: env.VITE_FLAP_FACTORY as Address,
   }
-  : undefined;
+  : isLocal ? undefined : deployment?.flap;
 
 /** Flap's Pool Launch Portal, the same address on BNB Chain and its testnet. */
 export const FLAP_PORTAL: Address = '0x000042108465206185A077Edc3F3fd2b49060000';
@@ -50,15 +51,18 @@ export const encodeForm = (f: {
     { type: 'string' }, { type: 'string' }, { type: 'string' }, { type: 'uint256' }, { type: 'uint256' },
     { type: 'uint256' }, { type: 'uint16' }, { type: 'uint256' }, { type: 'uint256' },
   ] }],
-  [[f.name, f.symbol, 'local-demo', 1_000_000_000n, f.floorRaise, f.ceilingRaise, 4, 0n, f.closesAt]],
+  [[f.name, f.symbol, isLocal ? 'local-demo' : 'testnet-demo', 1_000_000_000n, f.floorRaise, f.ceilingRaise, 4, 0n, f.closesAt]],
 );
 
 export async function listLaunchers() {
-  const logs = await publicClient.getLogs({ event: launcherAbi[0], fromBlock: 0n });
-  return Promise.all(logs.reverse().map(async (l) => ({
-    address: l.address,
-    name: await publicClient.readContract({ address: l.address, abi: launcherAbi, functionName: 'name' }),
-    symbol: await publicClient.readContract({ address: l.address, abi: launcherAbi, functionName: 'symbol' }),
+  // Public testnet nodes limit how far back logs go, so there the page lists the recorded round.
+  const found = isLocal
+    ? (await publicClient.getLogs({ event: launcherAbi[0], fromBlock: 0n })).reverse().map((l) => l.address)
+    : deployment?.flap ? [deployment.flap.launcher] : [];
+  return Promise.all(found.map(async (address) => ({
+    address,
+    name: await publicClient.readContract({ address, abi: launcherAbi, functionName: 'name' }),
+    symbol: await publicClient.readContract({ address, abi: launcherAbi, functionName: 'symbol' }),
   })));
 }
 

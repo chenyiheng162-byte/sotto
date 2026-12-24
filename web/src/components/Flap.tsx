@@ -4,7 +4,7 @@ import {
 } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
-import { publicClient } from '../lib/chain.ts';
+import { addressUrl, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format.ts';
 import {
@@ -19,6 +19,9 @@ import { useNow } from './useNow.ts';
 import { useTask } from './useTask.ts';
 
 const DOCS = 'https://github.com/chenyiheng162-byte/sotto/blob/main/docs/FLAP.md';
+
+/** Test BNB is scarce, so testnet rounds are a thousandth of the local ones. */
+const [FLOOR, CEILING, SHIELD] = (isLocal ? ['1', '4', '5'] : ['0.001', '0.004', '0.005']).map((v) => parseEther(v)) as [bigint, bigint, bigint];
 
 type Props = { address?: Address; wallet?: Connected; connect: () => void };
 
@@ -36,18 +39,22 @@ export function Flap({ address, wallet, connect }: Props) {
       {flap ? (
         <>
           <p className="banner wait">
-            <b>Local demo.</b> A local chain, a stand-in for Flap’s Portal and mock encryption. No real funds.
+            {isLocal
+              ? <><b>Local demo.</b> A local chain, a stand-in for Flap’s Portal and mock encryption. No real funds.</>
+              : <><b>BSC testnet.</b> Flap’s real Portal and real Zama encryption, up to the launch. {FLOOR_NOTE}</>}
           </p>
           <div className="columns">
             <Launches />
             <Create wallet={wallet} connect={connect} />
           </div>
+          {!isLocal && <Recording />}
         </>
       ) : (
         <>
           <p className="banner wait">
             <b>Not on BSC testnet yet.</b> Sotto’s Launcher factory is not deployed there, so nothing can be bid or
-            launched from this site. Watch the full flow below, or <a href={`${DOCS}#run-it`}>run it yourself</a>.
+            launched from this site. On live testnet state, Flap’s real Portal and three bids under real Zama encryption have
+            been <a href={`${DOCS}#dry-run-on-live-testnet-state`}>dry-run together</a>. Watch the full flow below, or <a href={`${DOCS}#run-it`}>run it yourself</a>.
           </p>
           <Recording />
         </>
@@ -57,7 +64,9 @@ export function Flap({ address, wallet, connect }: Props) {
   );
 }
 
-/** For the published site, where the flow itself cannot run. */
+const FLOOR_NOTE = 'A test raise is far below the roughly 1,500 USD that Flap asks for before it creates a pool, so the last step has only run on forks.';
+
+/** For the published site, where the whole flow cannot run. */
 function Recording() {
   return (
     <section className="wide" id="recording">
@@ -125,7 +134,7 @@ function Create({ wallet, connect }: { wallet?: Connected; connect: () => void }
     let launcher: Address;
     const ok = await run('create', [['Create the Launcher through the Portal', async () => {
       const closesAt = (await publicClient.getBlock()).timestamp + 3600n;
-      const args = [flap!.factory, encodeForm({ name, symbol, floorRaise: parseEther('1'), ceilingRaise: parseEther('4'), closesAt })] as const;
+      const args = [flap!.factory, encodeForm({ name, symbol, floorRaise: FLOOR, ceilingRaise: CEILING, closesAt })] as const;
       const call = { address: flap!.portal, abi: portalAbi, functionName: 'newLauncher', args } as const;
       launcher = (await publicClient.simulateContract({ ...call, account: wallet.address })).result;
       return write(wallet, call);
@@ -136,7 +145,7 @@ function Create({ wallet, connect }: { wallet?: Connected; connect: () => void }
   return (
     <section className="panel">
       <h2>New launch</h2>
-      <p className="fine">1,000,000,000 tokens in the sealed round, four prices for a raise of 1 to 4 BNB, one hour to bid.</p>
+      <p className="fine">1,000,000,000 tokens in the sealed round, four prices for a raise of {formatEther(FLOOR)} to {formatEther(CEILING)} BNB, one hour to bid.</p>
       <form onSubmit={submit}>
         <label>Token name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label>Symbol<input value={symbol} onChange={(e) => setSymbol(e.target.value)} /></label>
@@ -170,7 +179,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
   }, [address, wallet]);
   useEffect(() => {
     void refresh();
-    const timer = setInterval(refresh, 4000);
+    const timer = setInterval(refresh, isLocal ? 4000 : 12_000);
     return () => clearInterval(timer);
   }, [refresh]);
 
@@ -188,11 +197,13 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
           <div><dt>Sealed round sells</dt><dd>1,000,000,000 vouchers</dd></div>
           <div><dt>Paid in</dt><dd>confidential WBNB</dd></div>
           <div><dt>Sealed bids</dt><dd>{sale.bidCount}</dd></div>
-          <div><dt>Launcher</dt><dd className="mono">{short(address)}</dd></div>
+          <div><dt>Launcher</dt><dd className="mono">{isLocal ? short(address) : <a href={addressUrl(address)} target="_blank" rel="noreferrer">{short(address)}</a>}</dd></div>
         </dl>
       </section>
       <p className="banner wait">
-        <b>Local demo.</b> Stand-in Portal (not Flap’s), mock encryption, no real funds.
+        {isLocal
+          ? <><b>Local demo.</b> Stand-in Portal (not Flap’s), mock encryption, no real funds.</>
+          : <><b>BSC testnet.</b> Created through Flap’s real Portal, with real Zama encryption. {FLOOR_NOTE}</>}
       </p>
       {sale.phase === Phase.Settled && (
         <p className="banner done"><b>{usd(c.price)} BNB per lot.</b> Certified raise {usd(c.raised)} BNB. Every winner pays this price.</p>
@@ -214,9 +225,6 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
 
 type Acting = { launch: Launch; wallet?: Connected; connect: () => void; onDone: () => void };
 
-/** Wrapping is public, so it is done in a round amount and apart from any bid. */
-const SHIELD = parseEther('5');
-
 function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number }) {
   const [budget, setBudget] = useState('');
   const [funded, setFunded] = useState(false);
@@ -235,7 +243,8 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   const shield = async () => {
     if (!wallet) return;
     const ok = await run('shield', [
-      ['Wrap 5 test BNB', () => wrapNative(wallet, SHIELD)],
+      // Wrapping is public, so it is done in a round amount and apart from any bid.
+      [`Wrap ${formatEther(SHIELD)} test BNB`, () => wrapNative(wallet, SHIELD)],
       ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, SHIELD] })],
       ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, SHIELD] })],
     ]);
@@ -249,7 +258,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     let sealed: { rung: Hex; budget: Hex; proof: Hex };
     const ok = await run('bid', [
       ['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })],
-      ['Encrypt price and budget (mock on this chain)', async () => {
+      [isLocal ? 'Encrypt price and budget (mock on this chain)' : 'Encrypt price and budget in this browser', async () => {
         const fhe = await fheFor(wallet.client);
         sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
       }],
@@ -269,12 +278,12 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       {wallet && (
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
-          <button type="button" className="secondary" disabled={running} onClick={shield}>Make 5 BNB confidential</button>
+          <button type="button" className="secondary" disabled={running} onClick={shield}>Make {formatEther(SHIELD)} BNB confidential</button>
         </>
       )}
       <form onSubmit={submit}>
         <label htmlFor="budget">Most you want to spend, in BNB</label>
-        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="1.5" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} onChange={(e) => setBudget(e.target.value)} />
         <button className="seal" disabled={running || (!!wallet && (!amount || !funded))}>{!wallet ? 'Connect wallet' : running ? 'Working…' : 'Seal bid'}</button>
       </form>
       <TaskView task={task} />
@@ -361,9 +370,12 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       {!settled && <p>Bidding is over. Only three numbers are decrypted; each bid stays sealed.</p>}
       {settled && !paid && <p>The sale owes the Launcher {formatEther(launch.proceeds)} BNB in confidential WBNB.</p>}
       {paid && <p>The Launcher holds {formatEther(launch.held)} WBNB.</p>}
-      <button disabled={running || sale.phase === Phase.Failed} onClick={!settled ? settle : !paid ? unwrap : go}>
+      {paid && !isLocal && (
+        <p className="fine">{FLOOR_NOTE} Fourteen days after bidding closed anyone can call <span className="mono">abort()</span>, and vouchers then redeem for this WBNB. This page has no button for that.</p>
+      )}
+      {(!paid || isLocal) && <button disabled={running || sale.phase === Phase.Failed} onClick={!settled ? settle : !paid ? unwrap : go}>
         {!wallet ? 'Connect wallet' : running ? 'Working…' : !settled ? 'Close and settle' : !paid ? 'Unwrap the raise' : 'Launch on the stand-in Portal'}
-      </button>
+      </button>}
       <TaskView task={task} />
       {sale.phase === Phase.Bidding && sale.bidCount === 0 && <p className="fine">No bids were placed.</p>}
     </section>

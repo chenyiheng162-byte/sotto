@@ -1,6 +1,7 @@
 // One Flap launch round on BSC testnet: Flap's real Pool Launch Portal and Zama's live encryption on the same chain.
 // Signs with the throwaway keys in .secrets/ and needs about 0.015 tBNB on the deployer. Safe to re-run: it
-// picks up from docs/evidence/flap-testnet.json.
+// picks up from docs/evidence/flap-testnet.json. It also adds the addresses to web/src/deployments.json, which
+// is what turns the Flap page of the web app on for BSC testnet. `npm run flap:simulate` checks the first steps for free.
 //   npm run flap:testnet [-- --minutes 8]
 // `CHAIN=local` rehearses the same steps against the stand-ins set up by `npm run flap:local`.
 //
@@ -11,7 +12,7 @@ import {
   concatHex, encodeAbiParameters, getContractAddress, numberToHex, parseAbi, parseEther, parseEventLogs,
 } from 'viem';
 import {
-  accounts, artifact, chain, deploy, deployments, isLocal, link, makeFhe, publicClient, send, testClient, walletFor,
+  accounts, artifact, chain, deploy, deployments, isLocal, link, makeFhe, publicClient, RPC, send, saveDeployment, testClient, walletFor,
 } from './lib.mjs';
 
 const PORTAL_TESTNET = '0x000042108465206185A077Edc3F3fd2b49060000';
@@ -30,10 +31,12 @@ const { deployer, ...bidders } = accounts();
 const local = isLocal
   ? Object.fromEntries(readFileSync(new URL('../web/.env.local', import.meta.url), 'utf8').trim().split('\n').map((l) => l.split('=')))
   : undefined;
+// BSC_TESTNET_RPC can point at a local fork with chain ID 97. Its transactions exist nowhere else, so nothing is recorded.
+const onFork = /127\.0\.0\.1|localhost/.test(RPC);
 const file = new URL('../docs/evidence/flap-testnet.json', import.meta.url);
-const state = !isLocal && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { chain: chain.id, steps: [] };
+const state = !isLocal && !onFork && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { chain: chain.id, steps: [] };
 const save = () => {
-  if (isLocal) return;
+  if (isLocal || onFork) return;
   mkdirSync(new URL('./', file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
 };
@@ -101,6 +104,7 @@ if (!state.launcher) {
 const { launcher } = state;
 state.sale = await read(launcher, abi.launcher, 'sale');
 console.log('launcher', launcher, 'sale', state.sale);
+if (!isLocal && !onFork) saveDeployment({ flap: { wbnb, cwbnb: state.cwbnb, portal, factory: state.factory, launcher } });
 const config = await read(state.sale, abi.sale, 'config');
 const phase = async () => Number(await read(state.sale, abi.sale, 'phase'));
 const BIDDING = 0;
@@ -146,6 +150,10 @@ if ((await phase()) !== SETTLED) {
   note('finalize', await call(deployer, state.sale, abi.sale, 'finalize', [Number(rung), at, above, cert.proof]));
 }
 if ((await phase()) !== SETTLED) throw new Error('the sale did not settle');
+if (!isLocal) {
+  const c = await read(state.sale, abi.sale, 'certificate');
+  state.certificate = Object.fromEntries(Object.entries(c).map(([k, v]) => [k, String(v)]));
+}
 
 const quote = await read(launcher, abi.launcher, 'proceeds');
 state.proceedsWei = String(quote);
@@ -160,7 +168,14 @@ if (Number(await read(launcher, abi.launcher, 'stage')) === 0 && (await read(wbn
 }
 console.log('raise held by the Launcher:', String(await read(wbnb, abi.wbnb, 'balanceOf', [launcher])), 'wei WBNB');
 
-// 5. Launch. Simulated first, so a raise under Flap's floor costs nothing.
+// 5. Every bidder claims: vouchers and a refund, still encrypted.
+for (const [n, [name]] of PLAN.entries()) {
+  if (n >= Number(await read(state.sale, abi.sale, 'bidCount'))) break;
+  if ((await read(state.sale, abi.sale, 'getBid', [BigInt(n)])).claimed) continue;
+  note(`${name}: claim`, await call(bidders[name], state.sale, abi.sale, 'claim', [BigInt(n)]));
+}
+
+// 6. Launch. Simulated first, so a raise under Flap's floor costs nothing.
 if (Number(await read(launcher, abi.launcher, 'stage')) === 0) {
   const args = [mineSalt()];
   try {

@@ -3,7 +3,11 @@ import { bscTestnet, hardhat } from 'viem/chains';
 
 import deployments from '../deployments.json';
 
-export type Deployment = { usdc: Address; cusdc: Address; factory: Address; curveModule: Address; fromBlock: number };
+export type Deployment = {
+  usdc: Address; cusdc: Address; factory: Address; curveModule: Address; fromBlock: number;
+  /** Written by `npm run flap:testnet`. */
+  flap?: { wbnb: Address; cwbnb: Address; portal: Address; factory: Address; launcher: Address };
+};
 
 const all = deployments as unknown as Record<string, Deployment>;
 /** Local chain only in development, and only when asked for with VITE_CHAIN=local. */
