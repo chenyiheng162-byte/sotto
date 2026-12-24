@@ -12,7 +12,7 @@ from which anyone can check the pricing rule. The sale never opens anything else
 numbers can reveal one bidder's budget ([how often](docs/PRIVACY.md#how-much-three-numbers-give-away)).
 
 **[Try it on BSC testnet](https://chenyiheng162-byte.github.io/sotto/)** or
-**[watch the 2-minute demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4)**. You need a little tBNB for gas; the test USDC is free in the app.
+**[watch the demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4)** (under 3 minutes, silent, with captions). You need a little tBNB for gas; the test USDC is free in the app.
 [The Whisper sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179) takes bids until 31 January 2027, 23:59 UTC.
 
 **No wallet?** [Walk through a real sale](https://chenyiheng162-byte.github.io/sotto/#/replay): a replay of one settled
@@ -143,6 +143,10 @@ npm run web                        # web app on BSC testnet
 The app works with any browser wallet. It can also create a throwaway test wallet in the browser, which needs a little
 tBNB for gas.
 
+`node scripts/record-demo.mjs demo.mp4` records the [demo video](https://chenyiheng162-byte.github.io/sotto/demo.mp4) from the
+published app: a replay of our own settled testnet sale, then its live page with **Run the checks**. It uses no wallet and
+sends no transaction. The top of the script lists what it needs.
+
 ## Deployment
 
 <!-- DEPLOYMENT:START -->
@@ -265,7 +269,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
 | `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks; 3 for who can read a bid |
-| `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup and recorder, page check |
+| `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup, video recorders, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
 

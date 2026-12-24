@@ -3,7 +3,7 @@
 **Sotto sells new tokens by sealed bid on BSC testnet. Bids stay encrypted, every winner pays one price, and anyone can
 check that the pricing rule was followed.**
 
-[Live app](https://chenyiheng162-byte.github.io/sotto/) · [2-minute demo](https://chenyiheng162-byte.github.io/sotto/demo.mp4) · [What to look at, by track](../README.md#for-judges)
+[Live app](https://chenyiheng162-byte.github.io/sotto/) · [demo video, under 3 minutes, silent with captions](https://chenyiheng162-byte.github.io/sotto/demo.mp4) · [What to look at, by track](../README.md#for-judges)
 
 **The problem.** Public bids show bots what others will pay, so launches get sniped. Commit-reveal only delays this: the
 reveal publishes every bid. In Sotto, each bid's limit price and budget are encrypted in the browser. The contract finds
