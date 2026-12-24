@@ -163,14 +163,10 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
   const [error, setError] = useState('');
   const [rung, setRung] = useState(2);
   const now = useNow();
-  // The local chain's clock can be moved ahead of this computer's.
-  const [skew, setSkew] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
       const l = await loadLaunch(address);
-      const block = await publicClient.getBlock();
-      setSkew(Math.max(0, Number(block.timestamp) - Math.floor(Date.now() / 1000)));
       setMine({ owner: wallet?.address, bids: wallet ? await myBids(l.sale.address, wallet.address) : [] });
       setLaunch(l);
       setError('');
@@ -186,7 +182,8 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
 
   if (!launch) return <p className={error ? 'error' : 'empty'}>{error || 'Loading launch…'}</p>;
   const { sale } = launch;
-  const open = sale.phase === Phase.Bidding && now + skew < sale.closesAt;
+  // `now` is already chain time: adding the chain's lead over this computer again would close bidding early.
+  const open = sale.phase === Phase.Bidding && now < sale.closesAt;
   const c = sale.certificate;
 
   return (
