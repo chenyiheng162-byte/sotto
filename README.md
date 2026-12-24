@@ -217,6 +217,8 @@ The launch itself was not sent there: a test raise is far below the roughly 1,50
 `npm run flap:simulate` needs no key and sends nothing: on live BSC testnet state, Flap's Portal creates the Launcher and
 three bids encrypted by the live Zama testnet are accepted ([output](docs/evidence/flap-simulation.txt)).
 `npm run flap:testnet` is the script behind the recorded testnet round.
+A Launcher can also raise in an ERC-20 quote token. `npm run flap:launch` runs that to the launch and redemption; it has
+been rehearsed on a local fork with decryption stood in ([output](docs/evidence/flap-quote-rehearsal.txt)), not on the public testnet.
 
 The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
 encryption. [On the published site](https://chenyiheng162-byte.github.io/sotto/#/flap) anyone can create a Launcher through
@@ -240,7 +242,7 @@ the live Zama relayer doing the public decryption. It needs the network and an R
 | | Contents |
 | --- | --- |
 | Reused, unchanged | `SottoSale`, `SottoFactory`, `ConfidentialWrapper`, `LaunchToken`: the encrypted demand curve, the clearing certificate, claims and refunds |
-| Added | `contracts/flap/SottoLauncher.sol` and `SottoLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (10 tests), `scripts/flap-fork.ts`, `scripts/flap-simulate.mjs`, `scripts/flap-testnet.mjs`, `docs/FLAP.md` |
+| Added | `contracts/flap/SottoLauncher.sol`, `SottoLauncherFactory.sol` and `SottoQuoteLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (16 tests), `scripts/flap-fork.ts`, `scripts/flap-simulate.mjs`, `scripts/flap-testnet.mjs`, `scripts/flap-launch.mjs`, `docs/FLAP.md` |
 | Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
 
 The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour module; the Flap addresses are in
@@ -252,7 +254,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 41 contract tests, including 25 random sales checked against an independent model in `model.ts` and 10 for the Flap Launcher, and 3 for the leak panel |
+| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher, and 3 for the leak panel |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup and recorder, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |

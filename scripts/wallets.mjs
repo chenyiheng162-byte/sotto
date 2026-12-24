@@ -1,9 +1,13 @@
 // Creates throwaway BSC-testnet wallets in .secrets/wallets.json (git-ignored, mode 600).
 // Prints addresses only. Never reuse these keys anywhere with real funds.
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
-const file = new URL('../.secrets/wallets.json', import.meta.url);
+// WALLETS_FILE points at a wallets file kept elsewhere, for example in another checkout.
+const file = process.env.WALLETS_FILE
+  ? pathToFileURL(process.env.WALLETS_FILE)
+  : new URL('../.secrets/wallets.json', import.meta.url);
 const roles = ['deployer', 'ada', 'ben', 'cleo', 'dov'];
 
 export function loadWallets() {

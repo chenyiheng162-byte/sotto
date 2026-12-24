@@ -13,10 +13,10 @@ export const RPC = isLocal ? 'http://127.0.0.1:8545' : (process.env.BSC_TESTNET_
 export const USDC = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC';
 export const CUSDC = '0xbD875FBC6048461f703691793049Da082CeF9e78';
 
-export const publicClient = createPublicClient({ chain, transport: http(RPC), pollingInterval: isLocal ? 50 : 1500 });
-export const testClient = isLocal ? createTestClient({ chain, mode: 'hardhat', transport: http(RPC) }) : undefined;
+export const publicClient = createPublicClient({ chain, transport: http(RPC, { timeout: 120_000 }), pollingInterval: isLocal ? 50 : 1500 });
+export const testClient = isLocal ? createTestClient({ chain, mode: 'hardhat', transport: http(RPC, { timeout: 120_000 }) }) : undefined;
 export function walletFor(account) {
-  const client = createWalletClient({ account, chain, transport: http(RPC) });
+  const client = createWalletClient({ account, chain, transport: http(RPC, { timeout: 120_000 }) });
   // The FHE SDK asks for signatures by address only, which viem would forward to the RPC node.
   client.signTypedData = (data) => account.signTypedData(data);
   return client;

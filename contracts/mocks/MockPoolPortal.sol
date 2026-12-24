@@ -21,6 +21,9 @@ contract MockPoolPortal {
     mapping(address launcher => bool) public launchedBy;
     string public lastDescription;
     bool public rejecting;
+    mapping(address quoteToken => bool) public quoteEnabled;
+    mapping(address quoteToken => bool) public quoteTokenCreationDisabled;
+    address public lastQuoteToken;
 
     // The last launch, for assertions.
     address public lastToken;
@@ -41,6 +44,15 @@ contract MockPoolPortal {
         rejecting = value;
     }
 
+    function setQuote(address quoteToken, bool enabled, bool creationDisabled) external {
+        quoteEnabled[quoteToken] = enabled;
+        quoteTokenCreationDisabled[quoteToken] = creationDisabled;
+    }
+
+    function launchQuoteConfig(uint8, address quoteToken) external view returns (bool enabled, uint256 quotePriceUsd) {
+        return (quoteToken == address(0) || quoteEnabled[quoteToken], 1e18);
+    }
+
     function launchTaxTokenV2(
         IPortalTypes.CreateTaxTokenParams calldata p,
         Distribution calldata d,
@@ -48,7 +60,14 @@ contract MockPoolPortal {
     ) external payable returns (address token, address pool) {
         require(!rejecting, "rejected");
         require(factoryOf[msg.sender] != address(0) && !launchedBy[msg.sender], "not a fresh launcher");
-        require(p.quoteToken == address(0) && msg.value == p.poolQuote && p.poolQuote > 0, "value");
+        require(p.poolQuote > 0, "value");
+        if (p.quoteToken == address(0)) {
+            require(msg.value == p.poolQuote, "value");
+        } else {
+            require(msg.value == 0 && quoteEnabled[p.quoteToken], "quote");
+            require(ERC20(p.quoteToken).transferFrom(msg.sender, address(this), p.poolQuote), "pull");
+        }
+        lastQuoteToken = p.quoteToken;
         require(p.poolToken > 0 && p.poolToken + d.amount == p.totalSupply, "supply");
         require(d.target == DistributionTarget.EXPLICIT && d.strategy == msg.sender, "distribution");
         uint256 bps;

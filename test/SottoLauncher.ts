@@ -35,21 +35,25 @@ const FORM = [
   },
 ] as const;
 
-async function setup() {
+/** `quoted`: the pay token wraps an ERC-20 quote token instead of WBNB. The stand-in quote token is a second
+ *  MockWBNB (18 decimals, like Flap's test dollar), so the same funding helpers work in both modes. */
+async function setup(quoted = false) {
   const connection = await network.create();
   const { viem, fhevm, networkHelpers } = connection;
   const wallets = await viem.getWalletClients();
   const publicClient = await viem.getPublicClient();
-  const wbnb = await viem.deployContract('MockWBNB');
+  const native = await viem.deployContract('MockWBNB');
+  const wbnb = quoted ? await viem.deployContract('MockWBNB') : native; // the asset under the pay token
   const wrappers = await viem.deployContract('ConfidentialWrapperFactory');
   await wrappers.write.getOrCreate([wbnb.address]);
   const cwbnb = await viem.getContractAt('ConfidentialWrapper', await wrappers.read.wrapperOf([wbnb.address]));
   const sottoFactory = await viem.deployContract('SottoFactory', [cwbnb.address, wrappers.address]);
   const portal = await viem.deployContract('MockPoolPortal');
   const guardian = wallets[GUARDIAN_SLOT]!;
-  const factory = await viem.deployContract('SottoLauncherFactoryHarness', [
+  if (quoted) await portal.write.setQuote([wbnb.address, true, false]);
+  const factory = await viem.deployContract(quoted ? 'SottoQuoteLauncherFactoryHarness' : 'SottoLauncherFactoryHarness', [
     sottoFactory.address,
-    wbnb.address,
+    native.address,
     portal.address,
     guardian.account.address,
   ]);
@@ -86,6 +90,7 @@ async function setup() {
 
   /** Wraps `budget` wei into confidential WBNB and places a sealed bid. */
   async function bid({ sale }: Launch, w: Wallet, rung: number, budget: bigint) {
+    if (quoted) await networkHelpers.setBalance(w.account.address, budget + parseEther('100'));
     await wbnb.write.deposit({ account: w.account, value: budget });
     await wbnb.write.approve([cwbnb.address, budget], { account: w.account });
     await cwbnb.write.wrap([w.account.address, budget], { account: w.account });
@@ -145,7 +150,7 @@ async function setup() {
   }
 
   return {
-    connection, viem, fhevm, networkHelpers, wallets, publicClient, wbnb, wrappers, cwbnb, sottoFactory, portal,
+    connection, viem, fhevm, networkHelpers, wallets, publicClient, wbnb, native, wrappers, cwbnb, sottoFactory, portal,
     guardian, factory, creator, now, form, encode, open, bid, settle, unwrapProceeds, voucherOf, cbalance,
   };
 }
@@ -356,7 +361,7 @@ void describe('SottoLauncher: a sealed-bid raise on Flap Pool Launch', async () 
 
     const impl = await viem.getContractAt('SottoLauncher', await factory.read.launcherImplementation());
     const config = {
-      name: 'x', symbol: 'x', meta: '', tokensPerLot: 1n, minRaise: 0n, closesAt: 2 ** 40, ladder: [1n, 2n],
+      name: 'x', symbol: 'x', meta: '', tokensPerLot: 1n, minRaise: 0n, closesAt: 2 ** 40, ladder: [1n, 2n], quoteToken: '0x0000000000000000000000000000000000000000' as const,
     };
     await assert.rejects(
       impl.write.initialize([portal.address, guardian.account.address, creator.account.address,
@@ -368,5 +373,119 @@ void describe('SottoLauncher: a sealed-bid raise on Flap Pool Launch', async () 
       viem.deployContract('SottoLauncherFactory', [sottoFactory.address, usdc.address]),
       /PayTokenNotWrappedNative/,
     );
+  });
+});
+
+void describe('SottoLauncher priced in an ERC-20 quote token', async () => {
+  const ctx = await setup(true);
+  const { wallets, open, bid, settle, unwrapProceeds, voucherOf, wbnb: quoteAsset, portal, viem, networkHelpers } = ctx;
+  const [ada, ben, cleo, dov] = wallets.slice(1, 5) as [(typeof wallets)[number], ...(typeof wallets)[number][]];
+  const e = parseEther;
+
+  /** Raise 3000 to 12000, four prices; the bids cover the supply at the second one. */
+  async function soldOut() {
+    const l = await open({ floorRaise: e('3000'), ceilingRaise: e('12000'), minRaise: e('3000') });
+    await bid(l, ada!, 3, e('4500'));
+    await bid(l, ben!, 1, e('3000'));
+    await bid(l, cleo!, 0, e('6000'));
+    await settle(l);
+    return l;
+  }
+
+  void it('describes the Launcher with the quote token and pays the pool in it', async () => {
+    const l = await soldOut();
+    const d = JSON.parse(await portal.read.lastDescription()) as Record<string, unknown>;
+    assert.equal(d.quoteToken, quoteAsset.address.toLowerCase());
+    assert.equal(d.targetRaise, String(e('3000')));
+    assert.equal(await l.launcher.read.quoteToken(), getAddress(quoteAsset.address));
+    const c = await l.sale.read.certificate();
+    await unwrapProceeds(l);
+    const quote = await l.launcher.read.proceeds();
+    assert.equal(quote, (c.raised - 3n) * RATE);
+
+    await l.launcher.write.launch([salt], { account: dov!.account });
+    assert.equal(await portal.read.lastQuoteToken(), getAddress(quoteAsset.address));
+    assert.equal(await portal.read.poolQuote(), quote);
+    assert.equal(await quoteAsset.read.balanceOf([portal.address]), quote);
+    assert.equal(await quoteAsset.read.balanceOf([l.launcher.address]), 0n);
+    assert.equal(await quoteAsset.read.allowance([l.launcher.address, portal.address]), 0n);
+    const poolToken = await portal.read.poolToken();
+    const clearing = c.price * RATE; // quote units per lot
+    assert.ok(quote * TPL * 10n ** 18n >= clearing * poolToken);
+    assert.ok(quote * TPL * 10n ** 18n - clearing * poolToken < clearing);
+
+    const token = await viem.getContractAt('LaunchToken', await l.launcher.read.token());
+    let redeemed = 0n;
+    for (const [id, w] of [ada!, ben!, cleo!].entries()) {
+      const amount = await voucherOf(l, BigInt(id), w!);
+      if (amount === 0n) continue;
+      await l.launcher.write.redeem([amount], { account: w!.account });
+      assert.equal(await token.read.balanceOf([w!.account.address]), amount);
+      redeemed += amount;
+    }
+    assert.ok(redeemed > 0n);
+  });
+
+  void it('refunds in the quote token when the launch never goes through', async () => {
+    const l = await soldOut();
+    await unwrapProceeds(l);
+    const quote = await l.launcher.read.proceeds();
+    await portal.write.setRejecting([true]);
+    await assert.rejects(l.launcher.write.launch([salt]), /rejected/);
+    assert.equal(await quoteAsset.read.balanceOf([l.launcher.address]), quote);
+    await portal.write.setRejecting([false]);
+    await l.launcher.write.abort({ account: ctx.guardian.account });
+    const supply = await l.launcher.read.refundSupply();
+    const amount = await voucherOf(l, 0n, ada!);
+    const before = await quoteAsset.read.balanceOf([ada!.account.address]);
+    await l.launcher.write.redeem([amount], { account: ada!.account });
+    assert.equal((await quoteAsset.read.balanceOf([ada!.account.address])) - before, (amount * quote) / supply);
+  });
+
+  void it('never takes native BNB', async () => {
+    const l = await open();
+    await assert.rejects(dov!.sendTransaction({ to: l.launcher.address, value: 1n }), /UnexpectedNative/);
+    await networkHelpers.impersonateAccount(quoteAsset.address);
+    await networkHelpers.setBalance(quoteAsset.address, e('1'));
+    const asset = await viem.getWalletClient(quoteAsset.address);
+    await assert.rejects(asset.sendTransaction({ to: l.launcher.address, value: 1n }), /UnexpectedNative/);
+  });
+
+  void it('creates a Launcher only while the Portal accepts the quote token', async () => {
+    const { factory, form, encode, creator } = ctx;
+    const data = encode(await form());
+    const create = () => portal.write.newLauncher([factory.address, data], { account: creator.account });
+    await portal.write.setQuote([quoteAsset.address, false, false]);
+    await assert.rejects(create(), /QuoteNotEnabled/);
+    await portal.write.setQuote([quoteAsset.address, true, true]);
+    await assert.rejects(create(), /QuoteNotEnabled/);
+    await portal.write.setQuote([quoteAsset.address, true, false]);
+    await create();
+    const schema = await factory.read.launcherDataSchema();
+    assert.deepEqual(schema.fields.map((f) => f.name), FORM[0].components.map((c) => c.name));
+    assert.ok(!JSON.stringify(schema).includes('BNB'));
+  });
+
+  void it('keeps a WBNB-only factory from being built over another token', async () => {
+    await assert.rejects(
+      viem.deployContract('SottoLauncherFactory', [ctx.sottoFactory.address, ctx.native.address]),
+      /PayTokenNotWrappedNative/,
+    );
+  });
+
+  void it('reports the target raise in 18 decimals for a 6-decimal quote token', async () => {
+    const usdc = await viem.deployContract('MockUSDC');
+    await ctx.wrappers.write.getOrCreate([usdc.address]);
+    const sottoFactory = await viem.deployContract('SottoFactory', [
+      await ctx.wrappers.read.wrapperOf([usdc.address]), ctx.wrappers.address,
+    ]);
+    const factory = await viem.deployContract('SottoQuoteLauncherFactoryHarness', [
+      sottoFactory.address, ctx.native.address, portal.address, ctx.guardian.account.address,
+    ]);
+    await portal.write.setQuote([usdc.address, true, false]);
+    const data = ctx.encode(await ctx.form({ floorRaise: 3_000_000_000n, ceilingRaise: 12_000_000_000n }));
+    await portal.write.newLauncher([factory.address, data], { account: ctx.creator.account });
+    const d = JSON.parse(await portal.read.lastDescription()) as Record<string, unknown>;
+    assert.equal(d.targetRaise, String(e('3000')));
   });
 });

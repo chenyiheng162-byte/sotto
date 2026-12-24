@@ -57,10 +57,39 @@ the raise already follows from the certificate. Two things to know:
 - **Redeeming shows a fill.** A winner unwraps their confidential voucher to redeem it, and that amount is public.
 - **Shielding shows an amount.** Turning WBNB into confidential WBNB is public, as with cUSDC.
 
+## Pricing in a quote token
+
+`SottoQuoteLauncherFactory` makes the same Launchers for an ERC-20 the Portal has enabled as a quote token. The Sotto
+factory's pay token is the confidential wrapper of that token, bids are placed in it, and the pool is paired with it.
+
+- The factory asks the Portal (`launchQuoteConfig`, `quoteTokenCreationDisabled`) at every Launcher creation.
+- At launch the Launcher approves the Portal for exactly the raise and sends no BNB. It accepts no BNB at all.
+- Refunds after `abort()` are paid in the quote token.
+- `SottoLauncherFactory` is unchanged for BNB: it still refuses any pay token that does not wrap WBNB.
+
+`npm run flap:launch` runs a whole launch on BSC testnet in Flap's test dollar
+(`0x190C989D5665a0e404B444b53CAE9AbCfb600157`, open `mint`): raise 3,000 to 12,000, three bids, settlement, launch,
+claims and redemption. It saves after every step and can be re-run; if Zama has not decrypted in time it exits with
+code 75. It has **not** been run on the public testnet yet. It was rehearsed on a local fork run as chain 97, with
+Flap's Portal, PancakeSwap, Zama's host contracts and real bid encryption, and with **decryption stood in** (a stubbed
+KMS signature check): the pool opened at the certified price and both winners redeemed
+([output](evidence/flap-quote-rehearsal.txt)). The rehearsal commands:
+
+```bash
+npx hardhat node --config scripts/fork97.config.ts --fork https://bsc-testnet.publicnode.com --chain-id 97 --port 8597
+REHEARSE=1 BSC_TESTNET_RPC=http://127.0.0.1:8597 npm run flap:launch
+```
+
+The Portal's creation floor depends on the share of supply that goes into the pool. On the fork it was about 1,500 test
+dollars for a sold-out sale, and 2,812.5 for a sale that sold 53% (which then could not launch). The script's minimum
+raise of 3,000 equals the sold-out target at the floor price, so any sale that settles is sold out and above the floor.
+
+The web app has no quote-token page: its Flap page stays BNB only.
+
 ## Run it
 
 ```bash
-npm test               # includes 10 Launcher tests against a stand-in Portal
+npm test               # includes 16 Launcher tests against a stand-in Portal
 npm run flap:simulate  # Flap's real Portal and real Zama encryption, simulated on live BSC testnet state
 npm run fork:flap      # against Flap's real Portal on forks of BSC testnet, in two passes
 ```

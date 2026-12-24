@@ -26,6 +26,7 @@
     "fork:flap": "hardhat run scripts/flap-fork.ts",
     "flap:simulate": "node scripts/flap-simulate.mjs",
     "flap:testnet": "node scripts/flap-testnet.mjs",
+    "flap:launch": "node scripts/flap-launch.mjs",
     "typecheck": "tsc --noEmit && npm --prefix web exec tsc -- --noEmit -p web",
     "abi": "node scripts/export-abi.mjs",
     "deploy:local": "CHAIN=local node scripts/deploy.mjs",
