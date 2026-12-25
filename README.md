@@ -190,6 +190,20 @@ takes 500, so 2.00 is the highest price that works. We decrypted the demo bidder
 Ben, who won, and Dov, who lost, each have a claim that used 1,067,896 gas.
 <!-- DEPLOYMENT:END -->
 
+### Contracts of the Flap and OpenFour testnet runs
+
+Deployed for the [Flap launch](docs/evidence/flap-launch-testnet.json) and the
+[OpenFour run](docs/evidence/openfour-testnet.json). Sources are verified on Sourcify.
+
+| Contract | Address | Source |
+| --- | --- | --- |
+| `SottoFactory` (Flap test dollar) | [`0x3d6a32533c238105a093854b0edc78e00c75fad0`](https://testnet.bscscan.com/address/0x3d6a32533c238105a093854b0edc78e00c75fad0) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0x3d6a32533c238105a093854b0edc78e00c75fad0) |
+| `SottoSale` implementation (Flap test dollar) | [`0xd6e65071e9187e6fb55405cfb97a1e5c2d9b85bb`](https://testnet.bscscan.com/address/0xd6e65071e9187e6fb55405cfb97a1e5c2d9b85bb) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0xd6e65071e9187e6fb55405cfb97a1e5c2d9b85bb) |
+| `SottoQuoteLauncherFactory` | [`0x6323039ef7ef43f664b674a8910be8eb6efa7b0a`](https://testnet.bscscan.com/address/0x6323039ef7ef43f664b674a8910be8eb6efa7b0a) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0x6323039ef7ef43f664b674a8910be8eb6efa7b0a) |
+| `SottoLauncher` implementation | [`0x6763648a87e658561bdfe22d4b14590e65486f5e`](https://testnet.bscscan.com/address/0x6763648a87e658561bdfe22d4b14590e65486f5e) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0x6763648a87e658561bdfe22d4b14590e65486f5e) |
+| `ConfidentialWrapper` (Flap test dollar) | [`0x60524ea12a2775fb9137738af34e1a9ee6ded4f2`](https://testnet.bscscan.com/address/0x60524ea12a2775fb9137738af34e1a9ee6ded4f2) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0x60524ea12a2775fb9137738af34e1a9ee6ded4f2) |
+| `SottoPresetValidator` (OpenFour) | [`0x69133003ac45d4cce71865cacd6e6f1c2920d67e`](https://testnet.bscscan.com/address/0x69133003ac45d4cce71865cacd6e6f1c2920d67e) | [Sourcify](https://sourcify.dev/server/repo-ui/97/0x69133003ac45d4cce71865cacd6e6f1c2920d67e) |
+
 Payment token: Zama's [cUSDCMock](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78).
 
 ## Cost
