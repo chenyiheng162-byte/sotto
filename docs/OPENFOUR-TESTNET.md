@@ -7,12 +7,14 @@ registered with OpenFour**, and OpenFour has not reviewed it.
 
 **Status: run on BSC testnet.** Every transaction, address and check is in
 [`evidence/openfour-testnet.json`](evidence/openfour-testnet.json). The earlier fork rehearsal is in
-[`evidence/openfour-testnet-rehearsal.json`](evidence/openfour-testnet-rehearsal.json). A new public run overwrites the
-first file.
+[`evidence/openfour-testnet-rehearsal.json`](evidence/openfour-testnet-rehearsal.json). The script
+resumes from the first file, so move it away before a run of your own ([below](#run-it)).
 
 ## The public run
 
-The bidders and the only buyer were the script's own throwaway accounts, paying in test USDC.
+It started on 24 December 2026 and finished on 25 December (UTC). `finalize` came about 11 hours after `close`: Zama's
+testnet did not decrypt the certificate sooner. The bidders and the only buyer were the script's own throwaway accounts,
+paying in test USDC.
 
 | Step | Result | Transaction |
 | --- | --- | --- |
@@ -28,6 +30,9 @@ The bidders and the only buyer were the script's own throwaway accounts, paying 
 The [PancakeSwap pool](https://testnet.bscscan.com/address/0xdaDbd298f1ac9e22177763b1BF065FA57cBE4764) opened with 98M
 tokens and 196 test USDC, which is the certified price of 0.000002 per token.
 
+To check the price yourself, open [the sealed sale of this run](https://chenyiheng162-byte.github.io/sotto/#/sale/0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421)
+in the app and press **Run the checks**. It needs no wallet.
+
 ## Run it
 
 ```bash
@@ -37,6 +42,9 @@ node scripts/openfour-testnet.mjs --fork --keys   # rehearsal of the key and fun
 node scripts/openfour-testnet.mjs --check         # public testnet: balances, sends nothing
 node scripts/openfour-testnet.mjs                 # public testnet
 ```
+
+Our finished run is recorded in `docs/evidence/openfour-testnet.json`, and the script would resume from it. Before a public
+run of your own, move that file out of the way.
 
 The public run needs Node, git, and 60 million gas worth of tBNB on the deployer in `.secrets/wallets.json` (0.006 tBNB
 at a gas price of 0.1 gwei; the script reads the current price). It takes the bidding window plus however long Zama needs

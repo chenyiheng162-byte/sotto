@@ -42,6 +42,14 @@ export function Home() {
           budget.
         </p>
         {!isLocal && <p><a className="cta" href="#/replay">Walk through a real sale, no wallet</a></p>}
+        {!isLocal && <p className="try"><a href={DEMO}>Watch the demo (under 3 minutes, silent)</a></p>}
+        {(toTry || toCheck) && (
+          <p className="try">
+            <b>Or try the live sales:</b>
+            {toTry && <a href={`#/sale/${toTry.address}`}>encrypt a bid without sending it</a>}
+            {toCheck && <a href={`#/sale/${toCheck.address}`}>check a finished sale</a>}
+          </p>
+        )}
         {!isLocal && (
           <p className="fine">
             Also run on BSC testnet with our own test accounts:{' '}
@@ -49,14 +57,6 @@ export function Home() {
             priced in Flap’s test dollar, and{' '}
             <a href={txUrl('0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16')} target="_blank" rel="noreferrer">an OpenFour launch that migrated to PancakeSwap</a>,
             on our own copy of OpenFour, which is not registered with them.
-          </p>
-        )}
-        {!isLocal && <p className="try"><a href={DEMO}>Watch the demo (under 3 minutes, silent)</a></p>}
-        {(toTry || toCheck) && (
-          <p className="try">
-            <b>Or try the live sales:</b>
-            {toTry && <a href={`#/sale/${toTry.address}`}>encrypt a bid without sending it</a>}
-            {toCheck && <a href={`#/sale/${toCheck.address}`}>check a finished sale</a>}
           </p>
         )}
       </section>

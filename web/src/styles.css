@@ -26,6 +26,8 @@ a:hover { text-decoration-color: var(--seal); }
 :focus-visible { outline: 3px solid var(--seal); outline-offset: 2px; border-radius: 4px; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .fine { font-size: 0.875rem; color: var(--soft); }
+.fine .mono { overflow-wrap: anywhere; }
+#recording p + p { margin-top: 0.75rem; }
 .error { color: var(--seal-deep); font-weight: 550; overflow-wrap: anywhere; }
 .empty { color: var(--soft); padding: 1.5rem 0; }
 

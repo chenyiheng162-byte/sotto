@@ -42,7 +42,7 @@ export function Flap({ address, wallet, connect }: Props) {
           <p className="banner wait">
             {isLocal
               ? <><b>Local demo.</b> A local chain, a stand-in for Flap’s Portal and mock encryption. No real funds.</>
-              : <><b>BSC testnet.</b> Flap’s real Portal and real Zama encryption, up to the launch. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9')} target="_blank" rel="noreferrer">launch transaction</a>.</>}
+              : <><b>BSC testnet.</b> Flap’s real Portal and real Zama encryption, up to the launch. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={LAUNCH_TX} target="_blank" rel="noreferrer">launch transaction</a>.</>}
           </p>
           <div className="columns">
             <Launches />
@@ -65,6 +65,7 @@ export function Flap({ address, wallet, connect }: Props) {
   );
 }
 
+const LAUNCH_TX = txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9');
 const FLOOR_NOTE = 'A test raise is far below the roughly 1,500 USD that Flap asks for before it creates a pool, so a BNB round opened here stops before that step.';
 
 /** For the published site, where the whole flow cannot run. */
@@ -78,7 +79,12 @@ function Recording() {
       <p className="fine">Under a minute, silent, with captions, played at 1.3x. Recorded on a local chain with a stand-in Portal and mock encryption.</p>
       <h3>Against Flap’s real Portal</h3>
       <p>
-        On local forks of BSC testnet, a sealed round that raised 20 BNB opened its PancakeSwap pool at exactly the price
+        On BSC testnet, a sealed round with our own test bidders, priced in Flap’s test dollar, went all the way:{' '}
+        <a href={LAUNCH_TX} target="_blank" rel="noreferrer">the launch</a> opened a PancakeSwap pool at the certified
+        price, and both winners redeemed their vouchers.
+      </p>
+      <p>
+        A round priced in BNB has launched only on local forks of BSC testnet: one that raised 20 BNB opened its PancakeSwap pool at exactly the price
         the round certified, and vouchers redeemed 1:1. It took two forks, with the result carried from one to the
         other: <a href={DOCS}>how it works, what was checked and what is missing</a>.
       </p>
@@ -201,7 +207,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
       <p className="banner wait">
         {isLocal
           ? <><b>Local demo.</b> Stand-in Portal (not Flap’s), mock encryption, no real funds.</>
-          : <><b>BSC testnet.</b> Created through Flap’s real Portal, with real Zama encryption. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9')} target="_blank" rel="noreferrer">launch transaction</a>.</>}
+          : <><b>BSC testnet.</b> Created through Flap’s real Portal, with real Zama encryption. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={LAUNCH_TX} target="_blank" rel="noreferrer">launch transaction</a>.</>}
       </p>
       {sale.phase === Phase.Settled && (
         <p className="banner done"><b>{usd(c.price)} BNB per lot.</b> Certified raise {usd(c.raised)} BNB. Every winner pays this price.</p>

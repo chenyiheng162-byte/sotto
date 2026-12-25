@@ -1,6 +1,7 @@
 // Opens the replay page in headless Chrome at phone width: no sideways scrolling, every BscScan link of the data is
 // there, and loading it asks nothing from anywhere but its own server. Long handles start folded and can be copied.
 // With the browser offline, or the node unreachable, “Run the checks” says “Not checked” and shows no “Pass”.
+// The home and Flap pages must link the testnet launches.
 // With LIVE=1 it also blocks the decryption module and Zama's relayer in turn (same result), then runs the checks
 // against BSC testnet and expects five passes. That needs the public node and relayer, so CI does not do it.
 //   node scripts/check-replay-page.mjs http://127.0.0.1:5198/ [screenshot.png]
@@ -20,6 +21,16 @@ const page = await open({ app, rpcUrl: 'http://127.0.0.1:9', address: `0x${'0'.r
 try {
   await page.go('#/');
   await page.seen('Walk through a real sale, no wallet', 20_000);
+  // The two launches on testnet: linked from the home page, and the Flap page fits a phone.
+  const launches = ['0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9', '0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16'];
+  const txLinks = () => page.js(`[...document.querySelectorAll('main a[href*="/tx/"]')].map((a) => a.href)`);
+  const home = await txLinks();
+  for (const h of launches) assert.ok(home.includes(`https://testnet.bscscan.com/tx/${h}`), `the home page does not link ${h}`);
+  await page.go('#/flap');
+  await page.seen('Against Flap’s real Portal', 20_000);
+  assert.ok((await txLinks()).includes(`https://testnet.bscscan.com/tx/${launches[0]}`), 'the Flap page does not link its launch');
+  assert.ok(await page.js('document.documentElement.scrollWidth') <= 375, 'the Flap page is too wide');
+  console.log('ok  #/ and #/flap at 375 px: launch transactions linked');
   await page.go('#/replay');
   await page.seen('Published afterwards', 20_000);
   const found = await page.js(`(() => ({

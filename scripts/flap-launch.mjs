@@ -3,7 +3,8 @@
 //
 //   npm run flap:launch [-- --minutes 30 --wait 20]
 //     Public BSC testnet. Signs with the throwaway keys of `npm run wallets` (WALLETS_FILE=path to use another
-//     file). Records to docs/evidence/flap-launch-testnet.json. Exits with code 75 when Zama has not decrypted
+//     file). Records to docs/evidence/flap-launch-testnet.json, which already holds our
+//     finished run: set STATE_FILE=path for a run of your own. Exits with code 75 when Zama has not decrypted
 //     within --wait minutes: run the same command again later.
 //
 //   REHEARSE=1 BSC_TESTNET_RPC=http://127.0.0.1:8597 npm run flap:launch

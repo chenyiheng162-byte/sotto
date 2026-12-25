@@ -20,6 +20,8 @@
 // script replaces the KMSVerifier on the fork with a stub and types in the certificate of the known bids. The bids are
 // still encrypted by the live relayer and the sale's own arithmetic runs; the settlement itself is SIMULATED.
 //
+// docs/evidence/openfour-testnet.json in the repository is our finished run. Move it away before a public run of your own.
+//
 // Options: --minutes N (bidding window, default 20), --wait N (minutes to wait for decryption, default 30),
 // --new-sale (replace a sale that can no longer be completed; ignored while the current one can), --stop-after NAME (stop after that transaction), BSC_TESTNET_RPC (a local URL means: a fork).
 import { execFileSync, spawn } from 'node:child_process';

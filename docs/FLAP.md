@@ -75,7 +75,10 @@ code 75. It has run on the public testnet (see
 [A quote-token launch on BSC testnet](#a-quote-token-launch-on-bsc-testnet)). Before that it was rehearsed on a local fork run as chain 97, with
 Flap's Portal, PancakeSwap, Zama's host contracts and real bid encryption, and with **decryption stood in** (a stubbed
 KMS signature check): the pool opened at the certified price and both winners redeemed
-([output](evidence/flap-quote-rehearsal.txt)). The rehearsal commands:
+([output](evidence/flap-quote-rehearsal.txt)).
+
+The script resumes from its record, and the record of our finished run is in this repository. To make your own run, name a
+new one: `STATE_FILE=cache/my-launch.json npm run flap:launch`. The rehearsal commands:
 
 ```bash
 npx hardhat node --config scripts/fork97.config.ts --fork https://bsc-testnet.publicnode.com --chain-id 97 --port 8597
@@ -145,7 +148,7 @@ Decryption was not quick: the run was resumed after waiting for Zama's testnet g
 
 ## A quote-token launch on BSC testnet
 
-`npm run flap:launch` ran on the public testnet with throwaway keys; the three bidders were our own.
+`npm run flap:launch` ran on 25 December 2026 (UTC) with throwaway keys; the three bidders were our own.
 [Every transaction](evidence/flap-launch-testnet.json).
 
 | Step | Result | Transaction |
@@ -155,7 +158,8 @@ Decryption was not quick: the run was resumed after waiting for Zama's testnet g
 | Finalize | 6 test dollars per 1M tokens, raise 6,000 | [0x880af3b4…](https://testnet.bscscan.com/tx/0x880af3b49a8567173008b55200f707139223c70134e699b76307d4a5fe1b11a0) |
 | Launch | PancakeSwap pool with 5,999.999997 test dollars and 999,999,999.5 tokens | [0x966571ea…](https://testnet.bscscan.com/tx/0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9) |
 
-The pool opened at 0.000006 test dollars per token, the certified price. All three bidders claimed; the two winners
+The pool opened at 0.000006 test dollars per token, the certified price. It holds 0.000003 test dollars less than the
+raise because the sale keeps back 0.000001 per bid against rounding. All three bidders claimed; the two winners
 redeemed their vouchers for 750M and 250M tokens. Launch gas was 4,612,610.
 The test dollar is free to mint, so the run shows that the steps work, not that there is demand.
 
