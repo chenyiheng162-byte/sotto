@@ -49,7 +49,7 @@ export function Home() {
             on our own copy of OpenFour, which is not registered with them.
           </p>
         )}
-        {!isLocal && <p className="try"><a href={DEMO}>Watch the 2-minute demo</a></p>}
+        {!isLocal && <p className="try"><a href={DEMO}>Watch the demo (under 3 minutes, silent)</a></p>}
         {(toTry || toCheck) && (
           <p className="try">
             <b>Or try the live sales:</b>
