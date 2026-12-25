@@ -1,0 +1,233 @@
+{
+  "chain": 97,
+  "rehearsal": false,
+  "quoteToken": "0x190C989D5665a0e404B444b53CAE9AbCfb600157",
+  "steps": {
+    "confidential test dollar": {
+      "hash": "0x82bb53a2dfbeefee0f1d4d48a64d535deda50282f8b2038b7ef02257a17dcb21",
+      "gas": 2052319,
+      "url": "https://testnet.bscscan.com/tx/0x82bb53a2dfbeefee0f1d4d48a64d535deda50282f8b2038b7ef02257a17dcb21"
+    },
+    "SottoFactory": {
+      "hash": "0x4e6765f46e28650be1694c04ec5c6c6a6e3e84d647c25f8621d601d0bcce7f75",
+      "gas": 4631561,
+      "url": "https://testnet.bscscan.com/tx/0x4e6765f46e28650be1694c04ec5c6c6a6e3e84d647c25f8621d601d0bcce7f75",
+      "contractAddress": "0x3d6a32533c238105a093854b0edc78e00c75fad0"
+    },
+    "SottoQuoteLauncherFactory": {
+      "hash": "0x420f8c3705003d8ccc94fecb7ff3d885a6bd9d6e3bf26d3c5cf112d887763526",
+      "gas": 4949702,
+      "url": "https://testnet.bscscan.com/tx/0x420f8c3705003d8ccc94fecb7ff3d885a6bd9d6e3bf26d3c5cf112d887763526",
+      "contractAddress": "0x6323039ef7ef43f664b674a8910be8eb6efa7b0a"
+    },
+    "Portal.newLauncher": {
+      "hash": "0x7baa9eb2b42d94c0dadfb4de5c293229ec8396653f8eb930b548bd30ac606992",
+      "gas": 3360830,
+      "url": "https://testnet.bscscan.com/tx/0x7baa9eb2b42d94c0dadfb4de5c293229ec8396653f8eb930b548bd30ac606992",
+      "launcher": "0x6a14ec555aa3b53359f62150c8b320b124e5dfea"
+    },
+    "ada: gas money": {
+      "hash": "0xd71730e938aa80b7da3c1410534e0b5d9d6b490e6db4a475d6f3fd27fc7fb27b",
+      "gas": 21000,
+      "url": "https://testnet.bscscan.com/tx/0xd71730e938aa80b7da3c1410534e0b5d9d6b490e6db4a475d6f3fd27fc7fb27b"
+    },
+    "ada: mint": {
+      "hash": "0x5d3205a3981df11e9169283e776ca76b8adc98d5ab8ad700cf3a954f2ce66ada",
+      "gas": 51202,
+      "url": "https://testnet.bscscan.com/tx/0x5d3205a3981df11e9169283e776ca76b8adc98d5ab8ad700cf3a954f2ce66ada"
+    },
+    "ada: approve": {
+      "hash": "0x6fe1a739aa135495590d956d906376672aba10b793361a2aaaa74d987fc17ce2",
+      "gas": 46247,
+      "url": "https://testnet.bscscan.com/tx/0x6fe1a739aa135495590d956d906376672aba10b793361a2aaaa74d987fc17ce2"
+    },
+    "ada: wrap": {
+      "hash": "0x4715712d6faaa07e79d5053913e18aa965b0c117078ec56eb51aeb6abe19b947",
+      "gas": 358549,
+      "url": "https://testnet.bscscan.com/tx/0x4715712d6faaa07e79d5053913e18aa965b0c117078ec56eb51aeb6abe19b947"
+    },
+    "ada: operator": {
+      "hash": "0x08030c5671621e6cd2bfb8dc6faf04fc73cda684a46221e93f79a9a5ddfd0c8a",
+      "gas": 46385,
+      "url": "https://testnet.bscscan.com/tx/0x08030c5671621e6cd2bfb8dc6faf04fc73cda684a46221e93f79a9a5ddfd0c8a"
+    },
+    "ada: sealed bid": {
+      "hash": "0xa3208280884ac1e70cee206fd46cf0f3a8b9a4ff899bd1d5e6f1cefe7f3616f0",
+      "gas": 1272680,
+      "url": "https://testnet.bscscan.com/tx/0xa3208280884ac1e70cee206fd46cf0f3a8b9a4ff899bd1d5e6f1cefe7f3616f0"
+    },
+    "ben: gas money": {
+      "hash": "0x6e5d368d3df6536469075ee3215c0629e20d61350c79124e93ef2e1b34568982",
+      "gas": 21000,
+      "url": "https://testnet.bscscan.com/tx/0x6e5d368d3df6536469075ee3215c0629e20d61350c79124e93ef2e1b34568982"
+    },
+    "ben: mint": {
+      "hash": "0x76d9103aca5c798239211345c35b757914b243a299498e6f28bcdd354434cbf0",
+      "gas": 51202,
+      "url": "https://testnet.bscscan.com/tx/0x76d9103aca5c798239211345c35b757914b243a299498e6f28bcdd354434cbf0"
+    },
+    "ben: approve": {
+      "hash": "0x59b7047ee84d47f7915cba33d4abb58ec9223b757e92ce4332fe881464014a30",
+      "gas": 46247,
+      "url": "https://testnet.bscscan.com/tx/0x59b7047ee84d47f7915cba33d4abb58ec9223b757e92ce4332fe881464014a30"
+    },
+    "ben: wrap": {
+      "hash": "0xc3533c2def355ca273c34b370d7eb6b8295812cb1b28401d1739758d49d31d0b",
+      "gas": 370379,
+      "url": "https://testnet.bscscan.com/tx/0xc3533c2def355ca273c34b370d7eb6b8295812cb1b28401d1739758d49d31d0b"
+    },
+    "ben: operator": {
+      "hash": "0x2681916fb8e0c141512c9e4722fad639ee3dc7d004e7678f98aff66da57d4546",
+      "gas": 46385,
+      "url": "https://testnet.bscscan.com/tx/0x2681916fb8e0c141512c9e4722fad639ee3dc7d004e7678f98aff66da57d4546"
+    },
+    "ben: sealed bid": {
+      "hash": "0x252c5fc18d2b9e9c4bbc660381b60fbcbc32954558580cf9ed6363230d304a6c",
+      "gas": 1136914,
+      "url": "https://testnet.bscscan.com/tx/0x252c5fc18d2b9e9c4bbc660381b60fbcbc32954558580cf9ed6363230d304a6c"
+    },
+    "cleo: gas money": {
+      "hash": "0x56336d111e248a1310285619526bd9c4cda6b5786c02f2a55709c89560a4819b",
+      "gas": 21000,
+      "url": "https://testnet.bscscan.com/tx/0x56336d111e248a1310285619526bd9c4cda6b5786c02f2a55709c89560a4819b"
+    },
+    "cleo: mint": {
+      "hash": "0x98eee84fc6c9164a7af927c7133b3aee8378dbdc9059ee117874a5d62bcb140d",
+      "gas": 51202,
+      "url": "https://testnet.bscscan.com/tx/0x98eee84fc6c9164a7af927c7133b3aee8378dbdc9059ee117874a5d62bcb140d"
+    },
+    "cleo: approve": {
+      "hash": "0x2d3dbcc2d80069d0ba26526dd39f13d05e7b14394e643bcc6d4ea50b43981d69",
+      "gas": 46247,
+      "url": "https://testnet.bscscan.com/tx/0x2d3dbcc2d80069d0ba26526dd39f13d05e7b14394e643bcc6d4ea50b43981d69"
+    },
+    "cleo: wrap": {
+      "hash": "0xcac0e84f626fc69acddb4ca96d6399424f230140bcbd0ec95c75d2438ff0f31b",
+      "gas": 370379,
+      "url": "https://testnet.bscscan.com/tx/0xcac0e84f626fc69acddb4ca96d6399424f230140bcbd0ec95c75d2438ff0f31b"
+    },
+    "cleo: operator": {
+      "hash": "0x15d40e6e18a201b6fa436a810771c146425b22717533ac63d3d1ea759bc52950",
+      "gas": 46385,
+      "url": "https://testnet.bscscan.com/tx/0x15d40e6e18a201b6fa436a810771c146425b22717533ac63d3d1ea759bc52950"
+    },
+    "cleo: sealed bid": {
+      "hash": "0xa928c42acd03c6b119ef0dede204774459ecc847cd75ab92a49c33cd53df039e",
+      "gas": 1136914,
+      "url": "https://testnet.bscscan.com/tx/0xa928c42acd03c6b119ef0dede204774459ecc847cd75ab92a49c33cd53df039e"
+    },
+    "close": {
+      "hash": "0x27ccff42fd9f35e9ef6dd91c296b2481abcd041b633755ffc97e298eeb7247e0",
+      "gas": 672435,
+      "url": "https://testnet.bscscan.com/tx/0x27ccff42fd9f35e9ef6dd91c296b2481abcd041b633755ffc97e298eeb7247e0"
+    },
+    "finalize": {
+      "hash": "0x880af3b49a8567173008b55200f707139223c70134e699b76307d4a5fe1b11a0",
+      "gas": 1168842,
+      "url": "https://testnet.bscscan.com/tx/0x880af3b49a8567173008b55200f707139223c70134e699b76307d4a5fe1b11a0"
+    },
+    "unwrapProceeds": {
+      "hash": "0xc179afe06a7e8b3e59182b899a3be82a9f84f983d670884bc5537d95a1d3c11f",
+      "gas": 429024,
+      "url": "https://testnet.bscscan.com/tx/0xc179afe06a7e8b3e59182b899a3be82a9f84f983d670884bc5537d95a1d3c11f",
+      "unwrapRequestId": "0xa72444edd7966e8556bf949415b12a2885f829b29eff00000000000000610500"
+    },
+    "finalizeUnwrap (raise)": {
+      "hash": "0xc901314734361c8f0c299177aa28444f7efa0ebe5aa3e0828a4d3741ca16fd62",
+      "gas": 396558,
+      "url": "https://testnet.bscscan.com/tx/0xc901314734361c8f0c299177aa28444f7efa0ebe5aa3e0828a4d3741ca16fd62"
+    },
+    "launch": {
+      "hash": "0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9",
+      "gas": 4612610,
+      "url": "https://testnet.bscscan.com/tx/0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9",
+      "openingReserves": [
+        "5999999997000000000000",
+        "999999999500000000000000000"
+      ]
+    },
+    "ada: claim": {
+      "hash": "0x66b9e116dc0528dfaf210d08377582c78bb64b2f6d708217c9a384dcacfd6d68",
+      "gas": 1073114,
+      "url": "https://testnet.bscscan.com/tx/0x66b9e116dc0528dfaf210d08377582c78bb64b2f6d708217c9a384dcacfd6d68"
+    },
+    "ada: unwrap voucher": {
+      "hash": "0x7817a5b7ae540ad1a888c96f2fc83290320166a1b0dee54070300b617be61737",
+      "gas": 378149,
+      "url": "https://testnet.bscscan.com/tx/0x7817a5b7ae540ad1a888c96f2fc83290320166a1b0dee54070300b617be61737",
+      "unwrapRequestId": "0xa92769d3f2e71df4ac97b4becf414f0e94aea8223eff00000000000000610500"
+    },
+    "ada: finalizeUnwrap (voucher)": {
+      "hash": "0x54191f830ebb998f6ed5289c7fbfac8524d7b72118717e5795c3a797a1a57c23",
+      "gas": 396468,
+      "url": "https://testnet.bscscan.com/tx/0x54191f830ebb998f6ed5289c7fbfac8524d7b72118717e5795c3a797a1a57c23"
+    },
+    "ada: approve voucher": {
+      "hash": "0x813184d22bcfaffb304522b8236ec56e0d80035b879ea63ddc6acf95af2b71e1",
+      "gas": 45993,
+      "url": "https://testnet.bscscan.com/tx/0x813184d22bcfaffb304522b8236ec56e0d80035b879ea63ddc6acf95af2b71e1"
+    },
+    "ada: redeem": {
+      "hash": "0x8f89072cfdfabfb12d8c37c57bc04e62e363e6c6274ac2563fb21a761715f79d",
+      "gas": 194573,
+      "url": "https://testnet.bscscan.com/tx/0x8f89072cfdfabfb12d8c37c57bc04e62e363e6c6274ac2563fb21a761715f79d"
+    },
+    "ben: claim": {
+      "hash": "0xce1de9b82dd79ce1c4274499725bf03153186d2a2eadcf8f1870a81138a78e6c",
+      "gas": 1073126,
+      "url": "https://testnet.bscscan.com/tx/0xce1de9b82dd79ce1c4274499725bf03153186d2a2eadcf8f1870a81138a78e6c"
+    },
+    "ben: unwrap voucher": {
+      "hash": "0xb5ba8183cc23c90872ac0125d72eb452cde4a6cddfda8546fe8858b78d4be792",
+      "gas": 378149,
+      "url": "https://testnet.bscscan.com/tx/0xb5ba8183cc23c90872ac0125d72eb452cde4a6cddfda8546fe8858b78d4be792",
+      "unwrapRequestId": "0x561e7b22130c52118800509ba3767404df96ade4e5ff00000000000000610500"
+    },
+    "ben: finalizeUnwrap (voucher)": {
+      "hash": "0x9f6f10bc94b633570c0360418012fd6edfcd49aa05edef49a2d541f9047eaf4f",
+      "gas": 391644,
+      "url": "https://testnet.bscscan.com/tx/0x9f6f10bc94b633570c0360418012fd6edfcd49aa05edef49a2d541f9047eaf4f"
+    },
+    "ben: approve voucher": {
+      "hash": "0xa7420fc0c93be3ccaa16f212f07ab44a7e7dd5e8a2a9fe589a0128601fec4692",
+      "gas": 45981,
+      "url": "https://testnet.bscscan.com/tx/0xa7420fc0c93be3ccaa16f212f07ab44a7e7dd5e8a2a9fe589a0128601fec4692"
+    },
+    "ben: redeem": {
+      "hash": "0x6c93db27d250e153b6461ffe4a425afb00eb0aee851444c6ed3d8a2313fe3607",
+      "gas": 155561,
+      "url": "https://testnet.bscscan.com/tx/0x6c93db27d250e153b6461ffe4a425afb00eb0aee851444c6ed3d8a2313fe3607"
+    },
+    "cleo: claim": {
+      "hash": "0xd2b314cd0fdfb0cacbf02f9cab4991ea31472f3c345d592782c944532f6da211",
+      "gas": 1073126,
+      "url": "https://testnet.bscscan.com/tx/0xd2b314cd0fdfb0cacbf02f9cab4991ea31472f3c345d592782c944532f6da211"
+    }
+  },
+  "pending": {},
+  "cquote": "0x60524ea12A2775fb9137738aF34E1a9EE6DeD4f2",
+  "sottoFactory": "0x3d6a32533c238105a093854b0edc78e00c75fad0",
+  "factory": "0x6323039ef7ef43f664b674a8910be8eb6efa7b0a",
+  "closesAt": 1798163840,
+  "launcher": "0x6a14ec555aa3b53359f62150c8b320b124e5dfea",
+  "sale": "0x0b2Ee4805674cC0822Ed4177645116E70135Cd2e",
+  "strangerBids": 0,
+  "certificate": {
+    "rung": "1",
+    "price": "6000000",
+    "demandAt": "7500000000",
+    "demandAbove": "4500000000",
+    "raised": "6000000000",
+    "soldUnits": "1000000000000000"
+  },
+  "proceeds": "5999999997000000000000",
+  "launch": {
+    "token": "0x70F3E4fBccEfcaDeB5d38405C71629710C497777",
+    "pool": "0x488e9c7F3358d7CB77510190516136C52D1D1924",
+    "quoteReserve": "5999999997000000000000",
+    "tokenReserve": "999999999500000000000000000",
+    "openingPrice": "6000000000000",
+    "certifiedPrice": "6000000000000"
+  },
+  "done": true
+}

@@ -31,7 +31,7 @@ try {
   assert.ok(found.width <= 375, `page is ${found.width} px wide`);
   assert.equal(found.wide, 0, 'something sticks out past 375 px');
   for (const h of hashes) assert.ok(found.links.includes(`https://testnet.bscscan.com/tx/${h}`), `missing link to ${h}`);
-  assert.equal(found.links.length, hashes.length + 1); // plus the OpenFour launch
+  assert.equal(found.links.length, hashes.length + 2); // plus the two launches
   for (const t of ['This is a replay', 'What this sale revealed', 'Bids with a limit above 2.00 add up to 250.00 USDC.',
     'Selling all 200 lots at that price takes 400.00 USDC', 'at 2.50, it would take 500.00', 'the remaining 150.00 USDC',
     'the issuer’s account sent all 4']) {

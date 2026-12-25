@@ -51,7 +51,7 @@ in the end. Sotto is for issuers who want one fair price, and for buyers who do 
 | --- | --- | --- |
 | Zama: confidential onchain finance | [The live app](https://chenyiheng162-byte.github.io/sotto/), [who can see what](#who-can-see-what), [one full sale on testnet](#deployment) | Deployed on BSC testnet with real FHE |
 | Four.meme: private moves, public memes | [The OpenFour curve module](#fourmeme-and-openfour), [its testnet run](docs/evidence/openfour-testnet.json), [its fork run](docs/evidence/openfour-fork.json), [threat model](docs/PRIVACY.md), [misuse risks and next steps](docs/LIMITATIONS.md) | Ran end to end on BSC testnet on our own copy of OpenFour, with our own test bidders and buyer. Not registered with OpenFour |
-| Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [dry run on live testnet state](docs/evidence/flap-simulation.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4), [testnet round, every transaction](docs/evidence/flap-testnet.json) | On BSC testnet up to the launch: Flap's real Portal created [the Launcher](https://testnet.bscscan.com/address/0x91077cb600F63bB3f761E04eC461A03B0b69c6a3), and three bids under real Zama encryption were settled, paid out in WBNB and claimed. The launch into a pool ran on local forks only |
+| Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [dry run on live testnet state](docs/evidence/flap-simulation.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4), [testnet round, every transaction](docs/evidence/flap-testnet.json), [testnet launch, every transaction](docs/evidence/flap-launch-testnet.json) | On BSC testnet up to the launch: Flap's real Portal created [the Launcher](https://testnet.bscscan.com/address/0x91077cb600F63bB3f761E04eC461A03B0b69c6a3), and three bids under real Zama encryption were settled, paid out in WBNB and claimed. A second round, priced in Flap's test dollar, [launched into a pool on testnet](https://testnet.bscscan.com/tx/0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9); BNB rounds have launched on forks only |
 
 Simulated or mocked: the payment token on testnet is a test token; local tests, the Flap recording and the first pass of
 the Flap fork run use Zama's mock encryption, and that recording uses a stand-in Portal. Where each idea comes
@@ -227,13 +227,14 @@ launch cannot happen, voucher holders get the raise back. `npm run fork:flap` ch
 local forks of BSC testnet, in two passes: the sealed round (mock FHE), then the launch with that result carried over.
 On BSC testnet, Flap's Portal created [a Launcher](https://testnet.bscscan.com/address/0x91077cb600F63bB3f761E04eC461A03B0b69c6a3) and one round ran up to the launch with real Zama encryption: three
 sealed bids, settlement, the raise received as WBNB, three claims ([every transaction](docs/evidence/flap-testnet.json)).
-The launch itself was not sent there: a test raise is far below the roughly 1,500 USD Flap asks for. See
+The launch itself was not sent in that BNB round: a test raise is far below the roughly 1,500 USD Flap asks for. See
 [docs/FLAP.md](docs/FLAP.md).
 `npm run flap:simulate` needs no key and sends nothing: on live BSC testnet state, Flap's Portal creates the Launcher and
 three bids encrypted by the live Zama testnet are accepted ([output](docs/evidence/flap-simulation.txt)).
 `npm run flap:testnet` is the script behind the recorded testnet round.
-A Launcher can also raise in an ERC-20 quote token. `npm run flap:launch` runs that to the launch and redemption; it has
-been rehearsed on a local fork with decryption stood in ([output](docs/evidence/flap-quote-rehearsal.txt)), not on the public testnet.
+A Launcher can also raise in an ERC-20 quote token. `npm run flap:launch` runs that to the launch and redemption. It has
+run on the public testnet with our own test bidders: the pool opened at the certified price
+([launch transaction](https://testnet.bscscan.com/tx/0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9), [every transaction](docs/evidence/flap-launch-testnet.json)).
 
 The web app has a **Flap launch** page that drives the whole flow on a local chain, against a stand-in Portal with mock
 encryption. [On the published site](https://chenyiheng162-byte.github.io/sotto/#/flap) anyone can create a Launcher through

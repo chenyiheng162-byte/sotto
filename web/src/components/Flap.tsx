@@ -4,7 +4,7 @@ import {
 } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
-import { addressUrl, isLocal, publicClient } from '../lib/chain.ts';
+import { addressUrl, isLocal, publicClient, txUrl } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format.ts';
 import {
@@ -42,7 +42,7 @@ export function Flap({ address, wallet, connect }: Props) {
           <p className="banner wait">
             {isLocal
               ? <><b>Local demo.</b> A local chain, a stand-in for Flap’s Portal and mock encryption. No real funds.</>
-              : <><b>BSC testnet.</b> Flap’s real Portal and real Zama encryption, up to the launch. {FLOOR_NOTE}</>}
+              : <><b>BSC testnet.</b> Flap’s real Portal and real Zama encryption, up to the launch. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9')} target="_blank" rel="noreferrer">launch transaction</a>.</>}
           </p>
           <div className="columns">
             <Launches />
@@ -65,7 +65,7 @@ export function Flap({ address, wallet, connect }: Props) {
   );
 }
 
-const FLOOR_NOTE = 'A test raise is far below the roughly 1,500 USD that Flap asks for before it creates a pool, so the last step has only run on forks.';
+const FLOOR_NOTE = 'A test raise is far below the roughly 1,500 USD that Flap asks for before it creates a pool, so a BNB round opened here stops before that step.';
 
 /** For the published site, where the whole flow cannot run. */
 function Recording() {
@@ -201,7 +201,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
       <p className="banner wait">
         {isLocal
           ? <><b>Local demo.</b> Stand-in Portal (not Flap’s), mock encryption, no real funds.</>
-          : <><b>BSC testnet.</b> Created through Flap’s real Portal, with real Zama encryption. {FLOOR_NOTE}</>}
+          : <><b>BSC testnet.</b> Created through Flap’s real Portal, with real Zama encryption. {FLOOR_NOTE} A launch priced in Flap’s test dollar did complete: <a href={txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9')} target="_blank" rel="noreferrer">launch transaction</a>.</>}
       </p>
       {sale.phase === Phase.Settled && (
         <p className="banner done"><b>{usd(c.price)} BNB per lot.</b> Certified raise {usd(c.raised)} BNB. Every winner pays this price.</p>

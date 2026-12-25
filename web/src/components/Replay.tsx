@@ -172,7 +172,8 @@ export function Replay() {
       </section>
 
       <p className="wide">
-        This sale ends at the claims. Another sealed round on BSC testnet went on to open a pool:{' '}
+        This sale ends at the claims. Two other sealed rounds on BSC testnet went on to open a pool:{' '}
+        <Tx hash="0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9">through Flap’s Portal</Tx> (priced in Flap’s test dollar) and{' '}
         <Tx hash="0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16">through our own, unregistered copy of OpenFour</Tx>.
       </p>
 

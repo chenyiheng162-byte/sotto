@@ -26,8 +26,9 @@ January 2027). It encrypts a sample bid in your browser, usually in under a minu
 - **Zama:** demand and price are computed on encrypted values, and the contract checks the key-management network's
   signatures on the three opened numbers. Payments use confidential USDC (ERC-7984), and the web app uses
   `@zama-fhe/sdk`. The sale above ran on the live Zama testnet, not a mock.
-- **Flap:** Flap's Portal on BSC testnet created a Sotto Launcher, and three encrypted bids were settled and claimed. The
-  launch into a pool ran only on local forks.
+- **Flap:** Flap's Portal on BSC testnet created a Sotto Launcher, and three encrypted bids were settled and claimed. A
+  second Launcher, priced in Flap's test dollar, settled and opened a PancakeSwap pool at the certified price
+  ([evidence](evidence/flap-launch-testnet.json)). BNB launches ran only on local forks.
 - **Four.meme:** an OpenFour curve module refuses trades until the sealed sale settles. It ran on BSC testnet on our own copy of OpenFour
   ([evidence](evidence/openfour-testnet.json)), which is not registered with OpenFour.
 

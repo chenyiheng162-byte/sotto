@@ -71,7 +71,8 @@ factory's pay token is the confidential wrapper of that token, bids are placed i
 `npm run flap:launch` runs a whole launch on BSC testnet in Flap's test dollar
 (`0x190C989D5665a0e404B444b53CAE9AbCfb600157`, open `mint`): raise 3,000 to 12,000, three bids, settlement, launch,
 claims and redemption. It saves after every step and can be re-run; if Zama has not decrypted in time it exits with
-code 75. It has **not** been run on the public testnet yet. It was rehearsed on a local fork run as chain 97, with
+code 75. It has run on the public testnet (see
+[A quote-token launch on BSC testnet](#a-quote-token-launch-on-bsc-testnet)). Before that it was rehearsed on a local fork run as chain 97, with
 Flap's Portal, PancakeSwap, Zama's host contracts and real bid encryption, and with **decryption stood in** (a stubbed
 KMS signature check): the pool opened at the certified price and both winners redeemed
 ([output](evidence/flap-quote-rehearsal.txt)). The rehearsal commands:
@@ -142,13 +143,29 @@ It is a simulation. No transaction exists, and it stops at `close`, because Zama
 
 Decryption was not quick: the run was resumed after waiting for Zama's testnet gateway.
 
+## A quote-token launch on BSC testnet
+
+`npm run flap:launch` ran on the public testnet with throwaway keys; the three bidders were our own.
+[Every transaction](evidence/flap-launch-testnet.json).
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Launcher | Created by Flap's real Portal | [0x7baa9eb2…](https://testnet.bscscan.com/tx/0x7baa9eb2b42d94c0dadfb4de5c293229ec8396653f8eb930b548bd30ac606992) |
+| Close | Three sealed bids | [0x27ccff42…](https://testnet.bscscan.com/tx/0x27ccff42fd9f35e9ef6dd91c296b2481abcd041b633755ffc97e298eeb7247e0) |
+| Finalize | 6 test dollars per 1M tokens, raise 6,000 | [0x880af3b4…](https://testnet.bscscan.com/tx/0x880af3b49a8567173008b55200f707139223c70134e699b76307d4a5fe1b11a0) |
+| Launch | PancakeSwap pool with 5,999.999997 test dollars and 999,999,999.5 tokens | [0x966571ea…](https://testnet.bscscan.com/tx/0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9) |
+
+The pool opened at 0.000006 test dollars per token, the certified price. All three bidders claimed; the two winners
+redeemed their vouchers for 750M and 250M tokens. Launch gas was 4,612,610.
+The test dollar is free to mint, so the run shows that the steps work, not that there is demand.
+
 ## Status and limits
 
-- **On BSC testnet up to the launch**, and not audited.
+- **On BSC testnet: a BNB round up to the launch, a quote-token round through it.** Not audited.
 - **Mainnet needs Flap.** Launcher factories must be audited and enabled by the Flap team. Flap's guide says testnet
   can be tried before that step, and on the chain 97 fork the Portal accepted the production factory as it is.
-- **Not yet run end to end on one chain.** On BSC testnet, Flap's Portal and real Zama encryption have run together up to
-  the claims. `launch` has only run on local forks, with a result carried over from mock encryption.
+- **A BNB round has not run end to end on one chain.** On BSC testnet it has run up to the claims. A BNB `launch` has
+  only run on local forks, with a result carried over from mock encryption. The quote-token round did run end to end.
 - **The full web flow is local only.** The Flap launch page (`npm run flap:local`) covers creating, bidding, settling,
   launching, claiming and redeeming on a local chain with a stand-in Portal and mock encryption. The stand-in
   takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC

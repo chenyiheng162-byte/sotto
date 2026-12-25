@@ -45,6 +45,8 @@ export function Home() {
         {!isLocal && (
           <p className="fine">
             Also run on BSC testnet with our own test accounts:{' '}
+            <a href={txUrl('0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9')} target="_blank" rel="noreferrer">a sealed round that launched through Flap’s Portal</a>,
+            priced in Flap’s test dollar, and{' '}
             <a href={txUrl('0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16')} target="_blank" rel="noreferrer">an OpenFour launch that migrated to PancakeSwap</a>,
             on our own copy of OpenFour, which is not registered with them.
           </p>
