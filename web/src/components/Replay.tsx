@@ -172,6 +172,11 @@ export function Replay() {
       </section>
 
       <p className="wide">
+        This sale ends at the claims. Another sealed round on BSC testnet went on to open a pool:{' '}
+        <Tx hash="0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16">through our own, unregistered copy of OpenFour</Tx>.
+      </p>
+
+      <p className="wide">
         <a className="cta" href={`#/sale/${data.sale}`}>Open this sale’s live page</a>
       </p>
     </div>

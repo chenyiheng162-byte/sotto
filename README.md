@@ -50,7 +50,7 @@ in the end. Sotto is for issuers who want one fair price, and for buyers who do 
 | Track | What to look at | State today |
 | --- | --- | --- |
 | Zama: confidential onchain finance | [The live app](https://chenyiheng162-byte.github.io/sotto/), [who can see what](#who-can-see-what), [one full sale on testnet](#deployment) | Deployed on BSC testnet with real FHE |
-| Four.meme: private moves, public memes | [The OpenFour curve module](#fourmeme-and-openfour), [its fork run](docs/evidence/openfour-fork.json), [threat model](docs/PRIVACY.md), [misuse risks and next steps](docs/LIMITATIONS.md) | Runs against OpenFour Core on a local fork. Not registered with OpenFour |
+| Four.meme: private moves, public memes | [The OpenFour curve module](#fourmeme-and-openfour), [its testnet run](docs/evidence/openfour-testnet.json), [its fork run](docs/evidence/openfour-fork.json), [threat model](docs/PRIVACY.md), [misuse risks and next steps](docs/LIMITATIONS.md) | Ran end to end on BSC testnet on our own copy of OpenFour, with our own test bidders and buyer. Not registered with OpenFour |
 | Flap: privacy-powered token launches | [The Launcher](#flap-pool-launch), [design and limits](docs/FLAP.md), [fork run output](docs/evidence/flap-fork.txt), [dry run on live testnet state](docs/evidence/flap-simulation.txt), [recording](https://chenyiheng162-byte.github.io/sotto/flap-demo.mp4), [testnet round, every transaction](docs/evidence/flap-testnet.json) | On BSC testnet up to the launch: Flap's real Portal created [the Launcher](https://testnet.bscscan.com/address/0x91077cb600F63bB3f761E04eC461A03B0b69c6a3), and three bids under real Zama encryption were settled, paid out in WBNB and claimed. The launch into a pool ran on local forks only |
 
 Simulated or mocked: the payment token on testnet is a test token; local tests, the Flap recording and the first pass of
@@ -213,8 +213,10 @@ sealed round runs, the module refuses every trade, so there is nothing to snipe.
 round opens at the certified price.
 
 `npm run openfour:fork` runs this against OpenFour Core on a local fork of BSC testnet: buys are refused until the sale
-settles, then fill at the certified price, and the token sells out and migrates to PancakeSwap. It is not registered
-with OpenFour or live on any public chain, and the public round sells a different token from the sealed one. See
+settles, then fill at the certified price, and the token sells out and migrates to PancakeSwap. The same steps ran on
+BSC testnet on our own copy of OpenFour ([every transaction](docs/evidence/openfour-testnet.json),
+[the buy that sold out and migrated](https://testnet.bscscan.com/tx/0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16)), with our own test bidders and buyer. It is not
+registered with OpenFour, and the public round sells a different token from the sealed one. See
 [docs/OPENFOUR.md](docs/OPENFOUR.md).
 
 ## Flap Pool Launch

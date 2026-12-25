@@ -1,0 +1,342 @@
+{
+  "note": "BSC testnet. OpenFour Core and Registry are our own copy, deployed with OpenFour's fork tool. Not registered with OpenFour.",
+  "openfourDocs": "https://github.com/four-meme-community/openfour-docs/tree/079a45e",
+  "startedAt": "2026-12-24T13:24:10.835Z",
+  "tx": {
+    "fund:1": {
+      "label": "test BNB for the operator",
+      "hash": "0xb97300d7b73a32640c745c6317517d9bced74eff834f0a125757e496650f40b5",
+      "status": "success",
+      "gas": 21000,
+      "block": 150350914,
+      "url": "https://testnet.bscscan.com/tx/0xb97300d7b73a32640c745c6317517d9bced74eff834f0a125757e496650f40b5"
+    },
+    "registerModule": {
+      "label": "register SottoCurveModule",
+      "hash": "0x85695a3b5be089a7835d6c981a84d015bb84f4f299fb0c3628339164758071f9",
+      "status": "success",
+      "gas": 509572,
+      "block": 150352175,
+      "url": "https://testnet.bscscan.com/tx/0x85695a3b5be089a7835d6c981a84d015bb84f4f299fb0c3628339164758071f9"
+    },
+    "validator": {
+      "label": "deploy SottoPresetValidator",
+      "hash": "0x6ff6933be820c3a0f0d3b163a237b14c977613251b2b4af51f41d17130ed0728",
+      "status": "success",
+      "gas": 571049,
+      "block": 150352180,
+      "url": "https://testnet.bscscan.com/tx/0x6ff6933be820c3a0f0d3b163a237b14c977613251b2b4af51f41d17130ed0728"
+    },
+    "registerPreset": {
+      "label": "register preset (Bonding V1 + Sotto curve)",
+      "hash": "0xf594621e610b90ad6801b3950f07d4c5b55031920487ee9181a4f1f56cf8be42",
+      "status": "success",
+      "gas": 472273,
+      "block": 150352184,
+      "url": "https://testnet.bscscan.com/tx/0xf594621e610b90ad6801b3950f07d4c5b55031920487ee9181a4f1f56cf8be42"
+    },
+    "openSale": {
+      "label": "open sealed sale",
+      "hash": "0x2e43b47a0f8b60149f227dded0fe9d66ddc16daa07a21a6a40f734ca4025db03",
+      "status": "success",
+      "gas": 2928241,
+      "block": 150352188,
+      "url": "https://testnet.bscscan.com/tx/0x2e43b47a0f8b60149f227dded0fe9d66ddc16daa07a21a6a40f734ca4025db03"
+    },
+    "mintQuote": {
+      "label": "mint test USDC for the public round",
+      "hash": "0xcc8658da3dd8631f280d21faa1074ba7d8163de73237b97d077cc87e02f53a6f",
+      "status": "success",
+      "gas": 52587,
+      "block": 150352191,
+      "url": "https://testnet.bscscan.com/tx/0xcc8658da3dd8631f280d21faa1074ba7d8163de73237b97d077cc87e02f53a6f"
+    },
+    "approveQuote": {
+      "label": "approve USDC to our Core",
+      "hash": "0xd3e00aefd200a8a46cc3d9ee2d40921a44e590c427d32f361ebb804c66bd6c5c",
+      "status": "success",
+      "gas": 46892,
+      "block": 150352196,
+      "url": "https://testnet.bscscan.com/tx/0xd3e00aefd200a8a46cc3d9ee2d40921a44e590c427d32f361ebb804c66bd6c5c"
+    },
+    "createToken": {
+      "label": "create the OpenFour token",
+      "hash": "0xc2acec92b461c5326028edd1d8c42e977180fa35a391023e818cc2024aad8c09",
+      "status": "success",
+      "gas": 3066139,
+      "block": 150352203,
+      "url": "https://testnet.bscscan.com/tx/0xc2acec92b461c5326028edd1d8c42e977180fa35a391023e818cc2024aad8c09"
+    },
+    "earlyBuy": {
+      "label": "buy before the sale settles (must revert)",
+      "hash": "0x4b1547485717ad9c8b0e3ce7cdb57f501ba9e688682019c08be6be2e024a4b9f",
+      "status": "reverted",
+      "gas": 158734,
+      "block": 150352209,
+      "url": "https://testnet.bscscan.com/tx/0x4b1547485717ad9c8b0e3ce7cdb57f501ba9e688682019c08be6be2e024a4b9f"
+    },
+    "gas:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "gas money for ada",
+      "hash": "0x41fec4dcebec99dda1c7efad705117f7cdcd39d8289c9146b6b3eb75ff159f73",
+      "status": "success",
+      "gas": 21000,
+      "block": 150352214,
+      "url": "https://testnet.bscscan.com/tx/0x41fec4dcebec99dda1c7efad705117f7cdcd39d8289c9146b6b3eb75ff159f73"
+    },
+    "mint:ada": {
+      "label": "ada: mint test USDC",
+      "hash": "0xc547f9eafdfdcab9d74c1e9febfdc7277e872352678eb02f3b04a839a635e3ea",
+      "status": "success",
+      "gas": 52575,
+      "block": 150352217,
+      "url": "https://testnet.bscscan.com/tx/0xc547f9eafdfdcab9d74c1e9febfdc7277e872352678eb02f3b04a839a635e3ea"
+    },
+    "approve:ada": {
+      "label": "ada: approve",
+      "hash": "0x374ec2e6cbfdbbf27179a875f1646f7f99298d08beb882b06dfdda7f14716f11",
+      "status": "success",
+      "gas": 46892,
+      "block": 150352221,
+      "url": "https://testnet.bscscan.com/tx/0x374ec2e6cbfdbbf27179a875f1646f7f99298d08beb882b06dfdda7f14716f11"
+    },
+    "wrap:ada": {
+      "label": "ada: shield 1000 USDC",
+      "hash": "0x102d9f97d2194178196a5852c51be28737b2b5a67d1d1fcc39a6143c49ac8fe6",
+      "status": "success",
+      "gas": 374961,
+      "block": 150352225,
+      "url": "https://testnet.bscscan.com/tx/0x102d9f97d2194178196a5852c51be28737b2b5a67d1d1fcc39a6143c49ac8fe6"
+    },
+    "operator:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ada: authorise the sale",
+      "hash": "0x5723a83b7d0e3c759be3f324655c77028f3fa8931f0583aa57f53b606119d71c",
+      "status": "success",
+      "gas": 51210,
+      "block": 150352228,
+      "url": "https://testnet.bscscan.com/tx/0x5723a83b7d0e3c759be3f324655c77028f3fa8931f0583aa57f53b606119d71c"
+    },
+    "bid:ada:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ada: sealed bid",
+      "hash": "0xe7e163a9981111b1e0fea6fcbd76825e8d71975cb41558f2db1a062a31bc34ab",
+      "status": "success",
+      "gas": 1711441,
+      "block": 150352316,
+      "url": "https://testnet.bscscan.com/tx/0xe7e163a9981111b1e0fea6fcbd76825e8d71975cb41558f2db1a062a31bc34ab"
+    },
+    "gas:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "gas money for ben",
+      "hash": "0x6c46b0d6f6575de020f675e75732f99045d8a218bb58e4343dd31a2b8c0c1d9a",
+      "status": "success",
+      "gas": 21000,
+      "block": 150352322,
+      "url": "https://testnet.bscscan.com/tx/0x6c46b0d6f6575de020f675e75732f99045d8a218bb58e4343dd31a2b8c0c1d9a"
+    },
+    "mint:ben": {
+      "label": "ben: mint test USDC",
+      "hash": "0xdb3086f4e7e418dbe3c93df3dbfa0365cfdbd838b56894e5c71cf4e4ddf92061",
+      "status": "success",
+      "gas": 52575,
+      "block": 150352326,
+      "url": "https://testnet.bscscan.com/tx/0xdb3086f4e7e418dbe3c93df3dbfa0365cfdbd838b56894e5c71cf4e4ddf92061"
+    },
+    "approve:ben": {
+      "label": "ben: approve",
+      "hash": "0xe30cfbc49f92ed4c0e2ffb78bd273fc7f1cb05d3350aa2daf67c2617cac065e5",
+      "status": "success",
+      "gas": 46892,
+      "block": 150352330,
+      "url": "https://testnet.bscscan.com/tx/0xe30cfbc49f92ed4c0e2ffb78bd273fc7f1cb05d3350aa2daf67c2617cac065e5"
+    },
+    "wrap:ben": {
+      "label": "ben: shield 1000 USDC",
+      "hash": "0x98b8379c2f91a557fe9ab2e762f806d628b4133c318952855db485038a034ec3",
+      "status": "success",
+      "gas": 374961,
+      "block": 150352334,
+      "url": "https://testnet.bscscan.com/tx/0x98b8379c2f91a557fe9ab2e762f806d628b4133c318952855db485038a034ec3"
+    },
+    "operator:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ben: authorise the sale",
+      "hash": "0xdc95abb0a3fa1bcdab09747bae03d96e9bda5cec1bbdf56b847bb87b94dab9e5",
+      "status": "success",
+      "gas": 51210,
+      "block": 150352337,
+      "url": "https://testnet.bscscan.com/tx/0xdc95abb0a3fa1bcdab09747bae03d96e9bda5cec1bbdf56b847bb87b94dab9e5"
+    },
+    "bid:ben:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "ben: sealed bid",
+      "hash": "0xeb0816d50baf606e8716377146c69aaef8c1ad58214586dec7d40ce2285f78cc",
+      "status": "success",
+      "gas": 1479110,
+      "block": 150352420,
+      "url": "https://testnet.bscscan.com/tx/0xeb0816d50baf606e8716377146c69aaef8c1ad58214586dec7d40ce2285f78cc"
+    },
+    "gas:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "gas money for cleo",
+      "hash": "0xd79d429a5eca312f788caa137422b3309cc57122341e1490dc13a50abe68aa24",
+      "status": "success",
+      "gas": 21000,
+      "block": 150352425,
+      "url": "https://testnet.bscscan.com/tx/0xd79d429a5eca312f788caa137422b3309cc57122341e1490dc13a50abe68aa24"
+    },
+    "mint:cleo": {
+      "label": "cleo: mint test USDC",
+      "hash": "0x5ba416c7c342598c1ed4189a911a0ad9b7ae1a035c340772495e6e03024c2537",
+      "status": "success",
+      "gas": 52575,
+      "block": 150352428,
+      "url": "https://testnet.bscscan.com/tx/0x5ba416c7c342598c1ed4189a911a0ad9b7ae1a035c340772495e6e03024c2537"
+    },
+    "approve:cleo": {
+      "label": "cleo: approve",
+      "hash": "0x639f8350ea2e434f7f2d954fa812c392a43a6838d5023c024396c913a6ed2d6c",
+      "status": "success",
+      "gas": 46892,
+      "block": 150352432,
+      "url": "https://testnet.bscscan.com/tx/0x639f8350ea2e434f7f2d954fa812c392a43a6838d5023c024396c913a6ed2d6c"
+    },
+    "wrap:cleo": {
+      "label": "cleo: shield 1000 USDC",
+      "hash": "0x0ace010e6ccdfc34d9e88fac3a0e6cf7ca14748405c8e34eee7848ddb4a93aeb",
+      "status": "success",
+      "gas": 374961,
+      "block": 150352436,
+      "url": "https://testnet.bscscan.com/tx/0x0ace010e6ccdfc34d9e88fac3a0e6cf7ca14748405c8e34eee7848ddb4a93aeb"
+    },
+    "operator:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "cleo: authorise the sale",
+      "hash": "0x6b668125450f5b8b039180b67df8d26717a7841335a32e878139725678dbd395",
+      "status": "success",
+      "gas": 51210,
+      "block": 150352440,
+      "url": "https://testnet.bscscan.com/tx/0x6b668125450f5b8b039180b67df8d26717a7841335a32e878139725678dbd395"
+    },
+    "bid:cleo:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "cleo: sealed bid",
+      "hash": "0x85ce059f010c4e6d0892034eca014c3009bedf5f0c18cbfccdf9da91cec05434",
+      "status": "success",
+      "gas": 1479086,
+      "block": 150352500,
+      "url": "https://testnet.bscscan.com/tx/0x85ce059f010c4e6d0892034eca014c3009bedf5f0c18cbfccdf9da91cec05434"
+    },
+    "close:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "close",
+      "hash": "0x2d07ffe5eef07ed8a5237ead4e6d575b5ae2d95cbd9d27b22652d953e68965e2",
+      "status": "success",
+      "gas": 1032562,
+      "block": 150354850,
+      "url": "https://testnet.bscscan.com/tx/0x2d07ffe5eef07ed8a5237ead4e6d575b5ae2d95cbd9d27b22652d953e68965e2"
+    },
+    "finalize:0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421": {
+      "label": "finalize",
+      "hash": "0x274923b1faa4af071f7d2f284ddbec9d3dda627e59c8b4e2f7c3624715bcdfb3",
+      "status": "success",
+      "gas": 1165268,
+      "block": 150444751,
+      "url": "https://testnet.bscscan.com/tx/0x274923b1faa4af071f7d2f284ddbec9d3dda627e59c8b4e2f7c3624715bcdfb3"
+    },
+    "buyFirst": {
+      "label": "buy 10M tokens at the certified price",
+      "hash": "0x25564c7bebe64faba8d1c3eef4e10a6015c7fabacb9a59f4aa9cdd22fb92cd9f",
+      "status": "success",
+      "gas": 677355,
+      "block": 150444758,
+      "url": "https://testnet.bscscan.com/tx/0x25564c7bebe64faba8d1c3eef4e10a6015c7fabacb9a59f4aa9cdd22fb92cd9f"
+    },
+    "buyRest": {
+      "label": "buy out the public round",
+      "hash": "0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16",
+      "status": "success",
+      "gas": 2753613,
+      "block": 150444766,
+      "url": "https://testnet.bscscan.com/tx/0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16"
+    }
+  },
+  "checks": {
+    "deployed SottoCurveModule matches the compiled code, immutables aside": true,
+    "buy before settlement": {
+      "salePhase": "Bidding",
+      "moduleReason": "Sealed round not settled",
+      "ethCallRevert": "CoreErrCurveRejected()"
+    },
+    "settlement": {
+      "how": "Zama testnet KMS signatures, verified on chain by the sale",
+      "certifiedUsdcPerMillionTokens": "2",
+      "modulePriceUsdcPerToken": "0.000002"
+    },
+    "after the first buy": {
+      "received": "10000000",
+      "toVaultUsdc": "20",
+      "sellBack": "refused: CoreErrCurveRejected()"
+    },
+    "after migration": {
+      "vaultPhase": "Migrated",
+      "pool": "0xdaDbd298f1ac9e22177763b1BF065FA57cBE4764",
+      "poolTokens": "98000000",
+      "poolUsdc": "196",
+      "openingPriceUsdcPerToken": "0.000002",
+      "certifiedPriceUsdcPerToken": "0.000002",
+      "openingEqualsCertified": true
+    }
+  },
+  "openfour": {
+    "core": "0xe8f817C44100C16ce46ECA9E3a9E8e3f087C9419",
+    "registry": "0x1c1cABace69ac333026Be6d31f24D9f9CdEC6D99",
+    "tools": "0xdE4c0154247a3Cb667754D3737166689d9d27Cd0",
+    "bondingV1": "1778027615722",
+    "deployGas": 8040453,
+    "deployTxs": [
+      "0x67989f5a60c55f2f4c2b5d206eb3d8cfca9d523e1ef6ee7b670ab9db19b680f7",
+      "0xbb6857acf13c094581a8f1959d88cc442b1253ea99560ceeb92d64fbbf677911",
+      "0xae1c86232b1db52fb8f9358ab06437185433562edecd46a447fd32c6c0c7775c",
+      "0x2a6d18dd06d21632d76929150c1904db812bf3d2fb609b86ab5a865f788fbb34",
+      "0xbc26d95ac7597ab9b782fedaed897d67e7cae0d821bfdad57101b44e28449efd",
+      "0xd3fefd48d41e535243f232b4f7561570c975a8a5bbd714614165bb8780f502ed",
+      "0x02de9b9d6487365e636df634fe192e4369db4a9c4524bf43e52ee8c76d41cadf",
+      "0x76c938044b3d79b07b2b275056ae07c1496b33ad2d2357cb186de6ef0a038d82",
+      "0x6f1e52bf9519225880d25f73ea78f84460dcbd1f6d6ca8a5c6c8bc85fb2f5029",
+      "0xd48870b7d4bcafdb0a117370d005be916eb66ac205a3d3f63f8271a98a14dd94",
+      "0x45c7613b90a964fd48f1babe4806b05d6022af5a84d81cf18da91db8ad2e7fab",
+      "0x95705f117a5fe2465b24798b9e69e1d82d35eaa70ce252b4b3e417b3cfe7bbc2",
+      "0xcd2231ad2c64bfebae09bd10c8cc22e8d186703ea6915714621ce0b7a4822e8c",
+      "0xe6269615b55b260720a40e4b8287aaf919ae9e56ec36a1e39062c5581190e647",
+      "0x464afa0acb14ed2e2c40078492f883ea9f7749622c18600f29bead3b72189511",
+      "0xd266f47d832492bf298bab61cf44fdd60d4787791f4b20c2043eca2bd359fa4c",
+      "0xf13ee8e7083eebc4a109c3dc53b1315c0815430359d2abb64ec7217c79b0a663",
+      "0xb0b8fd56726b6f199e193c44c788e5e626a0fe552263f6e3f12414b46407e101",
+      "0x0fafc34bb447d13d5544051d9fa7e50e0816e6f468bb8855984f0c5e540d6050",
+      "0x24d448a4514afa745b0885fca3c996953fde749eae5f1a5d63743c02683d29d1",
+      "0xf6e8b049a16c56442c286e1a11575d2e8a6188b0fd0b9be3c63701a260e6b66f",
+      "0xce70d62837124843cbbe9970f8609a12385f8cb2f4863ebaaf9ff57e6db772c6",
+      "0x9b2703ebbd7c4ae38ac4da41296b1d90df090198466ffd79e2334e80eeaf0e0e",
+      "0x24d9811696102eb6735f390835480fed0b34a71dc0289b2478bbe622cf73d998",
+      "0x630d74588a706acd38ab0a7ce2d6696e6028730077d2024d24277ac94a22ffc3",
+      "0xf3b0471bec1e5a840820897aa7e26602337f5ec68d09e558bbadffc9c0f97030"
+    ]
+  },
+  "validator": "0x69133003ac45d4cce71865cacd6e6f1c2920d67e",
+  "curveModule": "0xeefed74028df8443ad3b3c0776726426412141bf",
+  "sottoFactory": "0x0de9b827135d79c31761b26ada9a1c59757c8716",
+  "presetId": "20270115001",
+  "quote": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "operator": "0x2CEca3125d2889A30a33b49482557A801eE54871",
+  "closesAt": 1798120424,
+  "sale": "0xaF49ab145E534001bDb3Fa27fBF44C623E3D5421",
+  "declaredRaise": "800000000",
+  "token": "0xdaE1cBA81d48716F1f340F5F3Bd0Bd9108A19965",
+  "vault": "0xdD364a8E71a95f3F359fA60bc02d00Fc696Aab60",
+  "tokenCurveModule": "0x4c2b1559E7CF2D7cD48fDE606042Bc298B786c58",
+  "earlyBuy": {
+    "salePhase": "Bidding",
+    "moduleReason": "Sealed round not settled",
+    "ethCallRevert": "CoreErrCurveRejected()"
+  },
+  "settlement": "Zama testnet KMS signatures, verified on chain by the sale",
+  "gas": {
+    "openfourCopy": 8040453,
+    "total": 27805289,
+    "atGwei": 0.1,
+    "costAtThatPrice": "0.0027805289 tBNB"
+  },
+  "finishedAt": "2026-12-25T01:09:26.519Z"
+}

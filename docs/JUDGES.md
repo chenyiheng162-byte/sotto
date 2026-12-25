@@ -28,8 +28,8 @@ January 2027). It encrypts a sample bid in your browser, usually in under a minu
   `@zama-fhe/sdk`. The sale above ran on the live Zama testnet, not a mock.
 - **Flap:** Flap's Portal on BSC testnet created a Sotto Launcher, and three encrypted bids were settled and claimed. The
   launch into a pool ran only on local forks.
-- **Four.meme:** an OpenFour curve module refuses trades until the sealed sale settles. It ran only on a local fork and is
-  not registered with OpenFour.
+- **Four.meme:** an OpenFour curve module refuses trades until the sealed sale settles. It ran on BSC testnet on our own copy of OpenFour
+  ([evidence](evidence/openfour-testnet.json)), which is not registered with OpenFour.
 
 ## Not done yet
 

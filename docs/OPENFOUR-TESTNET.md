@@ -5,9 +5,28 @@ end. It deploys **our own copy** of OpenFour's Core and Registry with OpenFour's
 [fork tool](https://github.com/four-meme-community/openfour-docs/tree/079a45e/developer/fork-deploy). The copy is **not
 registered with OpenFour**, and OpenFour has not reviewed it.
 
-**Status: rehearsed on a local fork only.** It has not been run on the public testnet. The rehearsal is in
-[`evidence/openfour-testnet-rehearsal.json`](evidence/openfour-testnet-rehearsal.json); a public run writes
-`evidence/openfour-testnet.json`.
+**Status: run on BSC testnet.** Every transaction, address and check is in
+[`evidence/openfour-testnet.json`](evidence/openfour-testnet.json). The earlier fork rehearsal is in
+[`evidence/openfour-testnet-rehearsal.json`](evidence/openfour-testnet-rehearsal.json). A new public run overwrites the
+first file.
+
+## The public run
+
+The bidders and the only buyer were the script's own throwaway accounts, paying in test USDC.
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Register the preset (Bonding V1 with our curve) | Added to our copy | [0xf594621e…](https://testnet.bscscan.com/tx/0xf594621e610b90ad6801b3950f07d4c5b55031920487ee9181a4f1f56cf8be42) |
+| Open the sealed sale | Open | [0x2e43b47a…](https://testnet.bscscan.com/tx/0x2e43b47a0f8b60149f227dded0fe9d66ddc16daa07a21a6a40f734ca4025db03) |
+| Create the OpenFour token | Created | [0xc2acec92…](https://testnet.bscscan.com/tx/0xc2acec92b461c5326028edd1d8c42e977180fa35a391023e818cc2024aad8c09) |
+| Buy before settlement | Mined and reverted (`CoreErrCurveRejected`) | [0x4b154748…](https://testnet.bscscan.com/tx/0x4b1547485717ad9c8b0e3ce7cdb57f501ba9e688682019c08be6be2e024a4b9f) |
+| Close | Bidding closed, three sealed bids | [0x2d07ffe5…](https://testnet.bscscan.com/tx/0x2d07ffe5eef07ed8a5237ead4e6d575b5ae2d95cbd9d27b22652d953e68965e2) |
+| Finalize with Zama testnet KMS signatures | 2 USDC per 1M tokens | [0x274923b1…](https://testnet.bscscan.com/tx/0x274923b1faa4af071f7d2f284ddbec9d3dda627e59c8b4e2f7c3624715bcdfb3) |
+| Buy 10M tokens | 20 USDC to the vault; an `eth_call` to sell back is refused | [0x25564c7b…](https://testnet.bscscan.com/tx/0x25564c7bebe64faba8d1c3eef4e10a6015c7fabacb9a59f4aa9cdd22fb92cd9f) |
+| Buy out the public round | Sold out and migrated | [0x7dcbaf04…](https://testnet.bscscan.com/tx/0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16) |
+
+The [PancakeSwap pool](https://testnet.bscscan.com/address/0xdaDbd298f1ac9e22177763b1BF065FA57cBE4764) opened with 98M
+tokens and 196 test USDC, which is the certified price of 0.000002 per token.
 
 ## Run it
 
@@ -62,24 +81,22 @@ keep that directory, `.secrets/` and the evidence file until the run is finished
 
 ## Gas
 
-Measured in the fork rehearsal, except `finalize`, where the fork skips the signature check: the public figure is from
-[the full sale on testnet](evidence/0xd2082AEA5395af32f1b79FEBA0888BbA43f8FF9E.json). `close` matched that sale exactly.
-The public run will differ somewhat.
+Measured in the public run ([evidence](evidence/openfour-testnet.json)).
 
 | Step | Gas |
 | --- | --- |
 | OpenFour copy, 26 transactions (the tool pays 0.05 gwei) | 8,040,000 |
 | Register module, deploy validator, register preset | 1,553,000 |
 | Open sealed sale | 2,928,000 |
-| Mint and approve USDC for the public round | 82,000 to 99,000 |
+| Mint and approve USDC for the public round | 99,000 |
 | Create OpenFour token | 3,066,000 |
 | Refused early buy | 159,000 |
-| Each bidder: mint, approve, shield, authorise, bid | 2,004,000 to 2,237,000 |
+| Each bidder: mint, approve, shield, authorise, bid | 2,005,000 to 2,237,000 |
 | Close | 1,033,000 |
-| Finalize (public) | about 1,167,000 |
+| Finalize | 1,165,000 |
 | First buy | 677,000 |
 | Last buy, with migration | 2,754,000 |
-| **All** | **about 27.7 million, 0.0028 tBNB at 0.1 gwei** |
+| **All, with three 21,000 gas transfers to bidders and one to the operator** | **27.8 million, 0.0028 tBNB at 0.1 gwei** |
 
 The float of 0.006 tBNB covers the operator and three bidder floats of 0.0005 tBNB with room to redeploy. What is left
 stays in those throwaway accounts.
@@ -96,11 +113,12 @@ With `--keys`, on a local fork that stayed up between runs:
 | Deadline passed with one bid of three | Stopped with an error; `--new-sale` opened a second sale and completed it |
 | `--new-sale` repeated after that sale had closed with all bids | Ignored, and the same sale was completed |
 
-## What the rehearsal does not show
+## What these runs do not show
 
-- **Settlement is simulated on the fork.** Zama's gateway cannot see a local fork, so the script swaps the KMSVerifier's
-  code for a stub for the one `finalize` call and types in the certificate of the known bids. The bids are encrypted by
-  the live relayer and the sale computes its demand handles as usual, but nothing checks that the typed certificate
-  matches them. [`openfour-fork.mjs`](OPENFOUR.md) replays a real `finalize` with its KMS signatures instead.
+- **Settlement is simulated in the fork rehearsal only.** The public run used the KMS signatures. Zama's gateway cannot
+  see a local fork, so there the script swaps the KMSVerifier's code for a stub for the one `finalize` call and types in
+  the certificate of the known bids. The bids are encrypted by the live relayer and the sale computes its demand handles
+  as usual, but nothing checks that the typed certificate matches them. [`openfour-fork.mjs`](OPENFOUR.md) replays a real
+  `finalize` with its KMS signatures instead.
 - The public round sells a different token from the sealed one, as described in [OPENFOUR.md](OPENFOUR.md).
 - Only Bonding V1 with an ERC-20 quote and no premium is run.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { deployment, isLocal } from '../lib/chain.ts';
+import { deployment, isLocal, txUrl } from '../lib/chain.ts';
 import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
 import { listSales, Phase, supply, type Sale } from '../lib/sale.ts';
 import { useNow } from './useNow.ts';
@@ -42,6 +42,13 @@ export function Home() {
           budget.
         </p>
         {!isLocal && <p><a className="cta" href="#/replay">Walk through a real sale, no wallet</a></p>}
+        {!isLocal && (
+          <p className="fine">
+            Also run on BSC testnet with our own test accounts:{' '}
+            <a href={txUrl('0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16')} target="_blank" rel="noreferrer">an OpenFour launch that migrated to PancakeSwap</a>,
+            on our own copy of OpenFour, which is not registered with them.
+          </p>
+        )}
         {!isLocal && <p className="try"><a href={DEMO}>Watch the 2-minute demo</a></p>}
         {(toTry || toCheck) && (
           <p className="try">

@@ -45,8 +45,9 @@ or set `FORK_URL`.
 settled. It uses OpenFour's own
 [fork tool](https://github.com/four-meme-community/openfour-docs/tree/079a45e/developer/fork-deploy) to create a private
 proxy set around the Core and Registry implementations on testnet, registers the deployed `SottoCurveModule` there, and
-adds a preset: OpenFour's Bonding V1 with our curve and our validator. **This is a local fork. Nothing below exists on a
-public chain, and the preset is not registered with OpenFour.** The last run is in
+adds a preset: OpenFour's Bonding V1 with our curve and our validator. **This table is from a local fork.** The same steps
+later ran on BSC testnet on our own copy ([OPENFOUR-TESTNET.md](OPENFOUR-TESTNET.md)). **The preset is not registered
+with OpenFour.** The last fork run is in
 [`evidence/openfour-fork.json`](evidence/openfour-fork.json).
 
 | Step, through OpenFour Core | Result |
@@ -77,11 +78,12 @@ Three things the run showed:
 ## Public testnet run
 
 [OPENFOUR-TESTNET.md](OPENFOUR-TESTNET.md) has a resumable script for the same flow on BSC testnet with our own copy of
-OpenFour. It has been rehearsed on a local fork, with simulated settlement, and not yet run on the public chain.
+OpenFour. It was rehearsed on a local fork, with simulated settlement, and then run on the public testnet
+([every transaction](evidence/openfour-testnet.json)).
 
 ## Not done yet
 
-- Registration on OpenFour itself, which is done by OpenFour, and a run on a public testnet.
+- Registration on OpenFour itself, which is done by OpenFour.
 - A custom OpenFour token module that mints the sealed share straight into a Sotto sale, so that both rounds sell the
   same token.
 - Only the Bonding V1 slots with an ERC-20 quote were tried. Native BNB, the tax presets and the premium parameter were

@@ -26,8 +26,9 @@
 
 - The payment token is a test token that anyone can mint.
 - Local tests use Zama's cleartext mock: it checks logic and access rules, not cryptography. Testnet uses real FHE.
-- The OpenFour module has run against OpenFour Core only on a local fork of BSC testnet
-  ([OPENFOUR.md](OPENFOUR.md)). It is not registered with OpenFour.
+- The OpenFour module has run against OpenFour Core on a local fork and, on our own copy of OpenFour, on BSC testnet
+  ([OPENFOUR-TESTNET.md](OPENFOUR-TESTNET.md)). The bidders and the buyer there were our own. It is not registered with
+  OpenFour.
 
 ## Flap launches
 
@@ -35,7 +36,7 @@ The Flap Launcher has its own limits: see [FLAP.md](FLAP.md#status-and-limits).
 
 ## Next steps
 
-1. Sell one token in both rounds with a custom OpenFour token module, then run the preset on a public testnet.
+1. Sell one token in both rounds with a custom OpenFour token module, then ask OpenFour to register the preset.
 2. Add an optional minimum number of bidders before a certificate is opened, to protect small sales.
 3. Add an allowlist hook for issuers who need one.
 4. Commission an audit, then do a mainnet pilot with capped raises.
