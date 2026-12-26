@@ -8,7 +8,8 @@ import { Launch } from './components/Launch.tsx';
 import { Replay } from './components/Replay.tsx';
 import { SalePage } from './components/SalePage.tsx';
 import { WalletButton } from './components/WalletButton.tsx';
-import { isLocal } from './lib/chain.ts';
+import { onWalletEvent } from './lib/browserwallet.ts';
+import { chain, isLocal } from './lib/chain.ts';
 import type { Connected } from './lib/wallet.ts';
 
 function useRoute() {
@@ -28,21 +29,29 @@ export function App() {
   const [page, param] = useRoute();
   const [wallet, setWallet] = useState<Connected>();
   const [asking, setAsking] = useState(false);
+  const [notice, setNotice] = useState('');
 
   // A different account or chain must never see values decrypted for the previous one.
   useEffect(() => {
     const provider = wallet?.provider;
     if (!provider) return;
-    const reset = () => setWallet(undefined);
-    provider.on('accountsChanged', reset);
-    provider.on('chainChanged', reset);
+    const watch = (event: 'accountsChanged' | 'chainChanged') => (payload: unknown) => {
+      const why = onWalletEvent(event, payload, chain.id);
+      if (!why) return; // some wallets repeat the chain they are already on
+      setNotice(why);
+      setWallet(undefined);
+    };
+    const accounts = watch('accountsChanged');
+    const chains = watch('chainChanged');
+    provider.on('accountsChanged', accounts);
+    provider.on('chainChanged', chains);
     return () => {
-      provider.removeListener('accountsChanged', reset);
-      provider.removeListener('chainChanged', reset);
+      provider.removeListener('accountsChanged', accounts);
+      provider.removeListener('chainChanged', chains);
     };
   }, [wallet]);
 
-  const connect = useCallback(() => setAsking(true), []);
+  const connect = useCallback(() => { setNotice(''); setAsking(true); }, []);
 
   return (
     <>
@@ -60,8 +69,9 @@ export function App() {
           <a href="#/flap" aria-current={page === 'flap' ? 'page' : undefined}>Flap launch</a>
           <a href="#/how" aria-current={page === 'how' ? 'page' : undefined}>How it works</a>
         </nav>
-        <WalletButton wallet={wallet} open={asking} setOpen={setAsking} onChange={setWallet} />
+        <WalletButton wallet={wallet} open={asking} setOpen={setAsking} onChange={(w) => { setNotice(''); setWallet(w); }} />
       </header>
+      {notice && <p className="error notice" role="status">{notice}</p>}
       <main>
         {page === 'sale' && param && isAddress(param) ? (
           <SalePage key={param} address={param as Address} wallet={wallet} connect={connect} />

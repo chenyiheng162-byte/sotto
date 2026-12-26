@@ -2,6 +2,7 @@
 import { createWalletClient, custom, http, numberToHex, type Address, type EIP1193Provider, type WalletClient } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
+import { safeStorage, putOnChain } from './browserwallet.ts';
 import { chain, isLocal, rpcUrl } from './chain.ts';
 
 export type Found = { id: string; name: string; icon?: string; provider: EIP1193Provider };
@@ -19,31 +20,23 @@ export function discoverWallets(onFound: (w: Found) => void): () => void {
 
 export async function connectInjected(found: Found): Promise<Connected> {
   const [address] = (await found.provider.request({ method: 'eth_requestAccounts' })) as [Address];
-  const chainId = numberToHex(chain.id);
-  try {
-    await found.provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId }] });
-  } catch (error) {
-    if ((error as { code?: number }).code !== 4902) throw error;
-    await found.provider.request({
-      method: 'wallet_addEthereumChain',
-      params: [{
-        chainId, chainName: chain.name, nativeCurrency: chain.nativeCurrency, rpcUrls: [rpcUrl],
-        blockExplorerUrls: ['https://testnet.bscscan.com'],
-      }],
-    });
-  }
+  await putOnChain(found.provider, {
+    chainId: numberToHex(chain.id), chainName: chain.name, nativeCurrency: chain.nativeCurrency, rpcUrls: [rpcUrl],
+    blockExplorerUrls: ['https://testnet.bscscan.com'],
+  });
   const client = createWalletClient({ account: address, chain, transport: custom(found.provider) });
   return { address, client, label: found.name, provider: found.provider };
 }
 
 const KEY = 'sotto.testWallet';
+const store = safeStorage();
 
 /** A key generated and stored in this browser. Fine for free test tokens, wrong for anything else. */
 export async function connectTestWallet(): Promise<Connected> {
-  let key = localStorage.getItem(KEY) as `0x${string}` | null;
+  let key = store.get(KEY) as `0x${string}` | null;
   if (!key) {
     key = generatePrivateKey();
-    localStorage.setItem(KEY, key);
+    store.set(KEY, key);
   }
   const account = privateKeyToAccount(key);
   const client = createWalletClient({ account, chain, transport: http(rpcUrl) });
@@ -54,4 +47,4 @@ export async function connectTestWallet(): Promise<Connected> {
   }
   return { address: account.address, client, label: 'Test wallet' };
 }
-export const hasTestWallet = () => localStorage.getItem(KEY) !== null;
+export const hasTestWallet = () => store.get(KEY) !== null;

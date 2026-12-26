@@ -26,8 +26,9 @@ export function TaskView({ task }: { task?: Task }) {
       </ol>
       {slow && !isLocal && (
         <p className="fine" style={{ marginTop: '0.6rem' }}>
-          Still waiting. Check your wallet for a request. If there is none, Zama’s testnet may be behind: decryptions there
-          usually take seconds but can take over half an hour.
+          {/^Encrypt/.test(doing ?? '')
+            ? 'Still encrypting. The first run downloads the encryption code (about 8 MB), so a slow connection can take a few minutes. Nothing is sent to your wallet for this step.'
+            : 'Still waiting. Check your wallet for a request. If there is none, Zama’s testnet may be behind: decryptions there usually take seconds but can take over half an hour.'}
         </p>
       )}
       {task.error && <p className="error">{task.error}</p>}

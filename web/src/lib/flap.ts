@@ -1,10 +1,10 @@
 // The Flap Pool Launch pages. On the local chain they run the whole flow against a stand-in Portal
 // (`npm run flap:local`). On BSC testnet they use Flap's real Portal, up to the launch, once `npm run flap:testnet` has
 // recorded a Launcher factory in deployments.json. Until then the page only reads.
-import { createPublicClient, encodeAbiParameters, http, parseAbi, type Address, type Hex } from 'viem';
+import { createPublicClient, encodeAbiParameters, fallback, http, parseAbi, type Address, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
-import { deployment, isLocal, publicClient } from './chain.ts';
+import { deployment, isLocal, publicClient, rpcBackups } from './chain.ts';
 import { loadSale, type Sale } from './sale.ts';
 
 const env = import.meta.env;
@@ -21,7 +21,7 @@ export const flap = isLocal && env.VITE_FLAP_FACTORY
 export const FLAP_PORTAL: Address = '0x000042108465206185A077Edc3F3fd2b49060000';
 
 export async function readFlapTestnet() {
-  const client = createPublicClient({ chain: bscTestnet, transport: http('https://bsc-testnet.publicnode.com') });
+  const client = createPublicClient({ chain: bscTestnet, transport: fallback([http('https://bsc-testnet.publicnode.com'), ...rpcBackups.map((u) => http(u))]) });
   const [block, code] = await Promise.all([client.getBlockNumber(), client.getCode({ address: FLAP_PORTAL })]);
   return { block, bytes: code ? (code.length - 2) / 2 : 0 };
 }

@@ -36,5 +36,8 @@ export function errorText(error: unknown): string {
   if (/insufficient funds|exceeds the balance/i.test(text)) {
     return 'This wallet has no tBNB for gas. Get some from a BSC testnet faucet (docs.bnbchain.org lists them), then try again.';
   }
+  if (/HTTP request failed|failed to fetch|fetch failed|networkerror|load failed|request timed out|timed out/i.test(text)) {
+    return 'Could not reach the BSC testnet node. Check your connection, wait a moment, and try again.';
+  }
   return text.split('\n')[0]!.slice(0, 280);
 }

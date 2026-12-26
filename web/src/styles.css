@@ -29,6 +29,7 @@ a:hover { text-decoration-color: var(--seal); }
 .fine .mono { overflow-wrap: anywhere; }
 #recording p + p { margin-top: 0.75rem; }
 .error { color: var(--seal-deep); font-weight: 550; overflow-wrap: anywhere; }
+p.notice { margin: 0.8rem 0 0; }
 .empty { color: var(--soft); padding: 1.5rem 0; }
 
 button, .choice { font: 600 1rem/1.2 var(--sans); color: var(--sheet); background: var(--ink); border: 1px solid var(--ink); border-radius: 6px; padding: 0.7rem 1.1rem; cursor: pointer; }
