@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { deployment, isLocal, txUrl } from '../lib/chain.ts';
 import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
+import { fewBidsLabel } from '../lib/page.ts';
 import { listSales, Phase, supply, type Sale } from '../lib/sale.ts';
 import { useNow } from './useNow.ts';
 
@@ -62,7 +63,10 @@ export function Home() {
       </section>
       <section aria-labelledby="sales-title">
         <h2 id="sales-title">Sales</h2>
-        <p>Test sales. Most of the bids come from our own test wallets.</p>
+        <p>
+          Test sales. Most of the bids come from our own test wallets. Showing the latest 12 sales. Sales with fewer
+          than 10 bids are marked: with so few, the totals published after closing can reveal one bidder’s budget.
+        </p>
         {sales?.some((s) => s.phase === Phase.Clearing) && (
           <p className="fine">
             “Price not certified yet” means that bidding has ended. Once Zama’s testnet has decrypted the three numbers,
@@ -89,6 +93,9 @@ export function Home() {
                       {s.phase === Phase.Settled && s.bidCount === 1
                         ? '1 bid, not private'
                         : `${s.bidCount} sealed ${s.bidCount === 1 ? 'bid' : 'bids'}`}
+                      {fewBidsLabel(s.bidCount, s.phase === Phase.Settled) && !(s.phase === Phase.Settled && s.bidCount === 1) && (
+                        <span className="risk">{fewBidsLabel(s.bidCount, s.phase === Phase.Settled)}</span>
+                      )}
                     </span>
                     <span className={`status ${status.tone}`}>{status.text}</span>
                   </a>
