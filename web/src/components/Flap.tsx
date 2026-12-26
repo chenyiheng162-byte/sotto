@@ -118,11 +118,34 @@ function Testnet() {
 function Launches() {
   const [all, setAll] = useState<Awaited<ReturnType<typeof listLaunchers>>>();
   const [error, setError] = useState('');
-  useEffect(() => void listLaunchers().then(setAll, (e) => setError(errorText(e))), []);
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setAll(await listLaunchers());
+      setError('');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => void load(), [load]);
   return (
     <section>
       <h2>Launches</h2>
-      {error && <p className="error">{error}</p>}
+      <p className="fine">
+        {isLocal
+          ? 'Every launch on this local chain.'
+          : 'Only the recorded launch is listed here. A launch you create opens from its own link; keep that link to come back to it.'}
+      </p>
+      {error && (
+        <>
+          <p className="error">{error}</p>
+          <p><button className="secondary" onClick={() => void load()} disabled={loading}>{loading ? 'Retrying…' : 'Retry'}</button></p>
+        </>
+      )}
+      {!all && !error && <p className="empty">Loading launches…</p>}
       {all?.length === 0 && <p className="empty">None yet.</p>}
       <ul>
         {all?.map((l) => <li key={l.address}><a href={`#/flap/${l.address}`}><b>{l.name}</b> <span className="mono">{l.symbol}</span></a></li>)}
@@ -195,7 +218,23 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
     return () => clearInterval(timer);
   }, [refresh]);
 
-  if (!launch) return <p className={error ? 'error' : 'empty'}>{error || 'Loading launch…'}</p>;
+  if (!launch) {
+    return (
+      <section className="sale-head">
+        <p className="back"><a href="#/flap">Flap launches</a></p>
+        <h1>This launch</h1>
+        {error ? (
+          <>
+            <p className="error">Could not load this launch. {error}</p>
+            <p className="fine">This page retries on its own every few seconds.</p>
+            <p><button className="secondary" onClick={() => void refresh()}>Retry now</button></p>
+          </>
+        ) : (
+          <p className="empty">Loading launch…</p>
+        )}
+      </section>
+    );
+  }
   const { sale } = launch;
   // `now` is already chain time: adding the chain's lead over this computer again would close bidding early.
   const open = sale.phase === Phase.Bidding && now < sale.closesAt;

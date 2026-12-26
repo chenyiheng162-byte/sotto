@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { deployment, isLocal, txUrl } from '../lib/chain.ts';
 import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
@@ -21,6 +21,7 @@ export function statusOf(sale: Sale, now: number): { text: string; tone: 'open' 
 export function Home() {
   const [sales, setSales] = useState<Sale[]>();
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const now = useNow();
   const isOpen = (s: Sale) => statusOf(s, now).tone === 'open';
   // Open sales first; the factory already lists the rest newest first.
@@ -28,9 +29,18 @@ export function Home() {
   const toTry = ordered?.filter(isOpen).sort((a, b) => b.closesAt - a.closesAt)[0];
   const toCheck = sales?.filter((s) => s.phase === Phase.Settled).sort((a, b) => b.bidCount - a.bidCount)[0];
 
-  useEffect(() => {
-    listSales().then(setSales, (e) => setError(errorText(e)));
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setSales(await listSales());
+      setError('');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useEffect(() => void load(), [load]);
 
   return (
     <>
@@ -74,7 +84,12 @@ export function Home() {
           </p>
         )}
         {!deployment && <p className="empty">The contracts are not deployed on this network yet.</p>}
-        {error && <p className="error">Could not load sales. {error}</p>}
+        {error && (
+          <>
+            <p className="error">Could not load sales. {error}</p>
+            <p><button className="secondary" onClick={() => void load()} disabled={loading}>{loading ? 'Retrying…' : 'Retry'}</button></p>
+          </>
+        )}
         {deployment && !sales && !error && <p className="empty">Loading sales…</p>}
         {deployment && sales?.length === 0 && (
           <p className="empty">No sales yet. <a href="#/launch">Launch the first token</a>.</p>
