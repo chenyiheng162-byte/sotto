@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, shieldSteps, voidReady, withNodeFallback } from '../web/src/lib/page.js';
+import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, routeOf, shieldSteps, utcTime, voidReady, withNodeFallback } from '../web/src/lib/page.js';
 
 void describe('The few-bids warning on the home page', () => {
   void it('marks every sale with fewer than ten bids, and only those', () => {
@@ -118,5 +118,31 @@ void describe('Refund buttons', () => {
     assert.match(flap, /Unwrap leftover confidential WBNB/);
     assert.match(flap, /Refunds are open/);
     assert.doesNotMatch(flap, /no button for that/);
+  });
+});
+
+void describe('Small page fixes', () => {
+  void it('routes bad links to a missing page, not home', () => {
+    const address = '0x000000000000000000000000000000000000dEaD';
+    assert.equal(routeOf(['']), 'home');
+    assert.equal(routeOf(['sale', address]), 'sale');
+    assert.equal(routeOf(['sale', 'notanaddress']), 'missing');
+    assert.equal(routeOf(['flap']), 'flap');
+    assert.equal(routeOf(['flap', address]), 'flap-launch');
+    assert.equal(routeOf(['flap', 'notanaddress']), 'missing');
+    assert.equal(routeOf(['nonsense']), 'missing');
+    assert.equal(routeOf(['launch']), 'launch');
+  });
+
+  void it('prints check times in UTC', () => {
+    assert.equal(utcTime(new Date('2026-12-26T07:51:00Z')), '07:51:00 UTC');
+    assert.match(page('Access.tsx'), /Checked at \{read\.at\}/);
+  });
+
+  void it('warns about issuer self-bidding on the launch page and keeps copy honest', () => {
+    assert.match(page('Launch.tsx'), /bid on their own sale from other wallets/);
+    assert.match(page('Launch.tsx'), /no allowlist/);
+    assert.match(page('BidPanel.tsx'), /1-hour sale/);
+    assert.doesNotMatch(page('BidPanel.tsx'), /10-minute/);
   });
 });

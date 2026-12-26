@@ -52,7 +52,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         <p className="fine">
           A real bid needs a little tBNB for gas. The <a href={FAUCET} target="_blank" rel="noreferrer">BNB Chain faucet</a>{' '}
           asks for 0.002 BNB on mainnet (<a href={FAUCET_DOCS} target="_blank" rel="noreferrer">other faucets</a>). With
-          tBNB you can also <a href="#/launch">open your own 10-minute sale</a> and run it to the end.
+          tBNB you can also <a href="#/launch">open your own 1-hour sale</a> and run it to the end.
         </p>
         <TryEncrypt sale={sale} rung={rung} />
       </section>

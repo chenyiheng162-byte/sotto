@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { isAddress, type Address } from 'viem';
+import type { Address } from 'viem';
 
 import { Flap } from './components/Flap.tsx';
 import { Home } from './components/Home.tsx';
@@ -10,6 +10,7 @@ import { SalePage } from './components/SalePage.tsx';
 import { WalletButton } from './components/WalletButton.tsx';
 import { onWalletEvent } from './lib/browserwallet.ts';
 import { chain, isLocal } from './lib/chain.ts';
+import { routeOf } from './lib/page.ts';
 import type { Connected } from './lib/wallet.ts';
 
 function useRoute() {
@@ -26,7 +27,9 @@ function useRoute() {
 }
 
 export function App() {
-  const [page, param] = useRoute();
+  const parts = useRoute();
+  const [page, param] = parts;
+  const route = routeOf(parts);
   const [wallet, setWallet] = useState<Connected>();
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState('');
@@ -73,18 +76,24 @@ export function App() {
       </header>
       {notice && <p className="error notice" role="status">{notice}</p>}
       <main>
-        {page === 'sale' && param && isAddress(param) ? (
+        {route === 'sale' ? (
           <SalePage key={param} address={param as Address} wallet={wallet} connect={connect} />
-        ) : page === 'launch' ? (
+        ) : route === 'launch' ? (
           <Launch wallet={wallet} connect={connect} />
-        ) : page === 'flap' ? (
-          <Flap key={param ?? ''} address={param && isAddress(param) ? (param as Address) : undefined} wallet={wallet} connect={connect} />
-        ) : page === 'replay' ? (
+        ) : route === 'flap' || route === 'flap-launch' ? (
+          <Flap key={param ?? ''} address={route === 'flap-launch' ? (param as Address) : undefined} wallet={wallet} connect={connect} />
+        ) : route === 'replay' ? (
           <Replay />
-        ) : page === 'how' ? (
+        ) : route === 'how' ? (
           <How />
-        ) : (
+        ) : route === 'home' ? (
           <Home />
+        ) : (
+          <section className="prose">
+            <h1>This page does not exist</h1>
+            <p>The link may have been copied wrongly. Nothing was loaded from the chain for it.</p>
+            <p><a href="#/">All sales</a> · <a href="#/flap">Flap launches</a></p>
+          </section>
         )}
       </main>
       <footer>

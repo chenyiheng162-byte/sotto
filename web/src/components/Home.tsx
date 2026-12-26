@@ -47,7 +47,7 @@ export function Home() {
       <section className="intro">
         <h1>Bid what it’s worth to you. Your bid stays encrypted.</h1>
         <p>
-          Sotto sells new tokens on BNB Chain testnet by sealed bid. Your price and budget are encrypted in your
+          Sotto sells new tokens on {isLocal ? 'a local test chain' : 'BNB Chain testnet'} by sealed bid. Your price and budget are encrypted in your
           browser and stay encrypted on chain. When the sale closes, every winner pays the same price, and three numbers
           are published so anyone can check the pricing rule. With few bidders, those numbers can reveal one bidder’s
           budget.
@@ -56,7 +56,7 @@ export function Home() {
         {!isLocal && <p className="try"><a href={DEMO}>Watch the demo (under 3 minutes, silent)</a></p>}
         {(toTry || toCheck) && (
           <p className="try">
-            <b>Or try the live sales:</b>
+            <b>{isLocal ? 'Or try the local sales:' : 'Or try the live sales:'}</b>
             {toTry && <a href={`#/sale/${toTry.address}`}>encrypt a bid without sending it</a>}
             {toCheck && <a href={`#/sale/${toCheck.address}`}>check a finished sale</a>}
           </p>

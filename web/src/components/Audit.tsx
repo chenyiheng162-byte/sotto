@@ -5,7 +5,7 @@ import { aclAbi } from '../lib/access.ts';
 import { acl, addressUrl, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { auditChecks, part, withTimeout, type Check, type Shown } from '../lib/audit.ts';
-import { decryptFailure } from '../lib/page.ts';
+import { decryptFailure, utcTime } from '../lib/page.ts';
 import { errorText } from '../lib/format.ts';
 import type { Sale } from '../lib/sale.ts';
 
@@ -59,7 +59,7 @@ export function Audit({ sale, load, shown }: Props) {
     try {
       if (!navigator.onLine) throw new Error('This browser is offline.');
       const checks = await readAndCheck(load ?? (async () => sale), shown);
-      setResult({ checks, at: new Date().toISOString().slice(11, 19) });
+      setResult({ checks, at: utcTime(new Date()) });
     } catch (e) {
       setResult({ failed: errorText(e) });
     }
@@ -80,7 +80,7 @@ export function Audit({ sale, load, shown }: Props) {
             <ul className="checks">
               {result.checks.map((c) => <li key={c.text} className={c.ok ? 'ok' : 'bad'}><b>{c.ok ? 'Pass' : 'Fail'}</b>{c.text}</li>)}
             </ul>
-            <p className="fine">Checked at {result.at} UTC.</p>
+            <p className="fine">Checked at {result.at}.</p>
           </>
         )}
         {result && 'failed' in result && (
