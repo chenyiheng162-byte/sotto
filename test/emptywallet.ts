@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { chainUnknown, onWalletEvent, putOnChain, safeStorage, type ChainSpec } from '../web/src/lib/browserwallet.js';
+import { cannotPay, chainUnknown, onWalletEvent, putOnChain, safeStorage, type ChainSpec } from '../web/src/lib/browserwallet.js';
 import { errorText } from '../web/src/lib/format.js';
 
 const BSC: ChainSpec = {
@@ -77,6 +77,9 @@ describe('what the wallet does after connecting', () => {
     assert.equal(onWalletEvent('chainChanged', '0x61', 97), undefined);
     assert.equal(onWalletEvent('chainChanged', '0x061', 97), undefined);
   });
+  it('ignores a repeat of the connected account', () => {
+    assert.equal(onWalletEvent('accountsChanged', ['0xABC'], 97, '0xabc'), undefined);
+  });
   it('signs out, with a reason, on another chain or another account', () => {
     assert.match(onWalletEvent('chainChanged', '0x1', 97)!, /another network/);
     assert.match(onWalletEvent('chainChanged', 'nonsense', 97)!, /another network/);
@@ -89,9 +92,22 @@ describe('a wallet with no test BNB and a node that is down', () => {
   it('tells the visitor to get test BNB, not a raw RPC error', () => {
     assert.match(errorText(fail('insufficient funds for gas * price + value: address 0x3b1f have 0 want 1')), /no tBNB/);
   });
+  it('is stopped before the wallet is asked to sign', () => {
+    assert.match(cannotPay(0n)!, /no tBNB/);
+    assert.match(cannotPay(10n ** 15n, 5n * 10n ** 15n)!, /0\.005 tBNB plus gas/);
+    assert.equal(cannotPay(1n), undefined);
+  });
+  it('never says "try again" about a transaction that was already sent', () => {
+    const text = errorText(new Error('Timed out while waiting for transaction with hash "0xab12" to be confirmed.'));
+    assert.match(text, /was sent.*before pressing.*0xab12/);
+    assert.doesNotMatch(text, /Could not reach/);
+  });
+  it('covers a slow node, and does not blame the node for every fetch', () => {
+    assert.match(errorText(new Error('The request took too long to respond.')), /node/);
+    assert.match(errorText(new TypeError('Failed to fetch')), /Zama/);
+  });
   it('says the node cannot be reached instead of "HTTP request failed."', () => {
     assert.match(errorText(new Error('HTTP request failed.\n\nURL: https://bsc-testnet.publicnode.com')), /Could not reach/);
-    assert.match(errorText(new TypeError('Failed to fetch')), /Could not reach/);
   });
 });
 

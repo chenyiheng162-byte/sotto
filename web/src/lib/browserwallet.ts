@@ -1,5 +1,5 @@
 // Pure helpers for talking to an injected wallet. No browser or chain settings in here, so tests can use them directly.
-import type { EIP1193Provider } from 'viem';
+import { formatEther, type EIP1193Provider } from 'viem';
 
 export type ChainSpec = {
   chainId: `0x${string}`;
@@ -38,15 +38,27 @@ export async function putOnChain(provider: EIP1193Provider, spec: ChainSpec): Pr
 }
 
 /** What to do when the wallet reports a change. Moving to the same chain again changes nothing; anything else signs out. */
-export function onWalletEvent(event: 'accountsChanged' | 'chainChanged', payload: unknown, wanted: number): string | undefined {
+export function onWalletEvent(
+  event: 'accountsChanged' | 'chainChanged', payload: unknown, wanted: number, account?: string,
+): string | undefined {
   if (event === 'chainChanged') {
     let id: bigint;
     try { id = BigInt(payload as string); } catch { id = -1n; }
     return id === BigInt(wanted) ? undefined : 'Your wallet moved to another network, so Sotto signed you out. Connect again to continue.';
   }
+  // Some wallets report the account that is already connected.
+  if (account && Array.isArray(payload) && String(payload[0]).toLowerCase() === account.toLowerCase()) return undefined;
   return Array.isArray(payload) && payload.length === 0
     ? 'Your wallet is locked or has no account shared with this page, so Sotto signed you out. Connect again to continue.'
     : 'Your wallet switched account, so Sotto signed you out. Connect again to continue.';
+}
+
+/** Why a transaction sending `value` cannot be paid for, checked before the wallet is asked to sign. */
+export function cannotPay(balance: bigint, value = 0n): string | undefined {
+  if (balance > value) return undefined;
+  const faucet = 'Get some from a BSC testnet faucet (docs.bnbchain.org lists them), then try again.';
+  if (value === 0n) return `This wallet has no tBNB for gas. ${faucet}`;
+  return `This step sends ${formatEther(value)} tBNB plus gas, and this wallet holds ${formatEther(balance)}. ${faucet}`;
 }
 
 /** localStorage can throw when the browser blocks site data. Keep the value in memory then. */

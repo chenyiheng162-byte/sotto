@@ -36,8 +36,16 @@ export function errorText(error: unknown): string {
   if (/insufficient funds|exceeds the balance/i.test(text)) {
     return 'This wallet has no tBNB for gas. Get some from a BSC testnet faucet (docs.bnbchain.org lists them), then try again.';
   }
-  if (/HTTP request failed|failed to fetch|fetch failed|networkerror|load failed|request timed out|timed out/i.test(text)) {
+  // Sent but not yet seen in a block. Saying "try again" here would make people pay for it twice.
+  const sent = /waiting for transaction with hash "(0x[0-9a-fA-F]+)"/.exec(text);
+  if (sent) {
+    return `Your transaction was sent but is not confirmed yet. Look it up on testnet.bscscan.com before pressing the button again: ${sent[1]}`;
+  }
+  if (/HTTP request failed|request took too long/i.test(text)) {
     return 'Could not reach the BSC testnet node. Check your connection, wait a moment, and try again.';
+  }
+  if (/failed to fetch|fetch failed|networkerror|load failed|timed out/i.test(text)) {
+    return 'A network request failed (the BSC testnet node or Zama’s testnet). Check your connection, wait a moment, and try again.';
   }
   return text.split('\n')[0]!.slice(0, 280);
 }

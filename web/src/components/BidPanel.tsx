@@ -142,6 +142,9 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
           )}
         </p>
         {budget !== '' && amount === undefined && <p className="error">Enter an amount such as 250 or 99.50.</p>}
+        {amount !== undefined && handle !== zeroHash && balance === undefined && (
+          <p className="fine">A bid above your private balance counts as zero and still costs gas. “Show my balance” checks it first.</p>
+        )}
         {tooMuch && <p className="error">That is more than your private balance. The contract would count this bid as zero.</p>}
         <button className="seal" disabled={running || !amount || tooMuch || handle === zeroHash}>
           {running && task?.name === 'bid' ? 'Sealing…' : 'Seal bid'}

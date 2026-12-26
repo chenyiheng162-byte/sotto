@@ -36,7 +36,7 @@ export function App() {
     const provider = wallet?.provider;
     if (!provider) return;
     const watch = (event: 'accountsChanged' | 'chainChanged') => (payload: unknown) => {
-      const why = onWalletEvent(event, payload, chain.id);
+      const why = onWalletEvent(event, payload, chain.id, wallet?.address);
       if (!why) return; // some wallets repeat the chain they are already on
       setNotice(why);
       setWallet(undefined);

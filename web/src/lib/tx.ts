@@ -1,8 +1,15 @@
 import type { Abi, Address, ContractFunctionArgs, ContractFunctionName, Hex } from 'viem';
 
+import { cannotPay } from './browserwallet.ts';
 import { chain, publicClient } from './chain.ts';
 import { errorText } from './format.ts';
 import type { Connected } from './wallet.ts';
+
+/** Throw before the wallet is asked, when the account cannot pay. */
+export async function assertCanPay(wallet: Connected, value = 0n): Promise<void> {
+  const why = cannotPay(await publicClient.getBalance({ address: wallet.address }), value);
+  if (why) throw new Error(why);
+}
 
 /** Send a transaction, wait for it, and throw if it reverted. */
 export async function write<
@@ -13,6 +20,7 @@ export async function write<
   request: { address: Address; abi: abi; functionName: name; args?: ContractFunctionArgs<abi, 'nonpayable', name> },
 ): Promise<Hex> {
   const call = request as never;
+  await assertCanPay(wallet);
   // Estimating first surfaces a revert reason before the wallet asks for a signature.
   const gas = await publicClient.estimateContractGas({ account: wallet.client.account!, ...(request as object) } as never);
   const hash = await wallet.client.writeContract({

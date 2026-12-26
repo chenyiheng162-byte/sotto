@@ -11,7 +11,7 @@ import {
   encodeForm, flap, FLAP_PORTAL, launcherAbi, listLaunchers, loadLaunch, portalAbi, readFlapTestnet, type Launch,
 } from '../lib/flap.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
-import { whenReady, write } from '../lib/tx.ts';
+import { assertCanPay, whenReady, write } from '../lib/tx.ts';
 import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { Ladder } from './Ladder.tsx';
@@ -298,10 +298,12 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
 const depositAbi = [{ type: 'function', name: 'deposit', stateMutability: 'payable', inputs: [], outputs: [] }] as const;
 /** `write` only takes non-payable calls, so wrapping BNB is sent here. */
 async function wrapNative(wallet: Connected, value: bigint): Promise<Hex> {
+  await assertCanPay(wallet, value);
   const hash = await wallet.client.writeContract({
     address: flap!.wbnb, abi: depositAbi, functionName: 'deposit', value, account: wallet.client.account!, chain: wallet.client.chain,
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  if (receipt.status !== 'success') throw new Error('The transaction was mined but reverted.');
   return hash;
 }
 
