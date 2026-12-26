@@ -13,7 +13,8 @@
 - **Discrete prices.** The clearing price is a rung, so it can be up to one step below the ideal price.
 - **Existing tokens.** `sellExisting` accepts any ERC-20. A token whose owner can freeze it can stop settlement, which
   ends in full refunds after 7 days. Fee-on-transfer and rebasing tokens are not supported.
-- **Waiting.** The first encryption in a browser takes about 20 seconds, because it downloads the FHE public key.
+- **Waiting.** The first encryption in a browser downloads about 8 MB of encryption code and key: usually under a minute,
+  up to a few minutes on a slow connection.
 
 ## Misuse risks
 
