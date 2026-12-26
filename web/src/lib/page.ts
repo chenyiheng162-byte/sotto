@@ -55,3 +55,22 @@ export function decryptFailure(error: unknown, nodeAnswers: boolean): 'node' | '
   if (isNodeFailure(error) || !nodeAnswers) return 'node';
   return 'relayer';
 }
+
+/** Why a typed budget cannot be used, in the same words the bid panel uses. Empty is not an error yet. */
+export function budgetProblem(text: string, amount: bigint | undefined): string | undefined {
+  if (!text.trim()) return undefined;
+  return amount === undefined || amount === 0n ? 'Enter an amount such as 250 or 99.50.' : undefined;
+}
+
+export type ShieldStep = 'mint' | 'approve' | 'wrap';
+
+/**
+ * Which steps of getting confidential tokens still need doing. A retry after a partial failure
+ * must not mint or wrap a second time: what is already in the wallet, or already allowed to the
+ * wrapper, is used as it stands.
+ */
+export function shieldSteps(balance: bigint, allowance: bigint, value: bigint): ShieldStep[] {
+  if (balance >= value && allowance >= value) return ['wrap'];
+  if (balance >= value) return ['approve', 'wrap'];
+  return ['mint', 'approve', 'wrap'];
+}

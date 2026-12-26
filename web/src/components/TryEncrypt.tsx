@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Address, Hex } from 'viem';
 
 import { isLocal } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { parseUsd, short, usd } from '../lib/format.ts';
+import { budgetProblem } from '../lib/page.ts';
 import type { Sale } from '../lib/sale.ts';
 import { TaskView } from './TaskView.tsx';
 import { useTask } from './useTask.ts';
@@ -17,11 +18,14 @@ export function TryEncrypt({ sale, rung }: { sale: Sale; rung: number }) {
   const [result, setResult] = useState<{ price: bigint; amount: bigint; rung: Hex; budget: Hex; proof: Hex }>();
   const { task, run, running } = useTask();
   const amount = parseUsd(budget);
+  const problem = budgetProblem(budget, amount);
+  // A result belongs to the inputs it was made from: changing either takes it off the page.
+  useEffect(() => setResult(undefined), [rung, sale.address]);
 
   const encrypt = async () => {
     if (!amount) return;
     setResult(undefined);
-    await run('try', [['Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
+    await run('try', [[isLocal ? 'Encrypt your price and budget in this browser (mock on this chain, nothing is downloaded)' : 'Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
       const fhe = await fheFor();
       const out = await fhe.encryptBid(sale.address, NOBODY, rung, amount);
       setResult({ price: sale.ladder[rung]!, amount, ...out });
@@ -31,8 +35,9 @@ export function TryEncrypt({ sale, rung }: { sale: Sale; rung: number }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); void encrypt(); }}>
       <label htmlFor="try-budget">Try it without a wallet: a budget in USDC</label>
-      <input id="try-budget" inputMode="decimal" autoComplete="off" value={budget} onChange={(e) => setBudget(e.target.value)} />
+      <input id="try-budget" inputMode="decimal" autoComplete="off" value={budget} onChange={(e) => { setBudget(e.target.value); setResult(undefined); }} />
       <p className="summary">Your limit is {usd(sale.ladder[rung]!)} USDC per lot. Choose another price on the ladder.</p>
+      {problem && <p className="error">{problem}</p>}
       <button className="secondary" disabled={running || !amount}>{running ? 'Encrypting…' : 'Encrypt only'}</button>
       <TaskView task={task} />
       {result && (

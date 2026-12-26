@@ -27,11 +27,12 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
   const unclaimed = bids.filter((b) => !b.claimed);
 
   const claim = async () => {
-    const ok = await run('claim', unclaimed.map((b) => [
+    await run('claim', unclaimed.map((b) => [
       `Claim bid ${Number(b.id) + 1}`,
       () => write(wallet, { address: sale.address, abi: saleAbi, functionName: 'claim', args: [b.id] }),
     ]));
-    if (ok) onDone();
+    // Also after an error: the bids before it were claimed, and must not be offered again.
+    onDone();
   };
 
   const unwrap = async () => {

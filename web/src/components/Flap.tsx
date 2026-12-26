@@ -10,6 +10,7 @@ import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format
 import {
   encodeForm, flap, FLAP_PORTAL, launcherAbi, listLaunchers, loadLaunch, portalAbi, readFlapTestnet, type Launch,
 } from '../lib/flap.ts';
+import { shieldSteps, type ShieldStep } from '../lib/page.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
 import { afterSend } from '../lib/browserwallet.ts';
 import { assertCanPay, whenReady, write } from '../lib/tx.ts';
@@ -294,13 +295,19 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
 
   const shield = async () => {
     if (!wallet) return;
-    const ok = await run('shield', [
-      // Wrapping is public, so it is done in a round amount and apart from any bid.
-      [`Wrap ${formatEther(SHIELD)} test BNB`, () => wrapNative(wallet, SHIELD)],
-      ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, SHIELD] })],
-      ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, SHIELD] })],
+    // A retry skips what an earlier attempt already did, so it never wraps twice.
+    const [balance, allowance] = await Promise.all([
+      publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
+      publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, flap!.cwbnb] }),
     ]);
-    if (ok) await refresh();
+    const steps: Record<ShieldStep, [string, () => Promise<Hex>]> = {
+      // Wrapping is public, so it is done in a round amount and apart from any bid.
+      mint: [`Wrap ${formatEther(SHIELD)} test BNB`, () => wrapNative(wallet, SHIELD)],
+      approve: ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, SHIELD] })],
+      wrap: ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, SHIELD] })],
+    };
+    await run('shield', shieldSteps(balance, allowance, SHIELD).map((step) => steps[step]));
+    await refresh().catch(() => undefined);
   };
 
   const submit = async (e: FormEvent) => {
@@ -308,8 +315,9 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     if (!wallet) return connect();
     if (!amount) return;
     let sealed: { rung: Hex; budget: Hex; proof: Hex };
+    const allowed = await publicClient.readContract({ ...pay, functionName: 'isOperator', args: [wallet.address, sale.address] });
     const ok = await run('bid', [
-      ['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })],
+      ...(allowed ? [] : [['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })]] as [string, () => Promise<Hex>][]),
       [isLocal ? 'Encrypt price and budget (mock on this chain)' : 'Encrypt price and budget in this browser', async () => {
         const fhe = await fheFor(wallet.client);
         sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
@@ -317,10 +325,8 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       ['Submit the sealed bid', () =>
         write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
     ]);
-    if (ok) {
-      setBudget('');
-      onDone();
-    }
+    if (ok) setBudget('');
+    onDone();
   };
 
   return (
