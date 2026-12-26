@@ -372,6 +372,17 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       </section>
     );
   }
+  // Somebody called abort(): the launch is off and the raise is shared among the vouchers.
+  if (launch.stage === 2) {
+    return (
+      <section className="panel">
+        <h2>Refunds are open</h2>
+        <p>The launch was called off, so no token is created. Winners claim below, then redeem their vouchers for their share of the raise in WBNB.</p>
+        <p className="fine">The part of a budget that was not spent comes back with the claim.</p>
+        <TaskView task={task} />
+      </section>
+    );
+  }
   if (launch.stage === 1) {
     return (
       <section className="panel">
@@ -407,8 +418,10 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const [clear, setClear] = useState<Record<Hex, bigint>>({});
   const [held, setHeld] = useState<{ vouchers: bigint; tokens: bigint }>({ vouchers: 0n, tokens: 0n });
   const [error, setError] = useState('');
+  const [refunded, setRefunded] = useState(false);
   const { task, run, running } = useTask();
   const { sale, address } = launch;
+  const refunding = launch.stage === 2;
   const settled = sale.phase === Phase.Settled;
   const over = settled || sale.phase === Phase.Failed;
   const unclaimed = bids.filter((b) => !b.claimed);
@@ -440,7 +453,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     const token = { address: sale.confidentialToken, abi: wrapperAbi } as const;
     let request: Hex;
     let amount: bigint;
-    await run('redeem', [
+    const ok = await run('redeem', [
       ['Unwrap the vouchers (this makes the amount public)', async () => {
         const { id, tx } = await requestUnwrap(token.address, wallet.address, sale.closesAt, async () => {
           const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
@@ -454,8 +467,9 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         amount = await publicClient.readContract({ address: launch.voucher, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] });
         return write(wallet, { address: launch.voucher, abi: erc20Abi, functionName: 'approve', args: [address, amount] });
       }],
-      ['Redeem 1:1 for the Flap token', () => write(wallet, { address, abi: launcherAbi, functionName: 'redeem', args: [amount] })],
+      [refunding ? 'Redeem for your share of the WBNB' : 'Redeem 1:1 for the Flap token', () => write(wallet, { address, abi: launcherAbi, functionName: 'redeem', args: [amount] })],
     ]);
+    if (ok && refunding) setRefunded(true);
     await balances();
     onDone();
   };
@@ -489,9 +503,11 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         </table>
       </div>
       {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from the stand-in launch.</p>}
+      {refunded && <p className="banner done">Your vouchers were redeemed for WBNB.</p>}
       <div className="actions">
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
         {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
+        {refunding && unclaimed.length === 0 && !refunded && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
       </div>
       <TaskView task={task} />
     </section>

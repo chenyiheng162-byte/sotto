@@ -1,11 +1,11 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, failed, share
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createPublicClient, http, parseAbi } from 'viem';
+import { createPublicClient, encodeFunctionData, http, parseAbi } from 'viem';
 import { hardhat } from 'viem/chains';
 import { saleAbi } from '../web/src/lib/abi.ts';
 import { open, rpc, sleep } from './browser.mjs';
@@ -152,6 +152,34 @@ const checks = {
     assert.ok(await publicBalanceOfSaleToken(sale, wallet) > 0n, 'the tokens did not arrive in the wallet');
     assert.equal(await page.has('Unwrap to public MUR'), false, 'the unwrap button is still offered after everything was unwrapped');
   },
+};
+
+// The launch never happens and anyone calls abort(): the page offers the raise back instead of a launch.
+checks.abort = async (page) => {
+  const hash = await round(page, ['1.5', '1', '2']);
+  const launcher = hash.split('/').at(-1);
+  await page.click('Close and settle');
+  await page.seen('Every winner pays this price');
+  await page.click('Unwrap the raise');
+  await page.seen('The Launcher holds');
+  await later(14 * 86_400);
+  const data = encodeFunctionData({ abi: parseAbi(['function abort()']), functionName: 'abort' });
+  await rpc(RPC, 'eth_sendTransaction', [{ from: accounts[0], to: launcher, data }]);
+  await page.seen('Refunds are open');
+  const offered = (text) => page.js(`[...document.querySelectorAll('button')].some((b) => b.innerText === ${JSON.stringify(text)})`);
+  for (const gone of ['Launch on the stand-in Portal', 'Unwrap the raise']) assert.equal(await offered(gone), false, `"${gone}" is offered after abort()`);
+  await page.click('Claim vouchers and refund');
+  await page.waitFor(`[...document.querySelectorAll('#mine tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'claims');
+  await page.click('Redeem vouchers for WBNB');
+  await page.seen('Your vouchers were redeemed');
+  assert.equal(await offered('Redeem vouchers for WBNB'), false, 'the button is still offered after redeeming');
+  const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
+  const abi = parseAbi(['function voucher() view returns (address)', 'function asset() view returns (address)', 'function balanceOf(address) view returns (uint256)']);
+  const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
+  const of = async (which) => client.readContract({
+    address: await client.readContract({ address: launcher, abi, functionName: which }), abi, functionName: 'balanceOf', args: [wallet] });
+  assert.equal(await of('voucher'), 0n, 'vouchers are still in the wallet');
+  assert.ok(await of('asset') > 0n, 'no WBNB arrived');
 };
 
 // A plain sale that sells nothing: once the issuer has the tokens back, the page stops offering to take them.
