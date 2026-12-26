@@ -19,7 +19,10 @@ export async function rpc(url, method, params = []) {
   return result;
 }
 
-/** Runs in the page. `window.__rejectTx = n` makes the n-th transaction from now fail as if the user refused it. */
+/**
+ * Runs in the page. `window.__rejectTx = n` makes the n-th transaction from now fail as if the user refused it.
+ * `window.__holdTx = promise` keeps transactions waiting until it resolves.
+ */
 function injectedWallet(url, address) {
   const request = async ({ method, params = [] }) => {
     if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [address];
@@ -27,6 +30,7 @@ function injectedWallet(url, address) {
     if (method === 'eth_sendTransaction' && window.__rejectTx > 0 && --window.__rejectTx === 0) {
       throw Object.assign(new Error('User rejected the request.'), { code: 4001 });
     }
+    if (method === 'eth_sendTransaction') await window.__holdTx;
     const res = await fetch(url, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),

@@ -28,6 +28,8 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState('');
   const { task, run, running } = useTask();
+  // What is being sealed. The ladder and the field can change while it runs, which does not reach this bid.
+  const [sealing, setSealing] = useState<{ amount: bigint; price: bigint }>();
 
   const refresh = useCallback(async () => {
     if (!wallet) return;
@@ -90,7 +92,10 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
   const submit = async () => {
     if (!amount) return;
-    const allowed = await publicOperator(wallet, sale.address);
+    setReadError('');
+    setSealing({ amount, price });
+    const allowed = await publicOperator(wallet, sale.address).catch((e) => void setReadError(errorText(e)));
+    if (allowed === undefined) return setSealing(undefined);
     let sealed: { rung: Hex; budget: Hex; proof: Hex };
     const ok = await run('bid', [
       ...(allowed ? [] : [[
@@ -105,6 +110,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
     ]);
     if (ok) setBudget('');
+    setSealing(undefined);
     // Also after an error: a step before it may have landed, and the page must not offer it again.
     await refresh().catch(() => undefined);
     onDone();
@@ -139,9 +145,11 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
       )}
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <label htmlFor="budget">Most you want to spend, in USDC</label>
-        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="250" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="250" value={budget} readOnly={!!sealing} onChange={(e) => setBudget(e.target.value)} />
         <p className="summary">
-          {amount && atLeast !== undefined ? (
+          {sealing ? (
+            <>Sealing this bid: up to {usd(sealing.amount)} USDC with a limit of {usd(sealing.price)} per lot. Choosing another price now does not change it.</>
+          ) : amount && atLeast !== undefined ? (
             <>If the final price is {usd(price)} or lower, you can get {tokens(atLeast)} {sale.symbol} or more. If it is higher, you get all {usd(amount)} back.</>
           ) : (
             <>Your limit is {usd(price)} USDC per lot of {tokens(sale.lotUnits)} {sale.symbol}. Choose another price on the ladder.</>

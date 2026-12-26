@@ -283,6 +283,8 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   const [funded, setFunded] = useState(false);
   const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
+  // As on the sale page: changes made while a bid is being sealed do not reach it.
+  const [sealing, setSealing] = useState<{ amount: bigint; price: bigint }>();
   const { sale } = launch;
   const amount = parseUsd(budget); // confidential WBNB has six decimals too
   const pay = { address: flap!.cwbnb, abi: wrapperAbi } as const;
@@ -316,8 +318,17 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     e.preventDefault();
     if (!wallet) return connect();
     if (!amount) return;
+    setSealing({ amount, price: sale.ladder[rung]! });
     let sealed: { rung: Hex; budget: Hex; proof: Hex };
-    const allowed = await publicClient.readContract({ ...pay, functionName: 'isOperator', args: [wallet.address, sale.address] });
+    let allowed: boolean;
+    try {
+      allowed = await publicClient.readContract({ ...pay, functionName: 'isOperator', args: [wallet.address, sale.address] });
+    } catch (error) {
+      setSealing(undefined);
+      // Shown the same way as a failed step.
+      await run('bid', [['Read the chain', () => Promise.reject(error)]]);
+      return;
+    }
     const ok = await run('bid', [
       ...(allowed ? [] : [['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })]] as [string, () => Promise<Hex>][]),
       [isLocal ? 'Encrypt price and budget (mock on this chain)' : 'Encrypt price and budget in this browser', async () => {
@@ -328,13 +339,18 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
         write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
     ]);
     if (ok) setBudget('');
+    setSealing(undefined);
     onDone();
   };
 
   return (
     <section className="panel">
       <h2>Place a sealed bid</h2>
-      <p className="fine">Limit {usd(sale.ladder[rung]!)} BNB per lot. Pick another price on the ladder.</p>
+      <p className="fine">
+        {sealing
+          ? `Sealing this bid: up to ${usd(sealing.amount)} BNB with a limit of ${usd(sealing.price)} per lot. Choosing another price now does not change it.`
+          : `Limit ${usd(sale.ladder[rung]!)} BNB per lot. Pick another price on the ladder.`}
+      </p>
       {wallet && (
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
@@ -348,7 +364,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       )}
       <form onSubmit={submit}>
         <label htmlFor="budget">Most you want to spend, in BNB</label>
-        <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} readOnly={!!sealing} onChange={(e) => setBudget(e.target.value)} />
         <button className="seal" disabled={running || (!!wallet && (!amount || !funded))}>{!wallet ? 'Connect wallet' : running ? 'Working…' : 'Seal bid'}</button>
       </form>
       <TaskView task={task} />
