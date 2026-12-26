@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, zeroHash, type Address, type Hex,
+  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, zeroAddress, zeroHash, type Address, type Hex,
 } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
-import { addressUrl, isLocal, publicClient, txUrl } from '../lib/chain.ts';
+import { addressUrl, chain, isLocal, publicClient, txUrl } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format.ts';
 import {
@@ -281,6 +281,7 @@ type Acting = { launch: Launch; wallet?: Connected; connect: () => void; onDone:
 function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number }) {
   const [budget, setBudget] = useState('');
   const [funded, setFunded] = useState(false);
+  const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
   const { sale } = launch;
   const amount = parseUsd(budget); // confidential WBNB has six decimals too
@@ -290,6 +291,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     if (!wallet) return;
     const handle = await publicClient.readContract({ ...pay, functionName: 'confidentialBalanceOf', args: [wallet.address] });
     setFunded(handle !== zeroHash);
+    setLeftover(await hasLeftover(wallet.address));
   }, [wallet]);
   useEffect(() => void refresh().catch(() => undefined), [refresh]);
 
@@ -337,7 +339,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
           <button type="button" className="secondary" disabled={running} onClick={shield}>Make {formatEther(SHIELD)} BNB confidential</button>
-          {funded && (
+          {leftover && (
             <button type="button" className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(refresh)}>
               Unwrap leftover confidential WBNB
             </button>
@@ -366,19 +368,44 @@ async function wrapNative(wallet: Connected, value: bigint): Promise<Hex> {
   return hash;
 }
 
+// Unwrapping everything leaves a new, encrypted zero behind, which looks like any other balance on chain. The handle it
+// leaves is remembered with its request, and once that request is finished the button is not offered for this handle.
+const emptied = new Map<string, string>();
+const emptiedKey = (holder: Address) => `sotto.emptied.${chain.id}.${flap!.cwbnb}.${holder}`;
+const balanceHandle = (holder: Address) =>
+  publicClient.readContract({ address: flap!.cwbnb, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [holder] });
+
+async function rememberEmptied(holder: Address, request: Hex) {
+  const handle = await balanceHandle(holder).catch(() => undefined);
+  if (!handle) return;
+  emptied.set(emptiedKey(holder), `${handle}:${request}`);
+  try { localStorage.setItem(emptiedKey(holder), `${handle}:${request}`); } catch { /* storage is blocked */ }
+}
+
+async function hasLeftover(holder: Address): Promise<boolean> {
+  const handle = await balanceHandle(holder);
+  if (handle === zeroHash) return false;
+  let saved = emptied.get(emptiedKey(holder));
+  try { saved ??= localStorage.getItem(emptiedKey(holder)) ?? undefined; } catch { /* storage is blocked */ }
+  const [left, request] = saved?.split(':') ?? [];
+  if (left !== handle) return true;
+  // The WBNB has not arrived yet: the button is still what finishes it.
+  return await publicClient.readContract({ address: flap!.cwbnb, abi: wrapperAbi, functionName: 'unwrapRequester', args: [request as Hex] }) !== zeroAddress;
+}
+
 /** Turns the wallet's leftover confidential WBNB back into WBNB. The amount becomes public. */
 async function unwrapLeftover(wallet: Connected, run: ReturnType<typeof useTask>['run']) {
   let request: Hex;
   await run('unwrap-cwbnb', [
     ['Request the WBNB (this makes the amount public)', async () => {
       const { id, tx } = await requestUnwrap(flap!.cwbnb, wallet.address, 0, async () => {
-        const balance = await publicClient.readContract({
-          address: flap!.cwbnb, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [wallet.address],
-        });
+        const balance = await balanceHandle(wallet.address);
         if (balance === zeroHash) throw new Error('You have no confidential WBNB to unwrap.');
         return write(wallet, { address: flap!.cwbnb, abi: wrapperAbi, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
       });
       request = id;
+      // Only a request sent just now took the whole balance; an older one may have left something behind.
+      if (tx) await rememberEmptied(wallet.address, id);
       return tx;
     }],
     ['Receive WBNB', () => finishUnwrap(wallet, flap!.cwbnb, wallet.address, request)],
@@ -515,6 +542,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const [held, setHeld] = useState<{ vouchers: bigint; tokens: bigint }>({ vouchers: 0n, tokens: 0n });
   const [error, setError] = useState('');
   const [refunded, setRefunded] = useState(false);
+  const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
   const { sale, address } = launch;
   const refunding = launch.stage === 2;
@@ -527,6 +555,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const balances = useCallback(async () => {
     const of = (token: Address) => publicClient.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] });
     setHeld({ vouchers: await of(launch.voucher), tokens: launch.stage === 1 ? await of(launch.token) : 0n });
+    setLeftover(await hasLeftover(wallet.address));
   }, [launch, wallet]);
   useEffect(() => void balances().catch(() => undefined), [balances]);
 
@@ -607,9 +636,11 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
         {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && !wonNothing && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
         {refunding && unclaimed.length === 0 && !refunded && !wonNothing && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
-        <button className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(balances)}>
-          Unwrap leftover confidential WBNB
-        </button>
+        {leftover && (
+          <button className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(balances)}>
+            Unwrap leftover confidential WBNB
+          </button>
+        )}
       </div>
       <TaskView task={task} />
     </section>

@@ -76,6 +76,15 @@ const checks = {
     await page.waitFor(`!document.querySelector('#mine .redacted')`, 'decrypted fills');
     await page.click('Redeem for the token');
     await page.seen('You hold');
+    // The second step is refused: the button stays, to finish it. Once everything is out it is not offered again.
+    const unwrapOffered = () => page.js(`[...document.querySelectorAll('#mine button')].some((b) => b.innerText === 'Unwrap leftover confidential WBNB')`);
+    await page.js('window.__rejectTx = 2');
+    await page.click('Unwrap leftover confidential WBNB');
+    assert.match(await page.idle(), /reject|declined|refused|cancel/i);
+    assert.equal(await unwrapOffered(), true, 'an unfinished unwrap lost its button');
+    await page.click('Unwrap leftover confidential WBNB');
+    await page.done(30_000);
+    await page.waitFor(`![...document.querySelectorAll('button')].some((b) => b.innerText === 'Unwrap leftover confidential WBNB')`, 'the leftover button to go');
   },
 
   async refund(page) {
