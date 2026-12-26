@@ -104,6 +104,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .sale-name .mono { font-size: 0.85rem; color: var(--soft); }
 .status { font-weight: 600; text-align: right; }
 .status.open { color: var(--seal-deep); }
+.risk { display: block; color: var(--seal-deep); font-weight: 700; font-size: 0.875rem; }
 .status.done { color: var(--proof); }
 
 .sale-head { padding: 1.5rem 0 1.25rem; }

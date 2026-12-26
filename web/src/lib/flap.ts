@@ -41,6 +41,7 @@ export const launcherAbi = parseAbi([
   'function unwrapProceeds() returns (bytes32)',
   'function launch(bytes32 salt) returns (address, address)',
   'function redeem(uint256 amount) returns (uint256)',
+  'function abort()',
 ]);
 
 /** `SottoLauncherFactory.LaunchForm`, in schema order. */

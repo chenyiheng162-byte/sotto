@@ -72,6 +72,11 @@ export function Launch({ wallet, connect }: { wallet?: Connected; connect: () =>
           This creates a plain fixed-supply token and sells part of it by sealed bid. There is no owner, no mint function
           and no tax. Tokens you don’t put on sale go to your wallet, where everyone can see them.
         </p>
+        <p>
+          Bidders should know the risk before they bid: an issuer can bid on their own sale from other wallets to push
+          the price up, and there is no allowlist to stop it. Sealed bids hide where such a bid sits, but do not remove
+          the risk.
+        </p>
       </section>
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <fieldset>

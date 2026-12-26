@@ -56,7 +56,23 @@ export function SalePage({ address, wallet, connect }: Props) {
     return () => clearInterval(timer);
   }, [refresh]);
 
-  if (!sale) return <p className={error ? 'error' : 'empty'}>{error ? `Could not load this sale. ${error}` : 'Loading sale…'}</p>;
+  if (!sale) {
+    return (
+      <section className="sale-head">
+        <p className="back"><a href="#/">All sales</a></p>
+        <h1>This sale</h1>
+        {error ? (
+          <>
+            <p className="error">Could not load this sale. {error}</p>
+            <p className="fine">This page retries every 12 seconds on its own.</p>
+            <p><button className="secondary" onClick={() => void refresh()}>Retry now</button></p>
+          </>
+        ) : (
+          <p className="empty">Loading sale…</p>
+        )}
+      </section>
+    );
+  }
 
   const open = sale.phase === Phase.Bidding && now >= sale.opensAt && now < sale.closesAt;
   const picked = rung ?? Math.floor(sale.ladder.length / 2);

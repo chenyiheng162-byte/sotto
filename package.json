@@ -20,7 +20,7 @@
   "scripts": {
     "chain": "hardhat node --network hardhatMainnet --port 8545",
     "compile": "hardhat build",
-    "test": "hardhat test test/SottoSale.ts test/SottoCurveModule.ts test/SottoLauncher.ts test/leak.ts test/replay.ts test/access.ts test/emptywallet.ts",
+    "test": "hardhat test test/SottoSale.ts test/SottoCurveModule.ts test/SottoLauncher.ts test/leak.ts test/replay.ts test/access.ts test/emptywallet.ts test/web.ts",
     "leakage": "node scripts/leakage.mjs",
     "openfour:fork": "node scripts/openfour-fork.mjs",
     "fork:flap": "hardhat run scripts/flap-fork.ts",

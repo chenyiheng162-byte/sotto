@@ -4,7 +4,8 @@ import { saleAbi } from '../lib/abi.ts';
 import { aclAbi } from '../lib/access.ts';
 import { acl, addressUrl, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
-import { auditChecks, part, type Check, type Shown } from '../lib/audit.ts';
+import { auditChecks, part, withTimeout, type Check, type Shown } from '../lib/audit.ts';
+import { decryptFailure, utcTime } from '../lib/page.ts';
 import { errorText } from '../lib/format.ts';
 import type { Sale } from '../lib/sale.ts';
 
@@ -21,7 +22,7 @@ async function readAndCheck(load: () => Promise<Sale>, shown?: Shown): Promise<C
     ]);
   });
   const fhe = await part('The decryption code did not load', () => fheFor());
-  const { values } = await part('Zama’s relayer did not give a decryption', () => fhe.decryptPublic([...handles]));
+  const { values } = await decrypt(fhe, [...handles]);
   const exposed = await part(NODE, () => Promise.all(
     curve.flatMap((h) => [
       publicClient.readContract({ address: acl, abi: aclAbi, functionName: 'isAllowedForDecryption', args: [h] }),
@@ -29,6 +30,17 @@ async function readAndCheck(load: () => Promise<Sale>, shown?: Shown): Promise<C
     ]),
   ));
   return auditChecks(sale, values, exposed, shown);
+}
+
+/** A failed decryption is blamed on the node or the relayer, whichever the evidence points to. */
+async function decrypt(fhe: Awaited<ReturnType<typeof fheFor>>, handles: Parameters<Awaited<ReturnType<typeof fheFor>>['decryptPublic']>[0]) {
+  try {
+    return await withTimeout(fhe.decryptPublic(handles), 45_000);
+  } catch (e) {
+    const nodeAnswers = await publicClient.getBlockNumber().then(() => true, () => false);
+    const who = decryptFailure(e, nodeAnswers) === 'node' ? NODE : 'Zama’s relayer did not give a decryption';
+    throw new Error(`${who} (${errorText(e).replace(/\.$/, '')}).`, { cause: e });
+  }
 }
 
 type Props =
@@ -47,7 +59,7 @@ export function Audit({ sale, load, shown }: Props) {
     try {
       if (!navigator.onLine) throw new Error('This browser is offline.');
       const checks = await readAndCheck(load ?? (async () => sale), shown);
-      setResult({ checks, at: new Date().toISOString().slice(11, 19) });
+      setResult({ checks, at: utcTime(new Date()) });
     } catch (e) {
       setResult({ failed: errorText(e) });
     }
@@ -68,7 +80,7 @@ export function Audit({ sale, load, shown }: Props) {
             <ul className="checks">
               {result.checks.map((c) => <li key={c.text} className={c.ok ? 'ok' : 'bad'}><b>{c.ok ? 'Pass' : 'Fail'}</b>{c.text}</li>)}
             </ul>
-            <p className="fine">Checked at {result.at} UTC.</p>
+            <p className="fine">Checked at {result.at}.</p>
           </>
         )}
         {result && 'failed' in result && (
