@@ -85,3 +85,20 @@ export const abortReady = (closesAt: number, now: number) => now >= closesAt + L
 /** The UTC date a grace period ends, for telling people when a refund button starts working. */
 export const graceEnds = (closesAt: number, grace: number) =>
   new Date((closesAt + grace) * 1000).toISOString().slice(0, 10);
+
+/** A time of day in UTC, as both the audit and access panels print it. */
+export const utcTime = (at: Date) => `${at.toISOString().slice(11, 19)} UTC`;
+
+export type Route = 'home' | 'launch' | 'flap' | 'flap-launch' | 'sale' | 'replay' | 'how' | 'missing';
+
+/** Which page a hash route means. Anything unrecognised is missing, not silently the home page. */
+export function routeOf(parts: readonly string[]): Route {
+  const [page, param, ...rest] = parts;
+  const address = param !== undefined && /^0x[0-9a-fA-F]{40}$/.test(param);
+  if (rest.length > 0) return 'missing';
+  if (!page) return param === undefined ? 'home' : 'missing';
+  if (page === 'sale') return address ? 'sale' : 'missing';
+  if (page === 'flap') return param === undefined ? 'flap' : address ? 'flap-launch' : 'missing';
+  if (page === 'launch' || page === 'replay' || page === 'how') return param === undefined ? page : 'missing';
+  return 'missing';
+}

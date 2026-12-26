@@ -5,6 +5,7 @@ import disclosures from '../disclosures.json';
 import { reach, type Reach } from '../lib/access.ts';
 import { acl, addressUrl, isLocal, publicClient, reader } from '../lib/chain.ts';
 import { errorText } from '../lib/format.ts';
+import { utcTime } from '../lib/page.ts';
 import { saleAbi } from '../lib/abi.ts';
 import type { Sale } from '../lib/sale.ts';
 
@@ -32,14 +33,15 @@ export function Access({ sale, version, onReread }: { sale: Sale; version: numbe
       const who = [bid.bidder, sale.issuer, 'public' as const, ...(other ? [other] : [])];
       return { id, reach: await Promise.all(who.map((w) => reach(reader, acl, bid, w))) };
     })).then(
-      (rows) => { if (current) { setRead({ other, rows, at: new Date().toLocaleTimeString('en-GB') }); setError(''); setChecking(false); } },
+      (rows) => { if (current) { setRead({ other, rows, at: utcTime(new Date()) }); setError(''); setChecking(false); } },
       (e) => { if (current) { setRead(undefined); setError(errorText(e)); setChecking(false); } },
     );
     return () => { current = false; };
   }, [sale.address, sale.bidCount, sale.claimedCount, sale.issuer, other, version]);
 
   if (sale.bidCount === 0) return null;
-  const rows = read?.rows;
+  // An address that does not parse gets no table: the old answer must not sit under the new text.
+  const rows = text === '' || other ? read?.rows : undefined;
   const withOther = !!other && read?.other === other;
   return (
     <section className="panel wide" aria-labelledby="access-title">
@@ -83,7 +85,7 @@ export function Access({ sale, version, onReread }: { sale: Sale; version: numbe
         </div>
       )}
       {sale.bidCount > SHOWN && <p className="fine">Showing the latest {SHOWN} of {sale.bidCount} bids.</p>}
-      {read && <p className="fine">Checked at {read.at}.</p>}
+      {rows && read && <p className="fine">Checked at {read.at}.</p>}
       <p className="fine">
         “No” means no access to the stored values. With few bids, the totals that a sale publishes can still show a budget.
         If the issuer also bid, it can read its own bid. The table does not cover Zama’s separate delegation feature, with
