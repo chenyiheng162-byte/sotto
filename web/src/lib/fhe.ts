@@ -1,6 +1,6 @@
 import { createWalletClient, http, type WalletClient } from 'viem';
 
-import { chain, isLocal, publicClient, rpcUrl } from './chain.ts';
+import { chain, isLocal, publicClient, rpcBackups, rpcUrl } from './chain.ts';
 import type { Fhe } from './fhe-types.ts';
 
 const cache = new Map<string, Promise<Fhe>>();
@@ -31,6 +31,6 @@ async function create(wallet?: WalletClient): Promise<Fhe> {
   // The SDK always wants a wallet client. Public decryption works with one that has no account.
   const signer = wallet ?? createWalletClient({ chain, transport: http(rpcUrl) });
   return createZamaFhe({
-    rpc: rpcUrl, reads: { request: publicClient.request as never }, publicClient: publicClient as never, wallet: signer, storage: new MemoryStorage(), relayer: web(),
+    rpc: rpcUrl, backups: isLocal || import.meta.env.VITE_RPC_URL ? [] : rpcBackups, reads: { request: publicClient.request as never }, publicClient: publicClient as never, wallet: signer, storage: new MemoryStorage(), relayer: web(),
   });
 }

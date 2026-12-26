@@ -10,3 +10,48 @@ export function fewBidsLabel(bidCount: number, settled: boolean): string | undef
   if (bidCount === 1) return settled ? 'not private' : 'not private if it stays alone';
   return 'few bids — published totals can reveal a budget';
 }
+
+/** The name and message of an error and everything it wraps, for telling failures apart. */
+function errorChain(error: unknown): string {
+  const parts: string[] = [];
+  for (let e = error as { name?: string; message?: string; cause?: unknown } | undefined, n = 0; e && n < 6; e = e.cause as typeof e, n++) {
+    parts.push(`${e.name ?? ''} ${e.message ?? ''}`);
+  }
+  return parts.join(' ');
+}
+
+/** A failure the Zama SDK itself blames on its relayer, as opposed to the chain node. */
+export function isRelayerFailure(error: unknown): boolean {
+  return /relayer/i.test(errorChain(error));
+}
+
+/** A failure that looks like the chain node not answering, so a backup node is worth trying. */
+export function isNodeFailure(error: unknown): boolean {
+  if (isRelayerFailure(error)) return false;
+  return /RpcRateLimit|HTTP request failed|failed to fetch|fetch failed|networkerror|load failed|timed out|timeout|request took too long|ECONN|socket hang up|\b50[234]\b|rate limit/i
+    .test(errorChain(error));
+}
+
+/** Tries each attempt in turn while the failure looks like a dead node; any other failure stops at once. */
+export async function withNodeFallback<T>(attempts: readonly (() => Promise<T>)[]): Promise<T> {
+  let last: unknown;
+  for (const [i, attempt] of attempts.entries()) {
+    try {
+      return await attempt();
+    } catch (e) {
+      last = e;
+      if (i === attempts.length - 1 || !isNodeFailure(e)) throw e;
+    }
+  }
+  throw last;
+}
+
+/**
+ * Who to blame when a public decryption fails. The SDK's own word wins; otherwise, if the node
+ * does not answer a plain read either, the node is blamed instead of the relayer.
+ */
+export function decryptFailure(error: unknown, nodeAnswers: boolean): 'node' | 'relayer' {
+  if (isRelayerFailure(error)) return 'relayer';
+  if (isNodeFailure(error) || !nodeAnswers) return 'node';
+  return 'relayer';
+}
