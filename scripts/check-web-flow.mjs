@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -180,6 +180,48 @@ checks.abort = async (page) => {
     address: await client.readContract({ address: launcher, abi, functionName: which }), abi, functionName: 'balanceOf', args: [wallet] });
   assert.equal(await of('voucher'), 0n, 'vouchers are still in the wallet');
   assert.ok(await of('asset') > 0n, 'no WBNB arrived');
+};
+
+// Somebody else outbids this wallet: it gets no vouchers, so the page offers nothing to redeem.
+checks.lost = async (page) => {
+  await page.go('#/flap');
+  await page.click('Open the sealed round');
+  await page.seen('Place a sealed bid');
+  await page.waitFor(`location.hash.startsWith('#/flap/0x') && !!document.querySelector('#budget')`, 'the bid form');
+  const hash = await page.js('location.hash');
+  const bid = async (who, budget) => {
+    await who.click('Make 5 BNB confidential');
+    await who.waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
+    await who.type('#budget', budget);
+    await who.click('Seal bid');
+    await who.waitFor(`document.querySelectorAll('#mine tbody tr').length === 1`, 'the bid row');
+    await who.done();
+  };
+  // The lowest price on the ladder, which is listed last.
+  await page.js(`[...document.querySelectorAll('.ladder button')].at(-1).click()`);
+  await bid(page, '0.5');
+  const rival = await open({ app: APP, rpcUrl: RPC, address: accounts.at(-2) });
+  try {
+    await rival.go(hash);
+    await rival.connect();
+    await bid(rival, '4.5');
+  } finally {
+    await rival.close();
+  }
+  await later(3700);
+  await page.click('Close and settle');
+  await page.seen('Every winner pays this price');
+  await page.click('Unwrap the raise');
+  await page.seen('The Launcher holds');
+  await page.click('Launch on the stand-in Portal');
+  await page.seen('went into the pool');
+  await page.click('Claim vouchers and refund');
+  await page.waitFor(`[...document.querySelectorAll('#mine tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'claims');
+  await page.click('Show my bids');
+  await page.waitFor(`!document.querySelector('#mine .redacted')`, 'decrypted fills');
+  assert.equal(await page.js(`document.querySelector('#mine tbody tr').cells[4].innerText`), '0');
+  await page.seen('there is nothing to redeem', 10_000);
+  assert.equal(await page.js(`[...document.querySelectorAll('button')].some((b) => b.innerText.includes('Redeem'))`), false, 'Redeem is offered to a bidder who won nothing');
 };
 
 // A plain sale that sells nothing: once the issuer has the tokens back, the page stops offering to take them.
