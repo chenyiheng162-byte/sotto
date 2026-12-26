@@ -17,6 +17,10 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
   const { clear, reading, error, reveal, hidden } = useReveal(sale, bids, wallet);
   const [viewer, setViewer] = useState('');
   const { task, run, running } = useTask();
+  // Set once the whole balance has left the private token, for this sale and wallet. The balance itself is encrypted,
+  // so without this the button would stay and a second press would pay gas to unwrap nothing.
+  const [unwrapped, setUnwrapped] = useState('');
+  const holder = `${sale.address}:${wallet.address}`;
   if (bids.length === 0) return null;
 
   const over = sale.phase === Phase.Settled || sale.phase === Phase.Failed;
@@ -33,7 +37,7 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
   const unwrap = async () => {
     const token = { address: sale.confidentialToken, abi: wrapperAbi } as const;
     let request: Hex = zeroHash;
-    await run('unwrap', [
+    const ok = await run('unwrap', [
       ['Request the public tokens', async () => {
         const { id, tx } = await requestUnwrap(token.address, wallet.address, sale.closesAt, async () => {
           const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
@@ -45,6 +49,7 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
       }],
       [`Receive ${sale.symbol}`, () => finishUnwrap(wallet, token.address, wallet.address, request)],
     ]);
+    if (ok) setUnwrapped(holder);
   };
 
   const grant = async () => {
@@ -74,7 +79,7 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
             {sale.phase === Phase.Failed ? 'Claim my refund' : 'Claim tokens and refund'}
           </button>
         )}
-        {sale.phase === Phase.Settled && unclaimed.length === 0 && (
+        {sale.phase === Phase.Settled && unclaimed.length === 0 && unwrapped !== holder && (
           <button className="secondary" onClick={unwrap} disabled={running}>Unwrap to public {sale.symbol}</button>
         )}
       </div>

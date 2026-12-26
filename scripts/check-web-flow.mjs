@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, share
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, failed, share
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -150,6 +150,7 @@ const checks = {
     const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
     const sale = (await page.js('location.hash')).split('/').at(-1);
     assert.ok(await publicBalanceOfSaleToken(sale, wallet) > 0n, 'the tokens did not arrive in the wallet');
+    assert.equal(await page.has('Unwrap to public MUR'), false, 'the unwrap button is still offered after everything was unwrapped');
   },
 };
 
