@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { budgetProblem, decryptFailure, fewBidsLabel, isNodeFailure, isRelayerFailure, shieldSteps, withNodeFallback } from '../web/src/lib/page.js';
+import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, shieldSteps, voidReady, withNodeFallback } from '../web/src/lib/page.js';
 
 void describe('The few-bids warning on the home page', () => {
   void it('marks every sale with fewer than ten bids, and only those', () => {
@@ -97,5 +97,26 @@ void describe('Retrying and stale results', () => {
     assert.match(encrypt, /setResult\(undefined\)/);
     assert.match(encrypt, /budgetProblem/);
     assert.doesNotMatch(page('MyBids.tsx'), /if \(ok\) onDone\(\)/);
+  });
+});
+
+void describe('Refund buttons', () => {
+  const closesAt = 1_800_000_000;
+  void it('open only after the contract grace periods', () => {
+    assert.equal(voidReady(closesAt, closesAt + SETTLE_GRACE_SECONDS - 1), false);
+    assert.equal(voidReady(closesAt, closesAt + SETTLE_GRACE_SECONDS), true);
+    assert.equal(abortReady(closesAt, closesAt + LAUNCH_GRACE_SECONDS - 1), false);
+    assert.equal(abortReady(closesAt, closesAt + LAUNCH_GRACE_SECONDS), true);
+    assert.match(graceEnds(closesAt, SETTLE_GRACE_SECONDS), /^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  void it('are on the sale and Flap pages, with the leftover cWBNB unwrap', () => {
+    assert.match(page('SalePage.tsx'), /Void the sale and refund everyone/);
+    const flap = page('Flap.tsx');
+    assert.match(flap, /Abort the launch and open refunds/);
+    assert.match(flap, /Void this sale and open refunds/);
+    assert.match(flap, /Unwrap leftover confidential WBNB/);
+    assert.match(flap, /Refunds are open/);
+    assert.doesNotMatch(flap, /no button for that/);
   });
 });

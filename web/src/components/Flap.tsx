@@ -10,7 +10,7 @@ import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format
 import {
   encodeForm, flap, FLAP_PORTAL, launcherAbi, listLaunchers, loadLaunch, portalAbi, readFlapTestnet, type Launch,
 } from '../lib/flap.ts';
-import { shieldSteps, type ShieldStep } from '../lib/page.ts';
+import { abortReady, graceEnds, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, shieldSteps, voidReady, type ShieldStep } from '../lib/page.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
 import { afterSend } from '../lib/browserwallet.ts';
 import { assertCanPay, whenReady, write } from '../lib/tx.ts';
@@ -266,7 +266,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
         <div className="side">
           {open
             ? <Bid launch={launch} rung={rung} wallet={wallet} connect={connect} onDone={refresh} />
-            : <Steps launch={launch} wallet={wallet} connect={connect} onDone={refresh} />}
+            : <Steps launch={launch} now={now} wallet={wallet} connect={connect} onDone={refresh} />}
         </div>
       </div>
       {wallet && mine.owner === wallet.address && mine.bids.length > 0 && (
@@ -337,6 +337,11 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
           <button type="button" className="secondary" disabled={running} onClick={shield}>Make {formatEther(SHIELD)} BNB confidential</button>
+          {funded && (
+            <button type="button" className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(refresh)}>
+              Unwrap leftover confidential WBNB
+            </button>
+          )}
         </>
       )}
       <form onSubmit={submit}>
@@ -361,8 +366,27 @@ async function wrapNative(wallet: Connected, value: bigint): Promise<Hex> {
   return hash;
 }
 
+/** Turns the wallet's leftover confidential WBNB back into WBNB. The amount becomes public. */
+async function unwrapLeftover(wallet: Connected, run: ReturnType<typeof useTask>['run']) {
+  let request: Hex;
+  await run('unwrap-cwbnb', [
+    ['Request the WBNB (this makes the amount public)', async () => {
+      const { id, tx } = await requestUnwrap(flap!.cwbnb, wallet.address, 0, async () => {
+        const balance = await publicClient.readContract({
+          address: flap!.cwbnb, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [wallet.address],
+        });
+        if (balance === zeroHash) throw new Error('You have no confidential WBNB to unwrap.');
+        return write(wallet, { address: flap!.cwbnb, abi: wrapperAbi, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
+      });
+      request = id;
+      return tx;
+    }],
+    ['Receive WBNB', () => finishUnwrap(wallet, flap!.cwbnb, wallet.address, request)],
+  ]);
+}
+
 /** From a closed round to a pool: close, certify, unwrap the raise, launch. Anyone can run each step. */
-function Steps({ launch, wallet, connect, onDone }: Acting) {
+function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number }) {
   const { task, run, running } = useTask();
   const { sale, address } = launch;
   const at = { address: sale.address, abi: saleAbi } as const;
@@ -403,6 +427,11 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       ['Pay the Launcher in WBNB', () => finishUnwrap(wallet!, flap!.cwbnb, address, request)],
     ]);
   };
+
+  const abort = () => act('abort', [['Abort the launch and open refunds', () =>
+    write(wallet!, { ...launcher, functionName: 'abort' })]]);
+  const voidStale = () => act('void', [['Void the sale and open refunds', () =>
+    write(wallet!, { ...at, functionName: 'voidStale' })]]);
 
   // The stand-in Portal takes any salt. Flap's wants a token address ending in 7777 (see scripts/flap-fork.ts).
   const go = () => act('launch', [['Launch: the raise becomes the pool', () =>
@@ -446,8 +475,30 @@ function Steps({ launch, wallet, connect, onDone }: Acting) {
       {!settled && <p>Bidding is over. Only three numbers are decrypted; each bid stays sealed.</p>}
       {settled && !paid && <p>The sale owes the Launcher {formatEther(launch.proceeds)} BNB in confidential WBNB.</p>}
       {paid && <p>The Launcher holds {formatEther(launch.held)} WBNB.</p>}
-      {paid && !isLocal && (
-        <p className="fine">{FLOOR_NOTE} Fourteen days after bidding closed anyone can call <span className="mono">abort()</span>, and vouchers then redeem for this WBNB. This page has no button for that.</p>
+      {paid && !isLocal && <p className="fine">{FLOOR_NOTE}</p>}
+      {paid && (
+        <>
+          <p className="fine">
+            {abortReady(sale.closesAt, now)
+              ? 'Fourteen days have passed since bidding closed, so anyone can abort this launch instead. Vouchers then redeem for this WBNB, in proportion to what each winner spent.'
+              : `If the launch has not happened by ${graceEnds(sale.closesAt, LAUNCH_GRACE_SECONDS)} (UTC), fourteen days after bidding closed, anyone can abort it and vouchers redeem for this WBNB instead. The Flap Guardian can abort sooner.`}
+          </p>
+          <button className="secondary" disabled={running || !abortReady(sale.closesAt, now)} onClick={abort}>
+            Abort the launch and open refunds
+          </button>
+        </>
+      )}
+      {!settled && (
+        <>
+          <p className="fine">
+            {voidReady(sale.closesAt, now)
+              ? 'Seven days have passed since bidding closed without a certified price, so anyone can void this sale instead. Every bidder then claims a full refund.'
+              : `If the price is still not certified on ${graceEnds(sale.closesAt, SETTLE_GRACE_SECONDS)} (UTC), seven days after bidding closed, anyone can void this sale and every bidder claims a full refund.`}
+          </p>
+          <button className="secondary" disabled={running || !voidReady(sale.closesAt, now)} onClick={voidStale}>
+            Void this sale and open refunds
+          </button>
+        </>
       )}
       {(!paid || isLocal) && <button disabled={running} onClick={!settled ? settle : !paid ? unwrap : go}>
         {!wallet ? 'Connect wallet' : running ? 'Working…' : !settled ? 'Close and settle' : !paid ? 'Unwrap the raise' : 'Launch on the stand-in Portal'}
@@ -556,6 +607,9 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
         {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && !wonNothing && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
         {refunding && unclaimed.length === 0 && !refunded && !wonNothing && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
+        <button className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(balances)}>
+          Unwrap leftover confidential WBNB
+        </button>
       </div>
       <TaskView task={task} />
     </section>

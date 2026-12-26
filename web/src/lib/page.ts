@@ -74,3 +74,14 @@ export function shieldSteps(balance: bigint, allowance: bigint, value: bigint): 
   if (balance >= value) return ['approve', 'wrap'];
   return ['mint', 'approve', 'wrap'];
 }
+
+/** How long after bidding closes a sale may go uncertified before anyone may void it (the contract's SETTLE_GRACE). */
+export const SETTLE_GRACE_SECONDS = 7 * 86_400;
+/** How long after bidding closes a Flap launch may wait before anyone may abort it (the Launcher's LAUNCH_GRACE). */
+export const LAUNCH_GRACE_SECONDS = 14 * 86_400;
+
+export const voidReady = (closesAt: number, now: number) => now >= closesAt + SETTLE_GRACE_SECONDS;
+export const abortReady = (closesAt: number, now: number) => now >= closesAt + LAUNCH_GRACE_SECONDS;
+/** The UTC date a grace period ends, for telling people when a refund button starts working. */
+export const graceEnds = (closesAt: number, grace: number) =>
+  new Date((closesAt + grace) * 1000).toISOString().slice(0, 10);
