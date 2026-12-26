@@ -45,7 +45,11 @@ export function WalletButton({ wallet, open, setOpen, onChange }: Props) {
             className="quiet mono"
             title={wallet.address}
             onClick={async () => {
-              await navigator.clipboard.writeText(wallet.address);
+              try {
+                await navigator.clipboard.writeText(wallet.address);
+              } catch {
+                return window.prompt('Copy your address', wallet.address);
+              }
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}

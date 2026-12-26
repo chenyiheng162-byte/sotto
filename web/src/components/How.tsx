@@ -11,7 +11,8 @@ export function How() {
       <p>
         Bids above the clearing price are filled first. Bids exactly at it share what is left in proportion to budget.
         Bids below it get everything back. If demand never covers the supply, everyone is filled at the lowest price and
-        the unsold tokens go back to the issuer.
+        the unsold tokens go back to the issuer. If the raise would be below the minimum that the issuer set, nothing is
+        sold and every bid is refunded.
       </p>
       <h2>What is private, and who can decrypt it</h2>
       <table>

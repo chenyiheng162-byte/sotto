@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, zeroHash, type Address, type Hex,
 } from 'viem';
@@ -171,14 +171,22 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
   const [rung, setRung] = useState(2);
   const now = useNow();
 
+  // As on the sale page: a slow poll must not overwrite a newer answer.
+  const asked = useRef(0);
+  const shown = useRef(0);
+
   const refresh = useCallback(async () => {
+    const turn = ++asked.current;
     try {
       const l = await loadLaunch(address);
-      setMine({ owner: wallet?.address, bids: wallet ? await myBids(l.sale.address, wallet.address) : [] });
+      const bids = wallet ? await myBids(l.sale.address, wallet.address) : [];
+      if (turn < shown.current) return;
+      shown.current = turn;
+      setMine({ owner: wallet?.address, bids });
       setLaunch(l);
       setError('');
     } catch (e) {
-      setError(errorText(e));
+      if (turn >= shown.current) setError(errorText(e));
     }
   }, [address, wallet]);
   useEffect(() => {

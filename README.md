@@ -80,7 +80,7 @@ from and what is new: [prior work](#prior-work-and-what-is-new). A short write-u
 
 The same numbers fix the allocation. Bids above `k` are filled first, bids at `k` share the rest pro rata, and bids
 below `k` are refunded. If demand never covers the supply, everyone is filled at the lowest price and unsold tokens go
-back to the issuer. "Run the checks" on a sale page repeats the verification in the browser with a fresh decryption.
+back to the issuer. If the raise is below the issuer's minimum, nothing is sold and every bid is refunded. "Run the checks" on a sale page repeats the verification in the browser with a fresh decryption.
 
 **What this checks, and what it does not.** Anyone can confirm that the contract applied its pricing and allocation rule
 to the three numbers. They are not an independent proof that the two totals are the true sums of the bids: the price and

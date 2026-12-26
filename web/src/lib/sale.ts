@@ -6,6 +6,9 @@ import { acl, deployment, publicClient, reader } from './chain.ts';
 
 export enum Phase { Bidding, Clearing, Settled, Failed }
 
+/** `SottoSale.SETTLE_GRACE`: how long after closing anyone may void a sale that was not settled. */
+export const SETTLE_GRACE = 7 * 86_400;
+
 export type Sale = {
   address: Address;
   issuer: Address;

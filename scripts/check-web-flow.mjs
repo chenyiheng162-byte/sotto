@@ -153,6 +153,42 @@ const checks = {
   },
 };
 
+// A plain sale that sells nothing: once the issuer has the tokens back, the page stops offering to take them.
+checks.failed = async (page) => {
+  const reclaim = `[...document.querySelectorAll('button')].some((b) => b.innerText === 'Take back my tokens')`;
+  const openSale = async () => {
+    await page.go('#/launch');
+    await page.type('input[placeholder="Murmur"]', 'Murmur');
+    await page.type('input[placeholder="MURMUR"]', 'MUR');
+    await page.click('Open the sale');
+    await page.seen('Place a sealed bid');
+  };
+  await openSale();
+  await later(3700);
+  await page.go(await page.js('location.hash'));
+  await page.seen('Nobody bid.');
+  await page.click('Close this sale');
+  await page.seen('Nothing was sold');
+  await page.click('Take back my tokens');
+  await page.seen('have been returned to the issuer');
+  assert.equal(await page.js(reclaim), false, 'the button is still offered after the tokens went back');
+
+  // A sale nobody settled for 7 days can be voided from its page.
+  await openSale();
+  await page.click('1,000');
+  await page.done();
+  await page.type('#budget', '150');
+  await page.click('Seal bid');
+  await page.waitFor(`document.querySelectorAll('[aria-labelledby=mine-title] tbody tr').length === 1`, 'the bid row');
+  await page.done();
+  await later(3700 + 7 * 86_400);
+  await page.go(await page.js('location.hash'));
+  await page.click('Void the sale and refund everyone');
+  await page.seen('Nothing was sold');
+  await page.click('Claim my refund');
+  await page.waitFor(`document.querySelector('[aria-labelledby=mine-title] tbody tr').innerText.includes('Claimed')`, 'the refund');
+};
+
 // The bidder names an auditor in the page; the auditor, in another browser, reads exactly those bids.
 checks.share = async (page) => {
   const auditor = accounts.at(-1);
