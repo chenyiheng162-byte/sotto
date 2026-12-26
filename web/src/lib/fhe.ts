@@ -31,6 +31,6 @@ async function create(wallet?: WalletClient): Promise<Fhe> {
   // The SDK always wants a wallet client. Public decryption works with one that has no account.
   const signer = wallet ?? createWalletClient({ chain, transport: http(rpcUrl) });
   return createZamaFhe({
-    rpc: rpcUrl, publicClient: publicClient as never, wallet: signer, storage: new MemoryStorage(), relayer: web(),
+    rpc: rpcUrl, reads: { request: publicClient.request as never }, publicClient: publicClient as never, wallet: signer, storage: new MemoryStorage(), relayer: web(),
   });
 }

@@ -91,7 +91,9 @@ try {
   await network(true);
   await notChecked('browser offline', 'This browser is offline.');
   await network(false);
-  await page.cdp('Network.setBlockedURLs', { urls: ['*publicnode.com*'] });
+  // The page falls back to backup nodes, so all of them have to be blocked.
+  const nodes = ['*publicnode.com*', '*data-seed-prebsc*'];
+  await page.cdp('Network.setBlockedURLs', { urls: nodes });
   await notChecked('node unreachable', 'The public BSC testnet node');
 
   if (LIVE) {
@@ -112,6 +114,14 @@ try {
     assert.deepEqual(passed, Array(5).fill('ok'), await page.js(`document.querySelector('.audit .outcome').innerText`));
     assert.ok(await page.js('document.documentElement.scrollWidth') <= 375);
     console.log('ok  #/replay, live: five checks pass at 375 px, no wallet');
+    // With only the first node down, the backups have to serve the chain reads and the decryption alike.
+    await page.cdp('Network.setBlockedURLs', { urls: nodes.slice(0, 1) });
+    await page.cdp('Page.navigate', { url: 'about:blank' });
+    await page.go('#/replay');
+    await page.click('Run the checks');
+    await page.waitFor(`!!document.querySelector('.audit .error, .audit .checks')`, 'the checks on a backup node', 90_000);
+    assert.equal(await page.js(`document.querySelectorAll('.audit .checks li.ok').length`), 5, await page.js(`document.querySelector('.audit .outcome').innerText`));
+    console.log('ok  #/replay, live: first node down, five checks pass');
   }
 } finally {
   await page.close();
