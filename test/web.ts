@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { decryptFailure, fewBidsLabel, isNodeFailure, isRelayerFailure, withNodeFallback } from '../web/src/lib/page.js';
@@ -51,5 +52,27 @@ void describe('Telling a dead node from a dead relayer', () => {
       async () => { throw node; },
       async () => { throw node; },
     ]), /503/);
+  });
+});
+
+const page = (name: string) => readFileSync(new URL(`../web/src/components/${name}`, import.meta.url), 'utf8');
+
+void describe('When the node does not answer', () => {
+  void it('the home and Flap lists offer a retry, and the Flap list says what it shows', () => {
+    assert.match(page('Home.tsx'), /'Retry'/);
+    assert.match(page('Flap.tsx'), /'Retry'/);
+    assert.match(page('Flap.tsx'), /Only the recorded launch is listed here/);
+    assert.match(page('Home.tsx'), /Showing the latest 12 sales/);
+  });
+
+  void it('a sale or launch that cannot load keeps its heading, a way back and the retry note', () => {
+    const sale = page('SalePage.tsx');
+    assert.match(sale, /<h1>This sale<\/h1>/);
+    assert.match(sale, />All sales</);
+    assert.match(sale, /retries every 12 seconds/);
+    const flap = page('Flap.tsx');
+    assert.match(flap, /<h1>This launch<\/h1>/);
+    assert.match(flap, />Flap launches</);
+    assert.match(flap, /retries on its own/);
   });
 });
