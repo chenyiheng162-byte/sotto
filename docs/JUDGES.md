@@ -19,7 +19,8 @@ the clearing price under encryption, then opens three numbers: the price, the de
 
 With more time, [walk through the sale](https://chenyiheng162-byte.github.io/sotto/#/replay), or press **Encrypt only** on
 the [open sale](https://chenyiheng162-byte.github.io/sotto/#/sale/0xa5A665a52AE7e7423Be2B994F6BdfeccD7A19179) (until 31
-January 2027). It encrypts a sample bid in your browser, usually in under a minute, and sends no transaction.
+January 2027). It encrypts a sample bid in your browser and sends no transaction: usually under a minute, up to a few
+minutes on a slow connection.
 
 ## Sponsor features used
 
