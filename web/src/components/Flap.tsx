@@ -425,6 +425,8 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const settled = sale.phase === Phase.Settled;
   const over = settled || sale.phase === Phase.Failed;
   const unclaimed = bids.filter((b) => !b.claimed);
+  // Only known once the bidder has shown their bids: redeeming nothing would cost gas and end in a revert.
+  const wonNothing = held.vouchers === 0n && bids.every((b) => clear[b.tokens] === 0n);
 
   const balances = useCallback(async () => {
     const of = (token: Address) => publicClient.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] });
@@ -504,10 +506,11 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
       </div>
       {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from the stand-in launch.</p>}
       {refunded && <p className="banner done">Your vouchers were redeemed for WBNB.</p>}
+      {launch.stage !== 0 && wonNothing && <p className="fine">Your bids won no vouchers, so there is nothing to redeem.</p>}
       <div className="actions">
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
-        {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
-        {refunding && unclaimed.length === 0 && !refunded && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
+        {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && !wonNothing && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
+        {refunding && unclaimed.length === 0 && !refunded && !wonNothing && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
       </div>
       <TaskView task={task} />
     </section>
