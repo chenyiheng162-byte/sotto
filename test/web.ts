@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { decryptFailure, fewBidsLabel, isNodeFailure, isRelayerFailure, withNodeFallback } from '../web/src/lib/page.js';
+import { budgetProblem, decryptFailure, fewBidsLabel, isNodeFailure, isRelayerFailure, shieldSteps, withNodeFallback } from '../web/src/lib/page.js';
 
 void describe('The few-bids warning on the home page', () => {
   void it('marks every sale with fewer than ten bids, and only those', () => {
@@ -74,5 +74,28 @@ void describe('When the node does not answer', () => {
     assert.match(flap, /<h1>This launch<\/h1>/);
     assert.match(flap, />Flap launches</);
     assert.match(flap, /retries on its own/);
+  });
+});
+
+void describe('Retrying and stale results', () => {
+  void it('says why a budget cannot be used', () => {
+    assert.equal(budgetProblem('250', 250_000_000n), undefined);
+    assert.equal(budgetProblem('', undefined), undefined);
+    assert.match(budgetProblem('1,5', undefined)!, /Enter an amount/);
+    assert.match(budgetProblem('0', 0n)!, /Enter an amount/);
+  });
+
+  void it('skips shield steps an earlier attempt already did', () => {
+    assert.deepEqual(shieldSteps(0n, 0n, 1000n), ['mint', 'approve', 'wrap']);
+    assert.deepEqual(shieldSteps(1000n, 0n, 1000n), ['approve', 'wrap']);
+    assert.deepEqual(shieldSteps(1000n, 1000n, 1000n), ['wrap']);
+    assert.deepEqual(shieldSteps(500n, 1000n, 1000n), ['mint', 'approve', 'wrap']);
+  });
+
+  void it('clears the encrypt-only result when the inputs change, and refreshes after a claim either way', () => {
+    const encrypt = page('TryEncrypt.tsx');
+    assert.match(encrypt, /setResult\(undefined\)/);
+    assert.match(encrypt, /budgetProblem/);
+    assert.doesNotMatch(page('MyBids.tsx'), /if \(ok\) onDone\(\)/);
   });
 });

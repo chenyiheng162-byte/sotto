@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { erc20Abi, parseAbi, zeroHash, type Hex } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
-import { deployment, publicClient } from '../lib/chain.ts';
+import { deployment, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { errorText, parseUsd, tokens, usd } from '../lib/format.ts';
+import { shieldSteps, type ShieldStep } from '../lib/page.ts';
 import type { Sale } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
@@ -73,12 +74,18 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
   };
 
   const shield = async (value: bigint) => {
-    const ok = await run('shield', [
-      ['Mint free test USDC', () => write(wallet, { address: d.usdc, abi: mintAbi, functionName: 'mint', args: [wallet.address, value] })],
-      ['Allow the private wrapper to take it', () => write(wallet, { address: d.usdc, abi: erc20Abi, functionName: 'approve', args: [d.cusdc, value] })],
-      ['Turn it into private cUSDC', () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'wrap', args: [wallet.address, value] })],
+    // A retry skips what an earlier attempt already did, so it never mints twice.
+    const [balance, allowance] = await Promise.all([
+      publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
+      publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, d.cusdc] }),
     ]);
-    if (ok) await refresh();
+    const steps: Record<ShieldStep, [string, () => Promise<Hex>]> = {
+      mint: ['Mint free test USDC', () => write(wallet, { address: d.usdc, abi: mintAbi, functionName: 'mint', args: [wallet.address, value] })],
+      approve: ['Allow the private wrapper to take it', () => write(wallet, { address: d.usdc, abi: erc20Abi, functionName: 'approve', args: [d.cusdc, value] })],
+      wrap: ['Turn it into private cUSDC', () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'wrap', args: [wallet.address, value] })],
+    };
+    await run('shield', shieldSteps(balance, allowance, value).map((step) => steps[step]));
+    await refresh().catch(() => undefined);
   };
 
   const submit = async () => {
@@ -90,18 +97,17 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         'Let this sale collect your budget until it closes',
         () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'setOperator', args: [sale.address, sale.closesAt] }),
       ] as [string, () => Promise<Hex>]]),
-      ['Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
+      [isLocal ? 'Encrypt your price and budget in this browser (mock on this chain, nothing is downloaded)' : 'Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
         const fhe = await fheFor(wallet.client);
         sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
       }],
       ['Submit the sealed bid', () =>
         write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
     ]);
-    if (ok) {
-      setBudget('');
-      await refresh();
-      onDone();
-    }
+    if (ok) setBudget('');
+    // Also after an error: a step before it may have landed, and the page must not offer it again.
+    await refresh().catch(() => undefined);
+    onDone();
   };
 
   const tooMuch = amount !== undefined && balance !== undefined && amount > balance;
