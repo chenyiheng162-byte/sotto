@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { cannotPay, chainUnknown, onWalletEvent, putOnChain, safeStorage, type ChainSpec } from '../web/src/lib/browserwallet.js';
-import { errorText } from '../web/src/lib/format.js';
+import { afterSend, cannotPay, chainUnknown, onWalletEvent, putOnChain, safeStorage, type ChainSpec } from '../web/src/lib/browserwallet.js';
+import { errorText, parseUsd } from '../web/src/lib/format.js';
 
 const BSC: ChainSpec = {
   chainId: '0x61', chainName: 'BNB Smart Chain Testnet',
@@ -102,6 +102,12 @@ describe('a wallet with no test BNB and a node that is down', () => {
     assert.match(text, /was sent.*before pressing.*0xab12/);
     assert.doesNotMatch(text, /Could not reach/);
   });
+  it('keeps that warning when the node drops while waiting for the receipt', async () => {
+    const lost = () => Promise.reject(Object.assign(new Error('HTTP request failed.'), { shortMessage: 'HTTP request failed.' }));
+    const error = await afterSend('0xab12', lost).then(() => assert.fail('should throw'), (e: unknown) => e);
+    assert.match(errorText(error), /was sent.*before pressing.*0xab12/);
+    assert.doesNotMatch(errorText(error), /try again/);
+  });
   it('covers a slow node, and does not blame the node for every fetch', () => {
     assert.match(errorText(new Error('The request took too long to respond.')), /node/);
     assert.match(errorText(new TypeError('Failed to fetch')), /Zama/);
@@ -124,5 +130,13 @@ describe('a browser that blocks site data', () => {
     const s = safeStorage(() => ({ getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }) as never);
     s.set('k', 'v');
     assert.equal(data.get('k'), 'v');
+  });
+});
+
+describe('a visitor who types a comma', () => {
+  it('reads it as thousands or refuses it, never as ten times the amount', () => {
+    assert.equal(parseUsd('1,500'), 1_500_000_000n);
+    assert.equal(parseUsd('1,500.25'), 1_500_250_000n);
+    for (const typed of ['1,5', '99,50', '0,005', '1,50,0']) assert.equal(parseUsd(typed), undefined, typed);
   });
 });

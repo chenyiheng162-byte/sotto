@@ -12,7 +12,10 @@ export const tokensCompact = (v: bigint) => compact.format(Number(formatUnits(v,
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function parseUsd(text: string): bigint | undefined {
-  const clean = text.replace(/[, ]/g, '');
+  const typed = text.replace(/ /g, '');
+  // "1,500" is fifteen hundred. "1,5" or "0,005" may be a decimal comma, so they are refused instead of being guessed.
+  if (typed.includes(',') && !/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(typed)) return undefined;
+  const clean = typed.replace(/,/g, '');
   if (!/^\d+(\.\d{1,6})?$/.test(clean)) return undefined;
   return parseUnits(clean, USDC_DECIMALS);
 }

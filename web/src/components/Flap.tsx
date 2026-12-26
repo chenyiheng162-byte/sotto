@@ -11,6 +11,7 @@ import {
   encodeForm, flap, FLAP_PORTAL, launcherAbi, listLaunchers, loadLaunch, portalAbi, readFlapTestnet, type Launch,
 } from '../lib/flap.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
+import { afterSend } from '../lib/browserwallet.ts';
 import { assertCanPay, whenReady, write } from '../lib/tx.ts';
 import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
@@ -302,7 +303,7 @@ async function wrapNative(wallet: Connected, value: bigint): Promise<Hex> {
   const hash = await wallet.client.writeContract({
     address: flap!.wbnb, abi: depositAbi, functionName: 'deposit', value, account: wallet.client.account!, chain: wallet.client.chain,
   });
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await afterSend(hash, () => publicClient.waitForTransactionReceipt({ hash }));
   if (receipt.status !== 'success') throw new Error('The transaction was mined but reverted.');
   return hash;
 }

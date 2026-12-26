@@ -3,6 +3,7 @@ import { parseEventLogs } from 'viem';
 
 import { factoryAbi } from '../lib/abi.ts';
 import { deployment, publicClient } from '../lib/chain.ts';
+import { afterSend } from '../lib/browserwallet.ts';
 import { parseUsd, usd } from '../lib/format.ts';
 import { write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
@@ -56,7 +57,7 @@ export function Launch({ wallet, connect }: { wallet?: Connected; connect: () =>
           closesAt: Number(timestamp) + Number(form.length), ladder: terms.ladder, metadata: '',
         }],
       });
-      const { logs } = await publicClient.getTransactionReceipt({ hash });
+      const { logs } = await afterSend(hash, () => publicClient.getTransactionReceipt({ hash }));
       sale = parseEventLogs({ abi: factoryAbi, logs, eventName: 'SaleCreated' })[0]!.args.sale;
       return hash;
     }]]);

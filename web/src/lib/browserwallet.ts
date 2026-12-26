@@ -61,6 +61,18 @@ export function cannotPay(balance: bigint, value = 0n): string | undefined {
   return `This step sends ${formatEther(value)} tBNB plus gas, and this wallet holds ${formatEther(balance)}. ${faucet}`;
 }
 
+/**
+ * Reads what became of a transaction that was already sent. Whatever goes wrong here, the visitor must look it up before
+ * pressing again, so a lost connection is not reported as "try again".
+ */
+export async function afterSend<T>(hash: string, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (cause) {
+    throw new Error(`Your transaction was sent, but the page could not read its result. Look it up on testnet.bscscan.com before pressing the button again: ${hash}`, { cause });
+  }
+}
+
 /** localStorage can throw when the browser blocks site data. Keep the value in memory then. */
 export function safeStorage(read: () => Storage = () => localStorage) {
   const memory = new Map<string, string>();

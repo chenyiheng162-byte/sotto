@@ -114,7 +114,7 @@ You need Node.js 22.23 or later. Nothing else: the local chain includes a mock F
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 47 contract tests, 3 for the leak panel, 7 for the replay page and its checks, 3 for who can read a bid
+npm run compile && npm test        # 47 contract tests, 3 for the leak panel, 7 for the replay page and its checks, 3 for who can read a bid, 19 for a first-time visitor's wallet
 npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
@@ -285,7 +285,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks; 3 for who can read a bid |
+| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks; 3 for who can read a bid; 19 for a first-time visitor's wallet |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup, video recorders, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
