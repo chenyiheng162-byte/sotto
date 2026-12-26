@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'ci/**']
+    branches: [main, 'ci/**', 'claude/polish-sotto']
   pull_request:
   workflow_dispatch:
 
@@ -17,10 +17,6 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      # The lock files name a mirror. Download the same tarballs (same integrity hashes) from npmjs.org instead.
-      npm_config_registry: https://registry.npmjs.org/
-      npm_config_replace_registry_host: always
     steps:
       - uses: actions/checkout@v7
         with:
