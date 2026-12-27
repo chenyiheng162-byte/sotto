@@ -173,8 +173,9 @@ The test dollar is free to mint, so the run shows that the steps work, not that 
 - **The full web flow is local only.** The Flap launch page (`npm run flap:local`) covers creating, bidding, settling,
   launching, claiming and redeeming on a local chain with a stand-in Portal and mock encryption. The stand-in
   takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC
-  testnet anyone can create a Launcher and bid from the page; the recorded round was settled and claimed by script. It has no refund path (`abort`, `voidStale`), and unspent confidential WBNB
-  stays wrapped: the page has no unwrap button for it.
+  testnet anyone can create a Launcher and bid from the page; the recorded round was settled and claimed by script. It offers the refund paths too: voiding a closed round that is still not certified
+  after seven days (`voidStale`), aborting the launch fourteen days after bidding closed once the raise has been moved
+  (`abort`), and **Unwrap leftover confidential WBNB** for money that did not end up in a bid.
 - **Flap's creation floor applies.** A raise below it cannot launch and is refunded through `abort()` after 14 days.
   Creators should set `minRaise` above the floor so that small sales fail and refund at once.
 - **Supply.** At most 5e14 tokens on sale; the confidential amounts allow about 1.8e13.

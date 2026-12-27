@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, gave
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, gave, void
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -181,6 +181,8 @@ const checks = {
   },
 };
 
+const disabled = (page, text) => page.js(`[...document.querySelectorAll('button')].find((b) => b.innerText === ${JSON.stringify(text)})?.disabled`);
+
 /** A closed round that somebody aborted, with this wallet's vouchers claimed. Returns the Launcher's address. */
 async function aborted(page) {
   const hash = await round(page, ['1.5', '1', '2']);
@@ -189,9 +191,11 @@ async function aborted(page) {
   await page.seen('Every winner pays this price');
   await page.click('Unwrap the raise');
   await page.seen('The Launcher holds');
+  await page.done();
+  assert.equal(await disabled(page, 'Abort the launch and open refunds'), true, 'abort is offered inside the grace period');
   await later(14 * 86_400);
-  const data = encodeFunctionData({ abi: parseAbi(['function abort()']), functionName: 'abort' });
-  await rpc(RPC, 'eth_sendTransaction', [{ from: accounts[0], to: launcher, data }]);
+  // The click waits for the page to see the new chain time and enable the button.
+  await page.click('Abort the launch and open refunds');
   await page.seen('Refunds are open');
   const offered = (text) => page.js(`[...document.querySelectorAll('button')].some((b) => b.innerText === ${JSON.stringify(text)})`);
   for (const gone of ['Launch on the stand-in Portal', 'Unwrap the raise']) assert.equal(await offered(gone), false, `"${gone}" is offered after abort()`);
@@ -490,6 +494,19 @@ checks.gave = async (page) => {
   assert.equal(await page.js(`document.body.innerText.includes('were redeemed for WBNB')`), false, 'transferred vouchers are called redeemed');
 };
 
+// A closed round nobody certifies: after seven days the page voids it and each bid is refunded.
+// After `gave`, as it moves the chain on again; it decrypts nothing.
+checks.void = async (page) => {
+  await round(page, ['1']);
+  await page.seen('Certify the price');
+  assert.equal(await disabled(page, 'Void this sale and open refunds'), true, 'voiding is offered inside the grace period');
+  await later(7 * 86_400);
+  await page.click('Void this sale and open refunds');
+  await page.seen('Nothing was sold');
+  await page.click('Claim my refund');
+  await page.waitFor(`[...document.querySelectorAll('#mine tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'the refund');
+};
+
 async function publicBalanceOfSaleToken(sale, wallet) {
   const abi = parseAbi(['function underlying() view returns (address)', 'function balanceOf(address) view returns (uint256)']);
   const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
@@ -516,7 +533,7 @@ try {
   for (const [i, [name, check]] of Object.entries(checks).entries()) {
     if (only.length && !only.includes(name)) continue;
     // A fresh browser and a fresh account for each check.
-    const page = await open({ app: APP, rpcUrl: RPC, address: accounts[10 + i] });
+    const page = await open({ app: APP, rpcUrl: RPC, address: accounts[9 + i] });
     try {
       await page.go('#/flap');
       await page.connect();
