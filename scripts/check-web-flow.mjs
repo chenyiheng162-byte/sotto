@@ -207,6 +207,12 @@ checks.abort = async (page) => {
     address: await client.readContract({ address: launcher, abi, functionName: which }), abi, functionName: 'balanceOf', args: [wallet] });
   assert.equal(await of('voucher'), 0n, 'vouchers are still in the wallet');
   assert.ok(await of('asset') > 0n, 'no WBNB arrived');
+  // A reload forgets what the page saw: it must still not offer to redeem the same vouchers again.
+  await page.cdp('Page.reload');
+  await sleep(500);
+  await page.connect();
+  await page.seen('Your vouchers were redeemed', 30_000);
+  assert.equal(await offered('Redeem vouchers for WBNB'), false, 'the button is back after a reload');
 };
 
 // Somebody else outbids this wallet: it gets no vouchers, so the page offers nothing to redeem.
