@@ -41,7 +41,7 @@ export async function makeFhe(account) {
   const { createZamaFhe } = await import('../web/src/lib/fhe-zama.ts');
   const { MemoryStorage } = await import('../web/node_modules/@zama-fhe/sdk/dist/esm/index.js');
   const { node } = await import('../web/node_modules/@zama-fhe/sdk/dist/esm/node/index.js');
-  return createZamaFhe({ rpc: RPC, publicClient, wallet, storage: new MemoryStorage(), relayer: node() });
+  return createZamaFhe({ rpc: RPC, backups: [], reads: { request: publicClient.request }, publicClient, wallet, storage: new MemoryStorage(), relayer: node() });
 }
 
 export function artifact(file, contract = file) {
