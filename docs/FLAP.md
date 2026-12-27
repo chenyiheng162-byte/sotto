@@ -175,7 +175,8 @@ The test dollar is free to mint, so the run shows that the steps work, not that 
   takes any salt; Flap's Portal needs a token address ending in 7777, so the page cannot launch on the real one. On BSC
   testnet anyone can create a Launcher and bid from the page; the recorded round was settled and claimed by script. It offers the refund paths too: voiding a closed round that is still not certified
   after seven days (`voidStale`), aborting the launch fourteen days after bidding closed once the raise has been moved
-  (`abort`), and **Unwrap leftover confidential WBNB** for money that did not end up in a bid.
+  (`abort`). It also has **Unwrap leftover confidential WBNB** for money that did not end up in a bid, shown while bidding is
+  open and, after that, to a wallet that bid in the round.
 - **Flap's creation floor applies.** A raise below it cannot launch and is refunded through `abort()` after 14 days.
   Creators should set `minRaise` above the floor so that small sales fail and refund at once.
 - **Supply.** At most 5e14 tokens on sale; the confidential amounts allow about 1.8e13.
