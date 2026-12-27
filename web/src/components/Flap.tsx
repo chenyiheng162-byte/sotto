@@ -571,7 +571,8 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const balances = useCallback(async () => {
     const of = (token: Address) => publicClient.readContract({ address: token, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] });
     const vouchers = await of(launch.voucher);
-    // Vouchers already redeemed stay redeemed after a reload, so redeeming is not offered a second time.
+    // Unwrapped vouchers that have left the wallet (redeemed, or sent elsewhere) stay gone after a reload, so redeeming
+    // is not offered a second time.
     const spent = vouchers === 0n && await isEmptied(sale.confidentialToken, wallet.address, await balanceHandle(sale.confidentialToken, wallet.address));
     setHeld({ vouchers, tokens: launch.stage === 1 ? await of(launch.token) : 0n, spent });
     setLeftover(await hasLeftover(wallet.address));
@@ -649,7 +650,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         </table>
       </div>
       {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from the stand-in launch.</p>}
-      {refunding && held.spent && <p className="banner done">Your vouchers were redeemed for WBNB.</p>}
+      {refunding && held.spent && <p className="banner done">No vouchers from this sale are left in this wallet, so it has nothing more to redeem.</p>}
       {launch.stage !== 0 && wonNothing && <p className="fine">Your bids won no vouchers, so there is nothing to redeem.</p>}
       <div className="actions">
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}

@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, gave
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -181,8 +181,8 @@ const checks = {
   },
 };
 
-// The launch never happens and anyone calls abort(): the page offers the raise back instead of a launch.
-checks.abort = async (page) => {
+/** A closed round that somebody aborted, with this wallet's vouchers claimed. Returns the Launcher's address. */
+async function aborted(page) {
   const hash = await round(page, ['1.5', '1', '2']);
   const launcher = hash.split('/').at(-1);
   await page.click('Close and settle');
@@ -197,8 +197,15 @@ checks.abort = async (page) => {
   for (const gone of ['Launch on the stand-in Portal', 'Unwrap the raise']) assert.equal(await offered(gone), false, `"${gone}" is offered after abort()`);
   await page.click('Claim vouchers and refund');
   await page.waitFor(`[...document.querySelectorAll('#mine tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'claims');
+  return launcher;
+}
+
+// The launch never happens and anyone calls abort(): the page offers the raise back instead of a launch.
+checks.abort = async (page) => {
+  const launcher = await aborted(page);
+  const offered = (text) => page.js(`[...document.querySelectorAll('button')].some((b) => b.innerText === ${JSON.stringify(text)})`);
   await page.click('Redeem vouchers for WBNB');
-  await page.seen('Your vouchers were redeemed');
+  await page.seen('No vouchers from this sale are left');
   assert.equal(await offered('Redeem vouchers for WBNB'), false, 'the button is still offered after redeeming');
   const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
   const abi = parseAbi(['function voucher() view returns (address)', 'function asset() view returns (address)', 'function balanceOf(address) view returns (uint256)']);
@@ -211,7 +218,7 @@ checks.abort = async (page) => {
   await page.cdp('Page.reload');
   await sleep(500);
   await page.connect();
-  await page.seen('Your vouchers were redeemed', 30_000);
+  await page.seen('No vouchers from this sale are left', 30_000);
   assert.equal(await offered('Redeem vouchers for WBNB'), false, 'the button is back after a reload');
 };
 
@@ -456,6 +463,31 @@ checks.stale = async (page) => {
   await page.js('window.__release()');
   await page.waitFor(`document.querySelectorAll('#mine tbody tr').length === 1`, 'the bid row');
   await page.done();
+};
+
+// Vouchers unwrapped and then sent elsewhere were not redeemed: the page must not say they were.
+// Last: it moves the chain 14 days on, which the checks that decrypt should not have to run after.
+checks.gave = async (page) => {
+  const launcher = await aborted(page);
+  const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
+  const abi = parseAbi(['function voucher() view returns (address)', 'function balanceOf(address) view returns (uint256)', 'function transfer(address,uint256) returns (bool)']);
+  const voucher = await client.readContract({ address: launcher, abi, functionName: 'voucher' });
+  const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
+  const held = () => client.readContract({ address: voucher, abi, functionName: 'balanceOf', args: [wallet] });
+  // Unwrap and receive go through; the approval is refused, so the plain vouchers stay in the wallet.
+  await page.js('window.__rejectTx = 3');
+  await page.click('Redeem vouchers for WBNB');
+  assert.match(await page.idle(), /reject|declined|refused|cancel/i);
+  const amount = await held();
+  assert.ok(amount > 0n, 'no plain vouchers arrived');
+  const data = encodeFunctionData({ abi, functionName: 'transfer', args: [accounts[7], amount] });
+  await rpc(RPC, 'eth_sendTransaction', [{ from: wallet, to: voucher, data }]);
+  assert.equal(await held(), 0n);
+  await page.cdp('Page.reload');
+  await sleep(500);
+  await page.connect();
+  await page.seen('No vouchers from this sale are left', 30_000);
+  assert.equal(await page.js(`document.body.innerText.includes('were redeemed for WBNB')`), false, 'transferred vouchers are called redeemed');
 };
 
 async function publicBalanceOfSaleToken(sale, wallet) {
