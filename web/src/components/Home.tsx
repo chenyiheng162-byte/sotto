@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { deployment, isLocal, txUrl } from '../lib/chain.ts';
-import { duration, errorText, tokensCompact, usd } from '../lib/format.ts';
+import { duration, tokensCompact, usd } from '../lib/format.ts';
 import { fewBidsLabel } from '../lib/page.ts';
 import { listSales, Phase, supply, type Sale } from '../lib/sale.ts';
 import { useNow } from './useNow.ts';
@@ -20,7 +20,7 @@ export function statusOf(sale: Sale, now: number): { text: string; tone: 'open' 
 
 export function Home() {
   const [sales, setSales] = useState<Sale[]>();
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
   const now = useNow();
   const isOpen = (s: Sale) => statusOf(s, now).tone === 'open';
@@ -33,9 +33,9 @@ export function Home() {
     setLoading(true);
     try {
       setSales(await listSales());
-      setError('');
-    } catch (e) {
-      setError(errorText(e));
+      setFailed(false);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -45,15 +45,14 @@ export function Home() {
   return (
     <>
       <section className="intro">
-        <h1>Bid what it’s worth to you. Your bid stays encrypted.</h1>
-        <p>
-          Sotto sells new tokens on {isLocal ? 'a local test chain' : 'BNB Chain testnet'} by sealed bid. Your price and budget are encrypted in your
-          browser and stay encrypted on chain. When the sale closes, every winner pays the same price, and three numbers
-          are published so anyone can check the pricing rule. With few bidders, those numbers can reveal one bidder’s
-          budget.
-        </p>
+        <h1>Bid on new tokens. Your bid stays encrypted.</h1>
+        <p>Sotto runs sealed-bid sales on {isLocal ? 'a local test chain' : 'BNB Chain testnet'}. Every winner pays the same price.</p>
         {!isLocal && <p><a className="cta" href="#/replay">Walk through a real sale, no wallet</a></p>}
         {!isLocal && <p className="try"><a href={DEMO}>Watch the demo (under 3 minutes, silent)</a></p>}
+        <p>
+          Your browser encrypts your price and budget. Both stay encrypted on chain. After closing, three numbers
+          let anyone check the pricing rule. With few bidders, those numbers can reveal one bidder’s budget.
+        </p>
         {(toTry || toCheck) && (
           <p className="try">
             <b>{isLocal ? 'Or try the local sales:' : 'Or try the live sales:'}</b>
@@ -84,13 +83,16 @@ export function Home() {
           </p>
         )}
         {!deployment && <p className="empty">The contracts are not deployed on this network yet.</p>}
-        {error && (
+        {failed && (
           <>
-            <p className="error">Could not load sales. {error}</p>
+            <p className="error" role="status">
+              Could not load sales. Check your connection and retry.
+              {!isLocal && <> You can still <a href="#/replay">walk through a recorded sale</a> without a wallet.</>}
+            </p>
             <p><button className="secondary" onClick={() => void load()} disabled={loading}>{loading ? 'Retrying…' : 'Retry'}</button></p>
           </>
         )}
-        {deployment && !sales && !error && <p className="empty">Loading sales…</p>}
+        {deployment && !sales && !failed && <p className="empty">Loading sales…</p>}
         {deployment && sales?.length === 0 && (
           <p className="empty">No sales yet. <a href="#/launch">Launch the first token</a>.</p>
         )}

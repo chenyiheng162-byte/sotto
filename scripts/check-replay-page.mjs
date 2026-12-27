@@ -21,6 +21,12 @@ const page = await open({ app, rpcUrl: 'http://127.0.0.1:9', address: `0x${'0'.r
 try {
   await page.go('#/');
   await page.seen('Walk through a real sale, no wallet', 20_000);
+  await page.js('document.fonts.ready.then(() => true)');
+  const resize = (width, height) => page.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await resize(320, 568);
+  assert.ok(await page.js(`document.querySelector('a[href="#/replay"]').getBoundingClientRect().bottom <= innerHeight`), 'replay link below the first screen');
+  assert.ok(await page.js('document.documentElement.scrollWidth') <= 320, 'the home page is too wide');
+  await resize(375, 740);
   // The two launches on testnet: linked from the home page, and the Flap page fits a phone.
   const launches = ['0x966571ea5f926c364db87449dcb99d5db67beaa4f3c4bba8ffcf6fd91698a4a9', '0x7dcbaf04944063030a63781df385fa42fd8e2d8b916d77898783875e79bdfa16'];
   const txLinks = () => page.js(`[...document.querySelectorAll('main a[href*="/tx/"]')].map((a) => a.href)`);
@@ -75,6 +81,12 @@ try {
   await page.click('Go to the live check');
   const top = `document.getElementById('check').getBoundingClientRect().top`;
   await page.waitFor(`${top} >= -1 && ${top} < 400`, 'the button at the top to lead to the checks', 10_000);
+
+  assert.equal(await page.js('document.activeElement.id'), 'check', 'the jump to the checks left keyboard focus behind');
+  for (const type of ['keyDown', 'keyUp']) {
+    await page.cdp('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  }
+  assert.equal(await page.js('document.activeElement.innerText'), 'Run the checks');
 
   /** `who` is the part that has to be named as the one that failed. */
   const notChecked = async (what, who) => {

@@ -68,7 +68,11 @@ export function Replay() {
           The data below was recorded from the chain. No wallet is needed and this page sends no transaction; you can
           check the certificate against the live chain in step 3. The transaction links open BscScan.
         </p>
-        <button type="button" className="secondary" onClick={() => document.getElementById('check')?.scrollIntoView({ block: 'start' })}>
+        <button type="button" className="secondary" onClick={() => {
+          const check = document.getElementById('check');
+          check?.focus({ preventScroll: true });
+          check?.scrollIntoView({ block: 'start' });
+        }}>
           Go to the live check
         </button>
         <p className="summary">
@@ -125,7 +129,7 @@ export function Replay() {
             highest price that sells everything.
           </p>
           <p><Tx hash={data.finalize.tx}>Settlement transaction</Tx>, {clock(data.finalize.time)}</p>
-          <h3 id="check">Check it now</h3>
+          <h3 id="check" tabIndex={-1}>Check it now</h3>
           <Audit load={load} shown={shown} />
         </li>
         <li className="panel">

@@ -65,6 +65,13 @@ void describe('When the node does not answer', () => {
     assert.match(page('Home.tsx'), /Showing the latest 12 sales/);
   });
 
+  void it('keeps the no-wallet replay available when the sales list fails', () => {
+    const home = page('Home.tsx');
+    const error = home.slice(home.indexOf('Could not load sales.'), home.indexOf('Retrying…'));
+    assert.ok(error.includes('href="#/replay"'), 'a failed list should lead to the recorded sale');
+    assert.ok(!error.includes('{error}'), 'the raw node error should stay off the page');
+  });
+
   void it('a sale or launch that cannot load keeps its heading, a way back and the retry note', () => {
     const sale = page('SalePage.tsx');
     assert.match(sale, /<h1>This sale<\/h1>/);
