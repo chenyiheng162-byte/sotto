@@ -112,6 +112,12 @@ describe('a wallet with no test BNB and a node that is down', () => {
     assert.match(errorText(new Error('The request took too long to respond.')), /node/);
     assert.match(errorText(new TypeError('Failed to fetch')), /Zama/);
   });
+  it('recognises a failed node read inside a generic contract error', () => {
+    const message = 'An unknown error occurred while executing the contract function "certificate".';
+    const wrapped = new Error(message, { cause: new TypeError('Failed to fetch') });
+    assert.match(errorText(wrapped), /connection/);
+    assert.equal(errorText(new Error(message)), message);
+  });
   it('says the node cannot be reached instead of "HTTP request failed."', () => {
     assert.match(errorText(new Error('HTTP request failed.\n\nURL: https://bsc-testnet.publicnode.com')), /Could not reach/);
   });

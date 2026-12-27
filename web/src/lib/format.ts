@@ -1,5 +1,7 @@
 import { formatUnits, parseUnits } from 'viem';
 
+import { isNodeFailure } from './page.js';
+
 export const USDC_DECIMALS = 6;
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 });
 const plain = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 });
@@ -43,6 +45,9 @@ export function errorText(error: unknown): string {
   const sent = /waiting for transaction with hash "(0x[0-9a-fA-F]+)"/.exec(text);
   if (sent) {
     return `Your transaction was sent but is not confirmed yet. Look it up on testnet.bscscan.com before pressing the button again: ${sent[1]}`;
+  }
+  if (/unknown error occurred while executing the contract function/i.test(text) && isNodeFailure(error)) {
+    return 'The chain did not respond. Check your connection and try again.';
   }
   if (/HTTP request failed|request took too long/i.test(text)) {
     return 'Could not reach the BSC testnet node. Check your connection, wait a moment, and try again.';

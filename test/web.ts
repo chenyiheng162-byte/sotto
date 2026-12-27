@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
+import { clear } from './model.js';
 import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, routeOf, shieldSteps, utcTime, voidReady, withNodeFallback } from '../web/src/lib/page.js';
 
 void describe('The few-bids warning on the home page', () => {
@@ -90,6 +91,19 @@ void describe('Retrying and stale results', () => {
     assert.equal(budgetProblem('', undefined), undefined);
     assert.match(budgetProblem('1,5', undefined)!, /Enter an amount/);
     assert.match(budgetProblem('0', 0n)!, /Enter an amount/);
+  });
+
+  void it('explains invalid BNB bids and avoids promising a minimum fill', () => {
+    assert.match(budgetProblem('0', 0n, 'BNB')!, /0\.0015/);
+    assert.match(budgetProblem('1,5', undefined, 'BNB')!, /Enter an amount/);
+    assert.equal(budgetProblem('0.0015', 1500n, 'BNB'), undefined);
+    const offer = { rung: 1, budget: 200n };
+    const sale = clear([1n, 2n], 100n, 1n, 0n, [offer, offer]);
+    assert.equal(offer.budget / sale.price, 100n);
+    assert.deepEqual(sale.fills[0], { spend: 100n, tokens: 50n, refund: 100n });
+    const bid = page('BidPanel.tsx');
+    assert.ok(!bid.includes('or more.'), 'an oversubscribed round may give a bidder less');
+    assert.ok(bid.includes('partial') && bid.includes('no tokens'));
   });
 
   void it('skips shield steps an earlier attempt already did', () => {

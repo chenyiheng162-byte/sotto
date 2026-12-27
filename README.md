@@ -78,9 +78,11 @@ from and what is new: [prior work](#prior-work-and-what-is-new). A short write-u
 | `D[k]`, total budget at rung `k` or higher | `D[k] ≥ lots × p[k]`: the whole supply sells at this price |
 | `D[k+1]`, total budget above rung `k` | `D[k+1] < lots × p[k+1]`: it would not sell at any higher price |
 
-The same numbers fix the allocation. Bids above `k` are filled first, bids at `k` share the rest pro rata, and bids
-below `k` are refunded. If demand never covers the supply, everyone is filled at the lowest price and unsold tokens go
-back to the issuer. If the raise is below the issuer's minimum, nothing is sold and every bid is refunded. "Run the checks" on a sale page repeats the verification in the browser with a fresh decryption.
+The same numbers fix the allocation. If bids above `k` cover the supply, they split it pro rata and bids at `k` get
+no tokens. Otherwise the higher bids fill first and bids at `k` share the rest pro rata. Bids below `k` are refunded.
+If demand never covers the supply, everyone is filled at the lowest price and unsold tokens go back to the issuer.
+If the raise is below the issuer's minimum, nothing is sold and every bid is refunded. "Run the checks" on a settled
+sale page repeats the verification in the browser with a fresh decryption.
 
 **What this checks, and what it does not.** Anyone can confirm that the contract applied its pricing and allocation rule
 to the three numbers. They are not an independent proof that the two totals are the true sums of the bids: the price and
@@ -110,11 +112,11 @@ Sotto does not protect against.
 
 ## Run it
 
-You need Node.js 22.23 or later. Nothing else: the local chain includes a mock FHEVM.
+Use Node.js 22.23.4 or later and npm 10 or later. Hardhat downloads Solidity 0.8.27 on the first build. The local chain includes a mock FHEVM.
 
 ```bash
 npm install && npm --prefix web install
-npm run compile && npm test        # 47 contract tests, 3 for the leak panel, 7 for the replay page and its checks, 3 for who can read a bid, 19 for a first-time visitor's wallet
+npm run compile && npm test        # contracts, replay, access, wallet and web tests
 npm run leakage                    # the seeded leakage table in docs/PRIVACY.md
 ```
 
@@ -140,7 +142,7 @@ npm run demo:testnet               # one real sale with four bidders, about 0.00
 npm run web                        # web app on BSC testnet
 ```
 
-The app works with any browser wallet. It can also create a throwaway test wallet in the browser, which needs a little
+The app discovers browser wallets through EIP-6963. It can also create a throwaway test wallet in the browser, which needs a little
 tBNB for gas.
 
 `node scripts/record-demo.mjs demo.mp4` records the [demo video](https://chenyiheng162-byte.github.io/sotto/demo.mp4) from the
@@ -285,7 +287,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 47 contract tests, including 25 random sales checked against an independent model in `model.ts` and 16 for the Flap Launcher; 3 for the leak panel; 7 for the replay page and its checks; 3 for who can read a bid; 19 for a first-time visitor's wallet |
+| `test/` | 47 contract tests, including 16 for the Flap Launcher and one that checks 25 random sales against `model.ts`. Also 3 tests for the leak panel, 7 for replay, 3 for bid access, 20 for wallets and 16 for web page behavior. |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup, video recorders, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |

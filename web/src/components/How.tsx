@@ -9,7 +9,8 @@ export function How() {
         wins pays that one price, even if they were willing to pay more.
       </p>
       <p>
-        Bids above the clearing price are filled first. Bids exactly at it share what is left in proportion to budget.
+        If bids above the clearing price cover the supply, they split it in proportion to budget and bids at that price
+        get nothing. Otherwise the higher bids fill first and bids at the clearing price split the rest by budget.
         Bids below it get everything back. If demand never covers the supply, everyone is filled at the lowest price and
         the unsold tokens go back to the issuer. If the raise would be below the minimum that the issuer set, nothing is
         sold and every bid is refunded.
@@ -32,8 +33,7 @@ export function How() {
       <h2>Why you can trust the result</h2>
       <p>
         After closing, three numbers are decrypted by the Zama key-management network and signed. The contract checks the
-        signatures and the pricing rule before it pays anyone: demand at the clearing rung covers the supply, and demand
-        one rung higher does not. Every sale page lets you repeat the check yourself.
+        signatures and the pricing rule before it pays anyone. You can repeat the check on a settled sale’s page.
       </p>
       <p>
         The check shows that the rule was applied to those numbers. That the two totals really are the sums of the bids

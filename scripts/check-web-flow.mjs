@@ -137,10 +137,12 @@ const checks = {
     await page.click('1,000');
     await checkPendingWrap(page);
     await page.done();
+    await page.type('#budget', '0');
+    await page.seen('Enter an amount such as 250');
     for (const [i, budget] of ['150', '200'].entries()) {
       await page.type('#budget', budget);
       // The first bid is held at the chain read: another price or amount must not look like part of it.
-      if (i === 0) await holdReads(page);
+      if (i === 0) await holdBid(page);
       await page.click('Seal bid');
       if (i === 0) {
         await checkPendingBid(page);
@@ -393,6 +395,11 @@ async function checkPendingWrap(page) {
   await page.js('window.__release()');
 }
 
+async function holdBid(page) {
+  await page.waitFor(`!document.querySelector('#budget').closest('form').querySelector('button.seal').disabled`, 'the balance to refresh');
+  await holdReads(page);
+}
+
 async function checkPendingBid(page) {
   assert.equal(await page.js(`document.querySelector('#budget').readOnly`), true, 'budget editable while checking the operator');
   assert.equal(await page.js(`document.querySelector('form button.seal').disabled`), true, 'a second bid can start during the chain read');
@@ -428,8 +435,10 @@ checks.stale = async (page) => {
   await page.click('Make 5 BNB confidential');
   await checkPendingWrap(page);
   await page.waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
+  await page.type('#budget', '0');
+  await page.seen('Enter an amount such as 0.0015');
   await page.type('#budget', '1.5');
-  await holdReads(page);
+  await holdBid(page);
   await page.click('Seal bid');
   await checkPendingBid(page);
   const note = () => page.js(`document.querySelector('#budget').closest('.panel').querySelector('p.fine').innerText`);

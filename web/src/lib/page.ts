@@ -57,9 +57,9 @@ export function decryptFailure(error: unknown, nodeAnswers: boolean): 'node' | '
 }
 
 /** Why a typed budget cannot be used, in the same words the bid panel uses. Empty is not an error yet. */
-export function budgetProblem(text: string, amount: bigint | undefined): string | undefined {
-  if (!text.trim()) return undefined;
-  return amount === undefined || amount === 0n ? 'Enter an amount such as 250 or 99.50.' : undefined;
+export function budgetProblem(text: string, amount: bigint | undefined, unit: 'USDC' | 'BNB' = 'USDC'): string | undefined {
+  if (!text.trim() || amount) return undefined;
+  return unit === 'BNB' ? 'Enter an amount such as 0.0015 BNB.' : 'Enter an amount such as 250 or 99.50.';
 }
 
 export type ShieldStep = 'mint' | 'approve' | 'wrap';

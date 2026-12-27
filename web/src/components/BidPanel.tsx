@@ -5,7 +5,7 @@ import { saleAbi, wrapperAbi } from '../lib/abi.ts';
 import { deployment, isLocal, publicClient } from '../lib/chain.ts';
 import { fheFor } from '../lib/fhe.ts';
 import { errorText, parseUsd, tokens, usd } from '../lib/format.ts';
-import { shieldSteps, type ShieldStep } from '../lib/page.ts';
+import { budgetProblem, shieldSteps, type ShieldStep } from '../lib/page.ts';
 import type { Sale } from '../lib/sale.ts';
 import { whenReady, write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
@@ -43,7 +43,8 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
   const price = sale.ladder[rung]!;
   const amount = parseUsd(budget);
-  const atLeast = amount === undefined ? undefined : (amount * sale.lotUnits) / price;
+  const problem = budgetProblem(budget, amount);
+  const fullAtLimit = amount === undefined ? undefined : (amount * sale.lotUnits) / price;
 
   if (!wallet) {
     return (
@@ -150,13 +151,16 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
         <p className="summary">
           {sealing ? (
             <>Sealing this bid: up to {usd(sealing.amount)} USDC with a limit of {usd(sealing.price)} per lot. Choosing another price now does not change it.</>
-          ) : amount && atLeast !== undefined ? (
-            <>If the final price is {usd(price)} or lower, you can get {tokens(atLeast)} {sale.symbol} or more. If it is higher, you get all {usd(amount)} back.</>
+          ) : amount && fullAtLimit !== undefined ? (
+            <>
+              If filled in full at your limit of {usd(price)} USDC per lot, your bid would buy {tokens(fullAtLimit)} {sale.symbol}.
+              You may get a partial fill or no tokens. Any unused budget comes back to you.
+            </>
           ) : (
             <>Your limit is {usd(price)} USDC per lot of {tokens(sale.lotUnits)} {sale.symbol}. Choose another price on the ladder.</>
           )}
         </p>
-        {budget !== '' && amount === undefined && <p className="error">Enter an amount such as 250 or 99.50.</p>}
+        {problem && <p className="error" role="alert">{problem}</p>}
         {amount !== undefined && handle !== zeroHash && balance === undefined && (
           <p className="fine">A bid above your private balance counts as zero and still costs gas. “Show my balance” checks it first.</p>
         )}

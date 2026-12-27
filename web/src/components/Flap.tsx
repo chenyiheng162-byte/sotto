@@ -10,7 +10,7 @@ import { duration, errorText, parseUsd, short, tokens, usd } from '../lib/format
 import {
   encodeForm, flap, FLAP_PORTAL, launcherAbi, listLaunchers, loadLaunch, portalAbi, readFlapTestnet, type Launch,
 } from '../lib/flap.ts';
-import { abortReady, graceEnds, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, shieldSteps, voidReady, type ShieldStep } from '../lib/page.ts';
+import { abortReady, budgetProblem, graceEnds, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, shieldSteps, voidReady, type ShieldStep } from '../lib/page.ts';
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
 import { afterSend } from '../lib/browserwallet.ts';
 import { assertCanPay, whenReady, write } from '../lib/tx.ts';
@@ -287,6 +287,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   const sealing = running && task?.name === 'bid' ? submitted : undefined;
   const { sale } = launch;
   const amount = parseUsd(budget); // confidential WBNB has six decimals too
+  const problem = budgetProblem(budget, amount, 'BNB');
   const pay = { address: flap!.cwbnb, abi: wrapperAbi } as const;
 
   const refresh = useCallback(async () => {
@@ -360,6 +361,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       <form onSubmit={submit}>
         <label htmlFor="budget">Most you want to spend, in BNB</label>
         <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} readOnly={!!sealing} onChange={(e) => setBudget(e.target.value)} />
+        {problem && <p className="error" role="alert">{problem}</p>}
         <button className="seal" disabled={running || (!!wallet && (!amount || !funded))}>{!wallet ? 'Connect wallet' : running ? 'Working…' : 'Seal bid'}</button>
       </form>
       <TaskView task={task} />
