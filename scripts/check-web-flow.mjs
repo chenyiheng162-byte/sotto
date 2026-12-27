@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -133,11 +133,27 @@ const checks = {
     await page.type('input[placeholder="MURMUR"]', 'MUR');
     await page.click('Open the sale');
     await page.seen('Place a sealed bid');
+    await holdReads(page);
     await page.click('1,000');
+    await checkPendingWrap(page);
     await page.done();
     for (const [i, budget] of ['150', '200'].entries()) {
       await page.type('#budget', budget);
+      // The first bid is held at the chain read: another price or amount must not look like part of it.
+      if (i === 0) await holdReads(page);
       await page.click('Seal bid');
+      if (i === 0) {
+        await checkPendingBid(page);
+        const summary = () => page.js(`document.querySelector('[aria-labelledby=bid-title] .summary').innerText`);
+        await page.waitFor(`!!document.querySelector('.task li.doing')`, 'the sealing steps');
+        const sealing = await summary();
+        assert.match(sealing, /^Sealing this bid: up to 150\.00 USDC with a limit of /);
+        await page.js(`document.querySelector('.ladder button[aria-pressed=false]').click()`);
+        await page.type('#budget', '9');
+        assert.equal(await summary(), sealing, 'the summary followed a change that does not reach the bid');
+        assert.equal(await page.js(`document.querySelector('#budget').value`), '150', 'the amount could be edited while sealing');
+        await page.js('window.__release()');
+      }
       await page.waitFor(`document.querySelectorAll('[aria-labelledby=mine-title] tbody tr').length === ${i + 1}`, 'the bid row');
       await page.done();
     }
@@ -361,6 +377,70 @@ checks.share = async (page) => {
   } finally {
     await reader.close();
   }
+};
+
+// Keep the first chain read pending, before a wallet could ask for a signature.
+async function holdReads(page) {
+  await page.js(`{
+    const real = window.fetch;
+    const gate = new Promise((resolve) => { window.__release = () => { window.fetch = real; resolve(); }; });
+    window.fetch = async (...args) => { await gate; return real(...args); };
+  } true`);
+}
+
+async function checkPendingWrap(page) {
+  assert.equal(await page.js(`document.querySelector('#budget').closest('.panel').querySelector('button.secondary').disabled`), true, 'a second wrap can start during the chain read');
+  await page.js('window.__release()');
+}
+
+async function checkPendingBid(page) {
+  assert.equal(await page.js(`document.querySelector('#budget').readOnly`), true, 'budget editable while checking the operator');
+  assert.equal(await page.js(`document.querySelector('form button.seal').disabled`), true, 'a second bid can start during the chain read');
+  assert.equal(await page.js(`document.querySelector('#budget').closest('.panel').querySelector('button.secondary').disabled`), true, 'a wrap can start during the chain read');
+}
+
+// Inputs changed while something is being encrypted: the page must not pass the old values off as the new ones.
+checks.stale = async (page) => {
+  await page.go('#/launch');
+  await page.type('input[placeholder="Murmur"]', 'Murmur');
+  await page.type('input[placeholder="MURMUR"]', 'MUR');
+  await page.click('Open the sale');
+  await page.seen('Place a sealed bid');
+  await page.click('Disconnect');
+  await page.seen('Try it without a wallet');
+  await holdReads(page);
+  await page.click('Encrypt only');
+  await page.waitFor(`!!document.querySelector('.task li.doing')`, 'the encryption step');
+  await page.type('#try-budget', '9');
+  await page.js('window.__release()');
+  await page.done();
+  assert.equal(await page.js(`!!document.querySelector('.sealed-result')`), false, 'a result for the old amount appeared');
+  await page.click('Encrypt only');
+  await page.waitFor(`!!document.querySelector('.sealed-result')?.innerText.includes('9.00 USDC')`, 'the result for the new amount');
+
+  // The Flap bid form, held at the chain read: another price must not look like part of the bid being sealed.
+  await page.connect();
+  await page.go('#/flap');
+  await page.click('Open the sealed round');
+  await page.seen('Place a sealed bid');
+  await page.waitFor(`location.hash.startsWith('#/flap/0x') && !!document.querySelector('#budget')`, 'the bid form');
+  await holdReads(page);
+  await page.click('Make 5 BNB confidential');
+  await checkPendingWrap(page);
+  await page.waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
+  await page.type('#budget', '1.5');
+  await holdReads(page);
+  await page.click('Seal bid');
+  await checkPendingBid(page);
+  const note = () => page.js(`document.querySelector('#budget').closest('.panel').querySelector('p.fine').innerText`);
+  await page.waitFor(`!!document.querySelector('.task li.doing')`, 'the sealing steps');
+  const sealing = await note();
+  assert.match(sealing, /^Sealing this bid: up to 1\.50 BNB with a limit of /);
+  await page.js(`document.querySelector('.ladder button[aria-pressed=false]').click()`);
+  assert.equal(await note(), sealing, 'the price shown followed a click that does not reach the bid');
+  await page.js('window.__release()');
+  await page.waitFor(`document.querySelectorAll('#mine tbody tr').length === 1`, 'the bid row');
+  await page.done();
 };
 
 async function publicBalanceOfSaleToken(sale, wallet) {

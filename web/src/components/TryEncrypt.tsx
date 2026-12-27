@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Address, Hex } from 'viem';
 
 import { isLocal } from '../lib/chain.ts';
@@ -20,26 +20,30 @@ export function TryEncrypt({ sale, rung }: { sale: Sale; rung: number }) {
   const amount = parseUsd(budget);
   const problem = budgetProblem(budget, amount);
   // A result belongs to the inputs it was made from: changing either takes it off the page.
-  useEffect(() => setResult(undefined), [rung, sale.address]);
+  // An encryption can run for minutes, so one that was started from earlier inputs must not arrive afterwards.
+  const inputs = useRef(0);
+  const drop = () => { inputs.current++; setResult(undefined); };
+  useEffect(drop, [rung, sale.address]);
 
   const encrypt = async () => {
     if (!amount) return;
-    setResult(undefined);
+    drop();
+    const turn = inputs.current;
     await run('try', [[isLocal ? 'Encrypt your price and budget in this browser (mock on this chain, nothing is downloaded)' : 'Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
       const fhe = await fheFor();
       const out = await fhe.encryptBid(sale.address, NOBODY, rung, amount);
-      setResult({ price: sale.ladder[rung]!, amount, ...out });
+      if (turn === inputs.current) setResult({ price: sale.ladder[rung]!, amount, ...out });
     }]]);
   };
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void encrypt(); }}>
       <label htmlFor="try-budget">Try it without a wallet: a budget in USDC</label>
-      <input id="try-budget" inputMode="decimal" autoComplete="off" value={budget} onChange={(e) => { setBudget(e.target.value); setResult(undefined); }} />
+      <input id="try-budget" inputMode="decimal" autoComplete="off" value={budget} onChange={(e) => { setBudget(e.target.value); drop(); }} />
       <p className="summary">Your limit is {usd(sale.ladder[rung]!)} USDC per lot. Choose another price on the ladder.</p>
       {problem && <p className="error">{problem}</p>}
       <button className="secondary" disabled={running || !amount}>{running ? 'Encrypting…' : 'Encrypt only'}</button>
-      <TaskView task={task} />
+      {(running || task?.error || result) && <TaskView task={task} />}
       {result && (
         <div className="sealed-result">
           <p>

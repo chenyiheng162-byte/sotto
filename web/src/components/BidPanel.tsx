@@ -28,6 +28,8 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState('');
   const { task, run, running } = useTask();
+  const [submitted, setSubmitted] = useState<{ amount: bigint; price: bigint }>();
+  const sealing = running && task?.name === 'bid' ? submitted : undefined;
 
   const refresh = useCallback(async () => {
     if (!wallet) return;
@@ -75,35 +77,40 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
   const shield = async (value: bigint) => {
     // A retry skips what an earlier attempt already did, so it never mints twice.
-    const [balance, allowance] = await Promise.all([
-      publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
-      publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, d.cusdc] }),
-    ]);
     const steps: Record<ShieldStep, [string, () => Promise<Hex>]> = {
       mint: ['Mint free test USDC', () => write(wallet, { address: d.usdc, abi: mintAbi, functionName: 'mint', args: [wallet.address, value] })],
       approve: ['Allow the private wrapper to take it', () => write(wallet, { address: d.usdc, abi: erc20Abi, functionName: 'approve', args: [d.cusdc, value] })],
       wrap: ['Turn it into private cUSDC', () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'wrap', args: [wallet.address, value] })],
     };
-    await run('shield', shieldSteps(balance, allowance, value).map((step) => steps[step]));
+    await run('shield', async () => {
+      const [balance, allowance] = await Promise.all([
+        publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
+        publicClient.readContract({ address: d.usdc, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, d.cusdc] }),
+      ]);
+      return shieldSteps(balance, allowance, value).map((step) => steps[step]);
+    });
     await refresh().catch(() => undefined);
   };
 
   const submit = async () => {
-    if (!amount) return;
-    const allowed = await publicOperator(wallet, sale.address);
-    let sealed: { rung: Hex; budget: Hex; proof: Hex };
-    const ok = await run('bid', [
-      ...(allowed ? [] : [[
-        'Let this sale collect your budget until it closes',
-        () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'setOperator', args: [sale.address, sale.closesAt] }),
-      ] as [string, () => Promise<Hex>]]),
-      [isLocal ? 'Encrypt your price and budget in this browser (mock on this chain, nothing is downloaded)' : 'Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
-        const fhe = await fheFor(wallet.client);
-        sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
-      }],
-      ['Submit the sealed bid', () =>
-        write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
-    ]);
+    if (!amount || running || handle === zeroHash || tooMuch) return;
+    const ok = await run('bid', async () => {
+      setSubmitted({ amount, price });
+      const allowed = await publicOperator(wallet, sale.address);
+      let sealed: { rung: Hex; budget: Hex; proof: Hex };
+      return [
+        ...(allowed ? [] : [[
+          'Let this sale collect your budget until it closes',
+          () => write(wallet, { address: d.cusdc, abi: wrapperAbi, functionName: 'setOperator', args: [sale.address, sale.closesAt] }),
+        ] as [string, () => Promise<Hex>]]),
+        [isLocal ? 'Encrypt your price and budget in this browser (mock on this chain, nothing is downloaded)' : 'Encrypt your price and budget in this browser (the first time downloads about 8 MB: usually under a minute, up to a few minutes on a slow connection)', async () => {
+          const fhe = await fheFor(wallet.client);
+          sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
+        }],
+        ['Submit the sealed bid', () =>
+          write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
+      ];
+    });
     if (ok) setBudget('');
     // Also after an error: a step before it may have landed, and the page must not offer it again.
     await refresh().catch(() => undefined);
@@ -139,9 +146,11 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
       )}
       <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <label htmlFor="budget">Most you want to spend, in USDC</label>
-        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="250" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder="250" value={budget} readOnly={!!sealing} onChange={(e) => setBudget(e.target.value)} />
         <p className="summary">
-          {amount && atLeast !== undefined ? (
+          {sealing ? (
+            <>Sealing this bid: up to {usd(sealing.amount)} USDC with a limit of {usd(sealing.price)} per lot. Choosing another price now does not change it.</>
+          ) : amount && atLeast !== undefined ? (
             <>If the final price is {usd(price)} or lower, you can get {tokens(atLeast)} {sale.symbol} or more. If it is higher, you get all {usd(amount)} back.</>
           ) : (
             <>Your limit is {usd(price)} USDC per lot of {tokens(sale.lotUnits)} {sale.symbol}. Choose another price on the ladder.</>

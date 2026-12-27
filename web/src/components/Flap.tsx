@@ -19,7 +19,7 @@ import type { Connected } from '../lib/wallet.ts';
 import { Ladder } from './Ladder.tsx';
 import { TaskView } from './TaskView.tsx';
 import { useNow } from './useNow.ts';
-import { useTask } from './useTask.ts';
+import { useTask, type Actions } from './useTask.ts';
 
 const DOCS = 'https://github.com/chenyiheng162-byte/sotto/blob/main/docs/FLAP.md';
 
@@ -265,7 +265,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
         <Ladder sale={sale} unit="BNB" picked={open ? rung : undefined} onPick={open ? setRung : undefined} />
         <div className="side">
           {open
-            ? <Bid launch={launch} rung={rung} wallet={wallet} connect={connect} onDone={refresh} />
+            ? <Bid key={wallet?.address} launch={launch} rung={rung} wallet={wallet} connect={connect} onDone={refresh} />
             : <Steps launch={launch} now={now} wallet={wallet} connect={connect} onDone={refresh} />}
         </div>
       </div>
@@ -283,6 +283,8 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   const [funded, setFunded] = useState(false);
   const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
+  const [submitted, setSubmitted] = useState<{ amount: bigint; price: bigint }>();
+  const sealing = running && task?.name === 'bid' ? submitted : undefined;
   const { sale } = launch;
   const amount = parseUsd(budget); // confidential WBNB has six decimals too
   const pay = { address: flap!.cwbnb, abi: wrapperAbi } as const;
@@ -298,35 +300,40 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   const shield = async () => {
     if (!wallet) return;
     // A retry skips what an earlier attempt already did, so it never wraps twice.
-    const [balance, allowance] = await Promise.all([
-      publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
-      publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, flap!.cwbnb] }),
-    ]);
     const steps: Record<ShieldStep, [string, () => Promise<Hex>]> = {
       // Wrapping is public, so it is done in a round amount and apart from any bid.
       mint: [`Wrap ${formatEther(SHIELD)} test BNB`, () => wrapNative(wallet, SHIELD)],
       approve: ['Allow the wrapper to take it', () => write(wallet, { address: flap!.wbnb, abi: erc20Abi, functionName: 'approve', args: [flap!.cwbnb, SHIELD] })],
       wrap: ['Make it confidential WBNB', () => write(wallet, { ...pay, functionName: 'wrap', args: [wallet.address, SHIELD] })],
     };
-    await run('shield', shieldSteps(balance, allowance, SHIELD).map((step) => steps[step]));
+    await run('shield', async () => {
+      const [balance, allowance] = await Promise.all([
+        publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'balanceOf', args: [wallet.address] }),
+        publicClient.readContract({ address: flap!.wbnb, abi: erc20Abi, functionName: 'allowance', args: [wallet.address, flap!.cwbnb] }),
+      ]);
+      return shieldSteps(balance, allowance, SHIELD).map((step) => steps[step]);
+    });
     await refresh().catch(() => undefined);
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!wallet) return connect();
-    if (!amount) return;
-    let sealed: { rung: Hex; budget: Hex; proof: Hex };
-    const allowed = await publicClient.readContract({ ...pay, functionName: 'isOperator', args: [wallet.address, sale.address] });
-    const ok = await run('bid', [
-      ...(allowed ? [] : [['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })]] as [string, () => Promise<Hex>][]),
-      [isLocal ? 'Encrypt price and budget (mock on this chain)' : 'Encrypt price and budget in this browser', async () => {
-        const fhe = await fheFor(wallet.client);
-        sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
-      }],
-      ['Submit the sealed bid', () =>
-        write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
-    ]);
+    if (!amount || !funded || running) return;
+    const ok = await run('bid', async () => {
+      setSubmitted({ amount, price: sale.ladder[rung]! });
+      const allowed = await publicClient.readContract({ ...pay, functionName: 'isOperator', args: [wallet.address, sale.address] });
+      let sealed: { rung: Hex; budget: Hex; proof: Hex };
+      return [
+        ...(allowed ? [] : [['Let this sale collect the budget', () => write(wallet, { ...pay, functionName: 'setOperator', args: [sale.address, sale.closesAt] })]] as [string, () => Promise<Hex>][]),
+        [isLocal ? 'Encrypt price and budget (mock on this chain)' : 'Encrypt price and budget in this browser', async () => {
+          const fhe = await fheFor(wallet.client);
+          sealed = await fhe.encryptBid(sale.address, wallet.address, rung, amount);
+        }],
+        ['Submit the sealed bid', () =>
+          write(wallet, { address: sale.address, abi: saleAbi, functionName: 'bid', args: [sealed.rung, sealed.budget, sealed.proof] })],
+      ];
+    });
     if (ok) setBudget('');
     onDone();
   };
@@ -334,7 +341,11 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
   return (
     <section className="panel">
       <h2>Place a sealed bid</h2>
-      <p className="fine">Limit {usd(sale.ladder[rung]!)} BNB per lot. Pick another price on the ladder.</p>
+      <p className="fine">
+        {sealing
+          ? `Sealing this bid: up to ${usd(sealing.amount)} BNB with a limit of ${usd(sealing.price)} per lot. Choosing another price now does not change it.`
+          : `Limit ${usd(sale.ladder[rung]!)} BNB per lot. Pick another price on the ladder.`}
+      </p>
       {wallet && (
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
@@ -348,7 +359,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       )}
       <form onSubmit={submit}>
         <label htmlFor="budget">Most you want to spend, in BNB</label>
-        <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <input id="budget" inputMode="decimal" autoComplete="off" placeholder={isLocal ? '1.5' : '0.0015'} value={budget} readOnly={!!sealing} onChange={(e) => setBudget(e.target.value)} />
         <button className="seal" disabled={running || (!!wallet && (!amount || !funded))}>{!wallet ? 'Connect wallet' : running ? 'Working…' : 'Seal bid'}</button>
       </form>
       <TaskView task={task} />
@@ -418,7 +429,7 @@ function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number 
   const { sale, address } = launch;
   const at = { address: sale.address, abi: saleAbi } as const;
   const launcher = { address, abi: launcherAbi } as const;
-  const act = async (name: string, steps: Parameters<typeof run>[1]) => {
+  const act = async (name: string, steps: Actions) => {
     if (!wallet) return connect();
     await run(name, steps);
     onDone();
@@ -428,7 +439,7 @@ function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number 
     let certificate: { values: bigint[]; proof: Hex };
     return act('settle', [
       ...(sale.phase === Phase.Bidding
-        ? [['Find the clearing price under encryption', () => write(wallet!, { ...at, functionName: 'close' })] as Parameters<typeof run>[1][number]]
+        ? [['Find the clearing price under encryption', () => write(wallet!, { ...at, functionName: 'close' })] as Actions[number]]
         : []),
       // With no bids there is nothing to certify: closing already ended the sale.
       ...(sale.bidCount === 0 ? [] : [['Decrypt the three public numbers', async () => {
@@ -439,7 +450,7 @@ function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number 
       ['Settle the sale with them', () => {
         const [r, demandAt, above] = certificate.values;
         return write(wallet!, { ...at, functionName: 'finalize', args: [Number(r), demandAt!, above!, certificate.proof] });
-      }]] as Parameters<typeof run>[1]),
+      }]] as Actions),
     ]);
   };
 
