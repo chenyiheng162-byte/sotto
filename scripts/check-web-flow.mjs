@@ -407,6 +407,18 @@ async function holdReads(page) {
   } true`);
 }
 
+// Keep the wallet's signature request unanswered; everything else goes through.
+async function holdSignature(page) {
+  await page.js(`{
+    const real = window.fetch;
+    const gate = new Promise((resolve) => { window.__release = () => { window.fetch = real; resolve(); }; });
+    window.fetch = async (...args) => {
+      if (String(args[1]?.body).includes('eth_signTypedData')) { window.__held = true; await gate; }
+      return real(...args);
+    };
+  } true`);
+}
+
 async function checkPendingWrap(page) {
   assert.equal(await page.js(`document.querySelector('#budget').closest('.panel').querySelector('button.secondary').disabled`), true, 'a second wrap can start during the chain read');
   await page.js('window.__release()');
@@ -430,6 +442,20 @@ checks.stale = async (page) => {
   await page.type('input[placeholder="MURMUR"]', 'MUR');
   await page.click('Open the sale');
   await page.seen('Place a sealed bid');
+  // A balance decrypted slowly, with more wrapped meanwhile: the old figure must not be shown as the new balance.
+  await page.click('1,000');
+  await page.done();
+  const balance = () => page.js(`document.querySelector('[aria-labelledby=bid-title] .balance').innerText`);
+  await holdSignature(page);
+  await page.click('Show my balance');
+  await page.waitFor(`window.__held === true`, 'the signature request');
+  await page.click('1,000');
+  await page.done();
+  await page.js('window.__release()');
+  await page.waitFor(`!document.querySelector('[aria-labelledby=bid-title] .balance').innerText.includes('Decrypting')`, 'the decryption');
+  assert.doesNotMatch(await balance(), /1,000\.00/, 'the balance from before the second wrap is shown');
+  await page.click('Show my balance');
+  await page.waitFor(`document.querySelector('[aria-labelledby=bid-title] .balance').innerText.includes('2,000.00')`, 'the new balance');
   await page.click('Disconnect');
   await page.seen('Try it without a wallet');
   await holdReads(page);

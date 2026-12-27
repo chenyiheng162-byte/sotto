@@ -24,7 +24,9 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
   const d = deployment!;
   const [budget, setBudget] = useState('');
   const [handle, setHandle] = useState<Hex>(zeroHash);
-  const [balance, setBalance] = useState<bigint>();
+  // Kept with the handle it was decrypted from: a slow answer must not pass for the balance after another wrap.
+  const [decrypted, setDecrypted] = useState<{ handle: Hex; value: bigint }>();
+  const balance = decrypted?.handle === handle ? decrypted.value : undefined;
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState('');
   const { task, run, running } = useTask();
@@ -33,11 +35,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
   const refresh = useCallback(async () => {
     if (!wallet) return;
-    const h = await publicBalance(wallet);
-    setHandle((old) => {
-      if (old !== h) setBalance(undefined);
-      return h;
-    });
+    setHandle(await publicBalance(wallet));
   }, [wallet]);
   useEffect(() => void refresh().catch(() => undefined), [refresh]);
 
@@ -68,7 +66,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
     try {
       const fhe = await fheFor(wallet.client);
       const out = await whenReady(() => fhe.decryptMine([{ handle, contract: d.cusdc }]), 5);
-      setBalance(out[handle]);
+      setDecrypted({ handle, value: out[handle]! });
     } catch (e) {
       setReadError(errorText(e));
     } finally {
