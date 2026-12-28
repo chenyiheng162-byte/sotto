@@ -309,6 +309,35 @@ void describe('SottoSale: attacks and lifecycle', async () => {
     assert.equal(await ctx.balance(ctx.cusdc, bob.account.address), before);
   });
 
+  void it('keeps the supply where it is unless the sale has failed', async () => {
+    const { sale, token } = await launch(base);
+    const held = await token.read.balanceOf([sale.address]);
+    await fund(bob, USDC(100), sale.address);
+    await bid(sale, bob, 0, USDC(100));
+    const refused = () => viem.assertions.revertWithCustomError(sale.write.reclaimSupply(), sale, 'WrongPhase');
+    await refused(); // bidding
+    await skipToClose(sale);
+    await sale.write.close();
+    await refused(); // clearing
+    assert.equal(await token.read.balanceOf([sale.address]), held);
+    const c = await openCertificate(sale);
+    await sale.write.finalize([c.rung, c.at, c.above, c.proof]);
+    await refused(); // settled
+  });
+
+  void it('voids a sale nobody closed, after the grace period, with full refunds', async () => {
+    const { sale } = await launch(base);
+    await fund(bob, USDC(55), sale.address);
+    const before = await ctx.balance(ctx.cusdc, bob.account.address);
+    await bid(sale, bob, 0, USDC(55));
+    await skipToClose(sale);
+    await viem.assertions.revertWithCustomError(sale.write.voidStale(), sale, 'TooEarly');
+    await networkHelpers.time.increase(7 * 24 * 3600);
+    await sale.write.voidStale({ account: carol.account });
+    await sale.write.claim([0n]);
+    assert.equal(await ctx.balance(ctx.cusdc, bob.account.address), before);
+  });
+
   void it('rejects bad terms', async () => {
     const bad = [
       { ladder: [USDC(1)] },

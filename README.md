@@ -287,7 +287,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 47 contract tests, including 16 for the Flap Launcher and one that checks 25 random sales against `model.ts`. Also 3 tests for the leak panel, 7 for replay, 3 for bid access, 20 for wallets and 16 for web page behavior. |
+| `test/` | 49 contract tests, including 16 for the Flap Launcher and one that checks 25 random sales against `model.ts`. Also 3 tests for the leak panel, 7 for replay, 3 for bid access, 20 for wallets and 16 for web page behavior. |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup, video recorders, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
