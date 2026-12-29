@@ -120,6 +120,7 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 .panel > form, .panel > .balance, .panel > .task, .panel > .scroll, .panel > .checks, .panel > .outcome, .panel > .panel-head, .panel > details { width: 100%; justify-self: stretch; }
 .panel form { display: grid; gap: 0.6rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .panel form input { font-size: 1.35rem; font-family: var(--mono); }
+.side > * + * { margin-top: clamp(1.25rem, 3vw, 2.5rem); }
 .wide { margin-top: clamp(1.25rem, 3vw, 2.5rem); }
 .wide video { display: block; width: 100%; max-width: 56rem; margin: 0.75rem 0 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
 .panel-head, .balance { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.4rem; }
@@ -171,8 +172,8 @@ button.choice:hover:not(:disabled) { background: #fff; border-color: var(--ink);
 table { border-collapse: collapse; width: 100%; }
 th { text-align: left; font-weight: 500; font-size: 0.875rem; color: var(--soft); }
 th, td { padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.check-address { width: 100%; }
-.check-address input { flex: 1; min-width: 0; }
+.check-address { width: 100%; flex-wrap: wrap; }
+.check-address input { flex: 1 1 16rem; min-width: 0; }
 .access .all, .access .some { color: var(--proof); font-weight: 550; }
 .access .none { color: var(--soft); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }

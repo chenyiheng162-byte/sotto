@@ -163,6 +163,12 @@ const checks = {
     await page.go(await page.js('location.hash'));
     await page.click('Settle this sale');
     await page.seen('Every winner pays this price');
+    // The settled page stacks two panels beside the ladder: they must not run into each other.
+    const gap = await page.js(`(() => {
+      const [first, second] = [...document.querySelectorAll('.side > .panel')].map((p) => p.getBoundingClientRect());
+      return second.top - first.bottom;
+    })()`);
+    assert.ok(gap >= 16, `the result panels are ${gap}px apart`);
     await page.click('Claim tokens and refund');
     await page.waitFor(`[...document.querySelectorAll('[aria-labelledby=mine-title] tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'claims');
     await page.click('Show my bids');
@@ -380,6 +386,12 @@ checks.share = async (page) => {
     await page.go(hash);
     await page.click('Settle this sale');
     await page.seen('Every winner pays this price');
+    // The settled page stacks two panels beside the ladder: they must not run into each other.
+    const gap = await page.js(`(() => {
+      const [first, second] = [...document.querySelectorAll('.side > .panel')].map((p) => p.getBoundingClientRect());
+      return second.top - first.bottom;
+    })()`);
+    assert.ok(gap >= 16, `the result panels are ${gap}px apart`);
     await page.click('Claim tokens and refund');
     await page.waitFor(`document.querySelector('[aria-labelledby=mine-title] tbody tr')?.innerText.includes('Claimed')`, 'the claim');
     await visit();
