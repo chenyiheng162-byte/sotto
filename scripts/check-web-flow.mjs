@@ -72,8 +72,15 @@ const checks = {
     await page.seen('went into the pool');
     await page.click('Claim vouchers and refund');
     await page.waitFor(`[...document.querySelectorAll('#mine tbody tr')].every((r) => r.innerText.includes('Claimed'))`, 'claims');
+    // A slow decryption says so and cannot be started twice; afterwards the button has nothing left to do.
+    const show = () => page.js(`(() => { const b = document.querySelector('#mine .panel-head button'); return b ? [b.innerText, b.disabled] : null; })()`);
+    await holdSignature(page);
     await page.click('Show my bids');
+    await page.waitFor(`window.__held === true`, 'the signature request');
+    assert.deepEqual(await show(), ['Decrypting…', true], 'a second decryption can start while one is running');
+    await page.js('window.__release()');
     await page.waitFor(`!document.querySelector('#mine .redacted')`, 'decrypted fills');
+    assert.equal(await show(), null, 'the show button stays after the bids are shown');
     await page.click('Redeem for the token');
     await page.seen('You hold');
     // The second step is refused: the button stays, to finish it. Once everything is out it is not offered again.

@@ -17,6 +17,7 @@ import { assertCanPay, whenReady, write } from '../lib/tx.ts';
 import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { Ladder } from './Ladder.tsx';
+import { useReveal } from './BidTable.tsx';
 import { TaskView } from './TaskView.tsx';
 import { useNow } from './useNow.ts';
 import { useTask, type Actions } from './useTask.ts';
@@ -555,9 +556,9 @@ function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number 
 
 /** The bidder's own view: decrypt, claim, unwrap the voucher, redeem it for the Flap token. */
 function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[]; wallet: Connected; onDone: () => void }) {
-  const [clear, setClear] = useState<Record<Hex, bigint>>({});
+  // Shared with the sale page: while a decryption runs the button says so and cannot ask for a second signature.
+  const { clear, reading, error, reveal, hidden } = useReveal(launch.sale, bids, wallet);
   const [held, setHeld] = useState<{ vouchers: bigint; tokens: bigint; spent: boolean }>({ vouchers: 0n, tokens: 0n, spent: false });
-  const [error, setError] = useState('');
   const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
   const { sale, address } = launch;
@@ -578,17 +579,6 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     setLeftover(await hasLeftover(wallet.address));
   }, [launch, wallet]);
   useEffect(() => void balances().catch(() => undefined), [balances]);
-
-  const reveal = async () => {
-    setError('');
-    try {
-      const fhe = await fheFor(wallet.client);
-      const handles = bids.flatMap((b) => [b.rung, b.budget, b.spend, b.tokens]).filter((h) => BigInt(h) !== 0n);
-      setClear(await whenReady(() => fhe.decryptMine(handles.map((handle) => ({ handle, contract: sale.address }))), 8));
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
 
   const claim = async () => {
     await run('claim', unclaimed.map((b) => [`Claim bid ${Number(b.id) + 1}`, () =>
@@ -629,7 +619,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     <section className="panel wide" id="mine">
       <div className="panel-head">
         <h2>Your bids</h2>
-        <button className="secondary" onClick={reveal}>Show my bids</button>
+        {hidden && <button className="secondary" onClick={reveal} disabled={reading}>{reading ? 'Decrypting…' : 'Show my bids'}</button>}
       </div>
       {error && <p className="error">{error}</p>}
       <div className="scroll">
