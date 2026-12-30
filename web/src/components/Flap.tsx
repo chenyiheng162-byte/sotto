@@ -14,7 +14,7 @@ import { abortReady, budgetProblem, graceEnds, LAUNCH_GRACE_SECONDS, SETTLE_GRAC
 import { myBids, Phase, type MyBid } from '../lib/sale.ts';
 import { afterSend } from '../lib/browserwallet.ts';
 import { assertCanPay, whenReady, write } from '../lib/tx.ts';
-import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
+import { balanceHandle, finishUnwrap, hasLeftover, isEmptied, rememberEmptied, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { Ladder } from './Ladder.tsx';
 import { useReveal } from './BidTable.tsx';
@@ -303,7 +303,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
     if (!wallet) return;
     const handle = await publicClient.readContract({ ...pay, functionName: 'confidentialBalanceOf', args: [wallet.address] });
     setFunded(handle !== zeroHash);
-    setLeftover(await hasLeftover(wallet.address));
+    setLeftover(await hasLeftover(flap!.cwbnb, wallet.address));
   }, [wallet]);
   useEffect(() => void refresh().catch(() => undefined), [refresh]);
 
@@ -388,35 +388,6 @@ async function wrapNative(wallet: Connected, value: bigint): Promise<Hex> {
   const receipt = await afterSend(hash, () => publicClient.waitForTransactionReceipt({ hash }));
   if (receipt.status !== 'success') throw new Error('The transaction was mined but reverted.');
   return hash;
-}
-
-// Unwrapping everything leaves a new, encrypted zero behind, which looks like any other balance on chain. The handle it
-// leaves is remembered with its request, and while the balance is still that handle nothing is left to unwrap.
-const emptied = new Map<string, string>();
-const emptiedKey = (wrapper: Address, holder: Address) => `sotto.emptied.${chain.id}.${wrapper}.${holder}`;
-const balanceHandle = (wrapper: Address, holder: Address) =>
-  publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [holder] });
-
-async function rememberEmptied(wrapper: Address, holder: Address, request: Hex) {
-  const handle = await balanceHandle(wrapper, holder).catch(() => undefined);
-  if (!handle) return;
-  emptied.set(emptiedKey(wrapper, holder), `${handle}:${request}`);
-  try { localStorage.setItem(emptiedKey(wrapper, holder), `${handle}:${request}`); } catch { /* storage is blocked */ }
-}
-
-/** Whether this browser saw `handle` left by an unwrap of everything, and that unwrap has since arrived. */
-async function isEmptied(wrapper: Address, holder: Address, handle: Hex): Promise<boolean> {
-  let saved = emptied.get(emptiedKey(wrapper, holder));
-  try { saved ??= localStorage.getItem(emptiedKey(wrapper, holder)) ?? undefined; } catch { /* storage is blocked */ }
-  const [left, request] = saved?.split(':') ?? [];
-  if (left !== handle) return false;
-  // Until the plain amount has arrived, the button is still what finishes it.
-  return await publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'unwrapRequester', args: [request as Hex] }) === zeroAddress;
-}
-
-async function hasLeftover(holder: Address): Promise<boolean> {
-  const handle = await balanceHandle(flap!.cwbnb, holder);
-  return handle !== zeroHash && !await isEmptied(flap!.cwbnb, holder, handle);
 }
 
 /** Turns the wallet's leftover confidential WBNB back into WBNB. The amount becomes public. */
@@ -584,7 +555,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     // is not offered a second time.
     const spent = vouchers === 0n && await isEmptied(sale.confidentialToken, wallet.address, await balanceHandle(sale.confidentialToken, wallet.address));
     setHeld({ vouchers, tokens: launch.stage === 1 ? await of(launch.token) : 0n, spent });
-    setLeftover(await hasLeftover(wallet.address));
+    setLeftover(await hasLeftover(flap!.cwbnb, wallet.address));
   }, [launch, wallet]);
   useEffect(() => void balances().catch(() => undefined), [balances]);
 

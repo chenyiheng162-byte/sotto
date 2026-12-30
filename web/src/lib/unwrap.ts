@@ -1,7 +1,7 @@
 // Unwrapping takes two transactions, with a public decryption between them. If the second one was refused or failed, the
 // open request is found again and finished instead of starting over. Anyone can move a Flap raise along, so the request
 // may come from another browser: it is looked up on chain, and also remembered here for when it is too old for that.
-import { parseEventLogs, zeroAddress, type Address, type Hex } from 'viem';
+import { parseEventLogs, zeroAddress, zeroHash, type Address, type Hex } from 'viem';
 
 import { wrapperAbi } from './abi.ts';
 import { chain, isLocal, publicClient } from './chain.ts';
@@ -64,4 +64,34 @@ export async function finishUnwrap(wallet: Connected, wrapper: Address, holder: 
   const tx = await write(wallet, { address: wrapper, abi: wrapperAbi, functionName: 'finalizeUnwrap', args: [id, values[0]!, proof] });
   storage((s) => s.removeItem(key(wrapper, holder)));
   return tx;
+}
+
+// Unwrapping everything leaves a new, encrypted zero behind, which looks like any other balance on chain. The handle it
+// leaves is remembered with its request, and while the balance is still that handle nothing is left to unwrap.
+const emptied = new Map<string, string>();
+const emptiedKey = (wrapper: Address, holder: Address) => `sotto.emptied.${chain.id}.${wrapper}.${holder}`;
+export const balanceHandle = (wrapper: Address, holder: Address) =>
+  publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'confidentialBalanceOf', args: [holder] });
+
+export async function rememberEmptied(wrapper: Address, holder: Address, request: Hex) {
+  const handle = await balanceHandle(wrapper, holder).catch(() => undefined);
+  if (!handle) return;
+  emptied.set(emptiedKey(wrapper, holder), `${handle}:${request}`);
+  try { localStorage.setItem(emptiedKey(wrapper, holder), `${handle}:${request}`); } catch { /* storage is blocked */ }
+}
+
+/** Whether this browser saw `handle` left by an unwrap of everything, and that unwrap has since arrived. */
+export async function isEmptied(wrapper: Address, holder: Address, handle: Hex): Promise<boolean> {
+  let saved = emptied.get(emptiedKey(wrapper, holder));
+  try { saved ??= localStorage.getItem(emptiedKey(wrapper, holder)) ?? undefined; } catch { /* storage is blocked */ }
+  const [left, request] = saved?.split(':') ?? [];
+  if (left !== handle) return false;
+  // Until the plain amount has arrived, the button is still what finishes it.
+  return await publicClient.readContract({ address: wrapper, abi: wrapperAbi, functionName: 'unwrapRequester', args: [request as Hex] }) === zeroAddress;
+}
+
+/** Whether there may be a confidential balance left to unwrap. */
+export async function hasLeftover(wrapper: Address, holder: Address): Promise<boolean> {
+  const handle = await balanceHandle(wrapper, holder);
+  return handle !== zeroHash && !await isEmptied(wrapper, holder, handle);
 }

@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isAddress, zeroHash, type Address, type Hex } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
 import { publicClient } from '../lib/chain.ts';
 import { isSet, Phase, type MyBid, type Sale } from '../lib/sale.ts';
 import { write } from '../lib/tx.ts';
-import { finishUnwrap, requestUnwrap } from '../lib/unwrap.ts';
+import { finishUnwrap, hasLeftover, rememberEmptied, requestUnwrap } from '../lib/unwrap.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { BidTable, useReveal } from './BidTable.tsx';
 import { TaskView } from './TaskView.tsx';
@@ -17,14 +17,24 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
   const { clear, reading, error, reveal, hidden } = useReveal(sale, bids, wallet);
   const [viewer, setViewer] = useState('');
   const { task, run, running } = useTask();
-  // Set once the whole balance has left the private token, for this sale and wallet. The balance itself is encrypted,
-  // so without this the button would stay and a second press would pay gas to unwrap nothing.
-  const [unwrapped, setUnwrapped] = useState('');
+  // The sale and wallet that have private tokens to unwrap. The balance is encrypted, so an emptied one is known only from
+  // what this browser remembers of the unwrap that emptied it.
+  const [unwrappable, setUnwrappable] = useState('');
   const holder = `${sale.address}:${wallet.address}`;
-  if (bids.length === 0) return null;
-
   const over = sale.phase === Phase.Settled || sale.phase === Phase.Failed;
   const unclaimed = bids.filter((b) => !b.claimed);
+  const claimed = sale.phase === Phase.Settled && bids.length > 0 && unclaimed.length === 0;
+  useEffect(() => {
+    if (!claimed) return;
+    let current = true;
+    hasLeftover(sale.confidentialToken, wallet.address).then(
+      (left) => { if (current) setUnwrappable(left ? holder : ''); },
+      // Not knowing must not take the button away.
+      () => { if (current) setUnwrappable(holder); },
+    );
+    return () => { current = false; };
+  }, [claimed, sale.confidentialToken, wallet.address, holder]);
+  if (bids.length === 0) return null;
 
   const claim = async () => {
     await run('claim', unclaimed.map((b) => [
@@ -46,11 +56,13 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
           return write(wallet, { ...token, functionName: 'unwrap', args: [wallet.address, wallet.address, balance] });
         });
         request = id;
+        // Only a request sent just now took the whole balance; an older one may have left something behind.
+        if (tx) await rememberEmptied(token.address, wallet.address, id);
         return tx;
       }],
       [`Receive ${sale.symbol}`, () => finishUnwrap(wallet, token.address, wallet.address, request)],
     ]);
-    if (ok) setUnwrapped(holder);
+    if (ok) setUnwrappable('');
   };
 
   const grant = async () => {
@@ -80,7 +92,7 @@ export function MyBids({ sale, bids, wallet, onDone, onShared }: Props) {
             {sale.phase === Phase.Failed ? 'Claim my refund' : 'Claim tokens and refund'}
           </button>
         )}
-        {sale.phase === Phase.Settled && unclaimed.length === 0 && unwrapped !== holder && (
+        {claimed && unwrappable === holder && (
           <button className="secondary" onClick={unwrap} disabled={running}>Unwrap to public {sale.symbol}</button>
         )}
       </div>

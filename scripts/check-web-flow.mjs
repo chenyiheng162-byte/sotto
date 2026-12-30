@@ -198,13 +198,21 @@ const checks = {
     await page.js('window.__rejectTx = 2');
     await page.click('Unwrap to public');
     assert.match(await page.idle(), /reject|declined|refused|cancel/i);
-    await page.js('localStorage.clear()');
+    // Without the saved request it is looked up on chain.
+    await page.js(`Object.keys(localStorage).filter((k) => k.startsWith('sotto.unwrap.')).forEach((k) => localStorage.removeItem(k))`);
     await page.click('Unwrap to public');
     await page.done(30_000);
     const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
     const sale = (await page.js('location.hash')).split('/').at(-1);
     assert.ok(await publicBalanceOfSaleToken(sale, wallet) > 0n, 'the tokens did not arrive in the wallet');
     assert.equal(await page.has('Unwrap to public MUR'), false, 'the unwrap button is still offered after everything was unwrapped');
+    // A reload forgets what the page saw: it must still not offer to unwrap an empty balance.
+    await page.cdp('Page.reload');
+    await sleep(500);
+    await page.connect();
+    await page.waitFor(`[...document.querySelectorAll('[aria-labelledby=mine-title] tbody tr')].filter((r) => r.innerText.includes('Claimed')).length === 2`, 'the bids after a reload');
+    await sleep(3000);
+    assert.equal(await page.has('Unwrap to public MUR'), false, 'the unwrap button is back after a reload');
   },
 };
 
