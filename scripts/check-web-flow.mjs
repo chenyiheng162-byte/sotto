@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, gave, void
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, race, unread, gave, void
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -137,8 +137,14 @@ const checks = {
     await page.js('window.__rejectTx = 2');
     await page.click('Redeem for the token');
     assert.match(await page.idle(), /reject|declined|refused|cancel/i);
+    // Finish the unwrap, then refuse the approval: trying again must not pay to unwrap the empty balance.
+    await page.js('window.__rejectTx = 2');
+    await page.click('Redeem for the token');
+    await page.waitFor(`document.querySelectorAll('#mine .task li').length === 4 && !!document.querySelector('#mine .task .error')`, 'the refused approval');
     await page.click('Redeem for the token');
     await page.seen('You hold', 30_000);
+    await page.waitFor(`!document.querySelector('#mine .task li.doing')`, 'the last step');
+    assert.equal(await page.js(`document.querySelectorAll('#mine .task li').length`), 2, 'the empty balance was unwrapped again');
   },
 
   // The plain Sotto sale page: its own Settle, Claim and Unwrap buttons, on a sale opened and bid on from the site.
@@ -522,6 +528,62 @@ checks.stale = async (page) => {
   await page.done();
 };
 
+// Somebody else's launch lands first: the page must open the one this wallet created.
+checks.race = async (page) => {
+  await page.go('#/flap');
+  await page.js(`{
+    const real = window.fetch;
+    window.fetch = async (url, init) => {
+      const body = String(init?.body);
+      if (body.includes('eth_sendTransaction')) {
+        window.fetch = real;
+        const call = JSON.parse(body);
+        call.params[0] = { ...call.params[0], from: ${JSON.stringify(accounts.at(-3))} };
+        await real(url, { ...init, body: JSON.stringify(call) });
+      }
+      return real(url, init);
+    };
+  } true`);
+  await page.click('Open the sealed round');
+  await page.seen('Place a sealed bid');
+  await page.waitFor(`location.hash.startsWith('#/flap/0x')`, 'the new launch');
+  const client = createPublicClient({ chain: hardhat, transport: http(RPC) });
+  const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
+  const events = await client.getLogs({
+    event: parseAbi(['event LauncherOpened(address indexed creator, address indexed sale, address indexed voucher)'])[0],
+    fromBlock: 0n,
+  });
+  assert.equal(events.at(-2).args.creator.toLowerCase(), accounts.at(-3).toLowerCase(), 'the other launch did not land first');
+  assert.equal(events.at(-1).args.creator.toLowerCase(), wallet.toLowerCase());
+  assert.equal((await page.js('location.hash')).split('/').at(-1).toLowerCase(), events.at(-1).address.toLowerCase(), 'the page opened another launch');
+};
+
+// The node stops answering what the sale owes the Launcher: that is not the same as owing nothing.
+checks.unread = async (page) => {
+  await round(page, ['1']);
+  await page.click('Close and settle');
+  await page.seen('Every winner pays this price');
+  await page.seen('The sale owes the Launcher');
+  const selector = encodeFunctionData({ abi: parseAbi(['function proceeds() view returns (uint256)']), functionName: 'proceeds' });
+  await page.js(`{
+    const real = window.fetch;
+    window.__unread = 0;
+    window.fetch = async (url, init) => {
+      const body = String(init?.body);
+      if (body.includes('${selector}')) {
+        window.__unread++;
+        const { id } = JSON.parse(body);
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32005, message: 'rate limit exceeded' } }), { headers: { 'content-type': 'application/json' } });
+      }
+      return real(url, init);
+    };
+  } true`);
+  await page.waitFor(`window.__unread > 0`, 'the next poll', 20_000);
+  await page.seen('Could not refresh.', 30_000);
+  assert.equal(await page.js(`document.body.innerText.includes('The Launcher holds')`), false, 'an unread debt is shown as paid');
+  await page.seen('The sale owes the Launcher');
+};
+
 // Vouchers unwrapped and then sent elsewhere were not redeemed: the page must not say they were.
 // Last: it moves the chain 14 days on, which the checks that decrypt should not have to run after.
 checks.gave = async (page) => {
@@ -583,10 +645,13 @@ try {
   start(new URL('web/', root), ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5199', '--strictPort'], { VITE_CHAIN: 'local' });
   await up(() => fetch(APP), 'the web server');
   accounts = await rpc(RPC, 'eth_accounts');
-  for (const [i, [name, check]] of Object.entries(checks).entries()) {
+  // Twenty accounts are not enough for one each from 9 up: these two use low ones, which nothing else holds.
+  const spare = { race: 1, unread: 2 };
+  const rest = Object.keys(checks).filter((name) => !(name in spare));
+  for (const [name, check] of Object.entries(checks)) {
     if (only.length && !only.includes(name)) continue;
     // A fresh browser and a fresh account for each check.
-    const page = await open({ app: APP, rpcUrl: RPC, address: accounts[9 + i] });
+    const page = await open({ app: APP, rpcUrl: RPC, address: accounts[spare[name] ?? 9 + rest.indexOf(name)] });
     try {
       await page.go('#/flap');
       await page.connect();

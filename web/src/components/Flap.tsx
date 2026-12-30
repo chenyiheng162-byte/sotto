@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, zeroAddress, zeroHash, type Address, type Hex,
+  bytesToHex, erc20Abi, formatEther, formatUnits, parseEther, parseEventLogs, zeroAddress, zeroHash, type Address, type Hex,
 } from 'viem';
 
 import { saleAbi, wrapperAbi } from '../lib/abi.ts';
@@ -172,9 +172,11 @@ function Create({ wallet, connect }: { wallet?: Connected; connect: () => void }
     const ok = await run('create', [['Create the Launcher through the Portal', async () => {
       const closesAt = (await publicClient.getBlock()).timestamp + 3600n;
       const args = [flap!.factory, encodeForm({ name: name.trim(), symbol: symbol.toUpperCase(), floorRaise: FLOOR, ceilingRaise: CEILING, closesAt })] as const;
-      const call = { address: flap!.portal, abi: portalAbi, functionName: 'newLauncher', args } as const;
-      launcher = (await publicClient.simulateContract({ ...call, account: wallet.address })).result;
-      return write(wallet, call);
+      const hash = await write(wallet, { address: flap!.portal, abi: portalAbi, functionName: 'newLauncher', args });
+      // The address is read from this transaction: a simulated one changes when another launch lands first.
+      const { logs } = await afterSend(hash, () => publicClient.getTransactionReceipt({ hash }));
+      launcher = parseEventLogs({ abi: launcherAbi, logs, eventName: 'LauncherOpened' })[0]!.address;
+      return hash;
     }]]);
     if (ok) window.location.hash = `#/flap/${launcher!}`;
   };
@@ -267,6 +269,7 @@ function LaunchPage({ address, wallet, connect }: { address: Address; wallet?: C
       {sale.phase === Phase.Settled && (
         <p className="banner done"><b>{usd(c.price)} BNB per lot.</b> Certified raise {usd(c.raised)} BNB. Every winner pays this price.</p>
       )}
+      {error && <p className="error">Could not refresh. {error}</p>}
       <div className="columns">
         <Ladder sale={sale} unit="BNB" picked={open ? rung : undefined} onPick={open ? setRung : undefined} />
         <div className="side">
@@ -512,7 +515,7 @@ function Steps({ launch, now, wallet, connect, onDone }: Acting & { now: number 
       <section className="panel">
         <h2>Launched</h2>
         <p>{formatEther(launch.proceeds)} BNB went into the pool with tokens at the certified price.</p>
-        <p className="fine">Token <span className="mono">{short(launch.token)}</span>, pool <span className="mono">{short(launch.pool)}</span> (placeholders from the stand-in Portal). Claim below, then redeem 1:1.</p>
+        <p className="fine">Token <span className="mono">{short(launch.token)}</span>, pool <span className="mono">{short(launch.pool)}</span>{isLocal && ' (placeholders from the stand-in Portal)'}. Claim below, then redeem 1:1.</p>
         <TaskView task={task} />
       </section>
     );
@@ -595,7 +598,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     const token = { address: sale.confidentialToken, abi: wrapperAbi } as const;
     let request: Hex;
     let amount: bigint;
-    await run('redeem', [
+    const steps: Actions = [
       ['Unwrap the vouchers (this makes the amount public)', async () => {
         const { id, tx } = await requestUnwrap(token.address, wallet.address, sale.closesAt, async () => {
           const balance = await publicClient.readContract({ ...token, functionName: 'confidentialBalanceOf', args: [wallet.address] });
@@ -611,7 +614,11 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
         return write(wallet, { address: launch.voucher, abi: erc20Abi, functionName: 'approve', args: [address, amount] });
       }],
       [refunding ? 'Redeem for your share of the WBNB' : 'Redeem 1:1 for the Flap token', () => write(wallet, { address, abi: launcherAbi, functionName: 'redeem', args: [amount] })],
-    ]);
+    ];
+    // After an earlier try got the vouchers out, only the last two steps are left: unwrapping zero would cost gas.
+    await run('redeem', async () => (
+      await isEmptied(token.address, wallet.address, await balanceHandle(token.address, wallet.address)) ? steps.slice(2) : steps
+    ));
     await balances();
     onDone();
   };
@@ -644,7 +651,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
           </tbody>
         </table>
       </div>
-      {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from the stand-in launch.</p>}
+      {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from {isLocal ? 'the stand-in launch' : 'this launch'}.</p>}
       {refunding && held.spent && <p className="banner done">No vouchers from this sale are left in this wallet, so it has nothing more to redeem.</p>}
       {launch.stage !== 0 && wonNothing && <p className="fine">Your bids won no vouchers, so there is nothing to redeem.</p>}
       <div className="actions">

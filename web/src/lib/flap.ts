@@ -5,7 +5,7 @@ import { createPublicClient, encodeAbiParameters, fallback, http, parseAbi, type
 import { bscTestnet } from 'viem/chains';
 
 import { deployment, isLocal, publicClient, rpcBackups } from './chain.ts';
-import { loadSale, type Sale } from './sale.ts';
+import { loadSale, type Sale, Phase } from './sale.ts';
 
 const env = import.meta.env;
 export const flap = isLocal && env.VITE_FLAP_FACTORY
@@ -89,8 +89,8 @@ export async function loadLaunch(address: Address): Promise<Launch> {
     publicClient.readContract({ ...at, functionName: 'pool' }),
   ]);
   const sale = await loadSale(saleAddress);
-  // `proceeds` reverts until the sale has settled.
-  const proceeds = await publicClient.readContract({ ...at, functionName: 'proceeds' }).catch(() => 0n);
+  // `proceeds` reverts until the sale has settled. After that a failed read must not pass for "owes nothing".
+  const proceeds = sale.phase === Phase.Settled ? await publicClient.readContract({ ...at, functionName: 'proceeds' }) : 0n;
   const held = await publicClient.readContract({
     address: flap!.wbnb, abi: parseAbi(['function balanceOf(address) view returns (uint256)']),
     functionName: 'balanceOf', args: [address],
