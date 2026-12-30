@@ -63,6 +63,14 @@ const statuses = (page) => page.js(`[...document.querySelectorAll('#mine tbody t
 
 const checks = {
   async flap(page) {
+    // The new-launch form holds a symbol to the same rule as the plain launch form.
+    const shut = () => page.js(`document.querySelector('#flap-symbol').closest('form').querySelector('button').disabled`);
+    await page.go('#/flap');
+    await page.type('#flap-symbol', 'M R');
+    await page.seen('Use 2 to 11 letters or digits for the symbol.');
+    assert.equal(await shut(), true, 'a launch with a bad symbol can be sent');
+    await page.type('#flap-symbol', 'MUR');
+    await page.waitFor(`document.querySelector('#flap-symbol').closest('form').querySelector('button').disabled === false`, 'the open button');
     await round(page, ['1.5', '1', '2']);
     await page.click('Close and settle');
     await page.seen('Every winner pays this price');

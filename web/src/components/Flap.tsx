@@ -160,14 +160,18 @@ function Create({ wallet, connect }: { wallet?: Connected; connect: () => void }
   const [name, setName] = useState('Murmur');
   const [symbol, setSymbol] = useState('MUR');
   const { task, run, running } = useTask();
+  // The factory only asks for non-empty strings, so hold the same line as the plain launch form.
+  const problem = !name.trim() ? 'Give the token a name.'
+    : !/^[A-Za-z0-9]{2,11}$/.test(symbol) ? 'Use 2 to 11 letters or digits for the symbol.' : '';
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!wallet) return connect();
+    if (problem) return;
     let launcher: Address;
     const ok = await run('create', [['Create the Launcher through the Portal', async () => {
       const closesAt = (await publicClient.getBlock()).timestamp + 3600n;
-      const args = [flap!.factory, encodeForm({ name, symbol, floorRaise: FLOOR, ceilingRaise: CEILING, closesAt })] as const;
+      const args = [flap!.factory, encodeForm({ name: name.trim(), symbol: symbol.toUpperCase(), floorRaise: FLOOR, ceilingRaise: CEILING, closesAt })] as const;
       const call = { address: flap!.portal, abi: portalAbi, functionName: 'newLauncher', args } as const;
       launcher = (await publicClient.simulateContract({ ...call, account: wallet.address })).result;
       return write(wallet, call);
@@ -180,9 +184,10 @@ function Create({ wallet, connect }: { wallet?: Connected; connect: () => void }
       <h2>New launch</h2>
       <p className="fine">1,000,000,000 tokens in the sealed round, four prices for a raise of {formatEther(FLOOR)} to {formatEther(CEILING)} BNB, one hour to bid.</p>
       <form onSubmit={submit}>
-        <label>Token name<input value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label>Symbol<input value={symbol} onChange={(e) => setSymbol(e.target.value)} /></label>
-        <button className="seal" disabled={running || !name || !symbol}>{wallet ? 'Open the sealed round' : 'Connect wallet'}</button>
+        <label>Token name<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} /></label>
+        <label>Symbol<input id="flap-symbol" value={symbol} onChange={(e) => setSymbol(e.target.value)} maxLength={11} /></label>
+        {problem && <p className="error">{problem}</p>}
+        <button className="seal" disabled={running || (wallet !== undefined && !!problem)}>{wallet ? 'Open the sealed round' : 'Connect wallet'}</button>
       </form>
       <TaskView task={task} />
     </section>
