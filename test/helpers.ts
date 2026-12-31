@@ -22,6 +22,7 @@ export async function setup() {
     ladder: bigint[];
     duration?: number;
     opensIn?: number;
+    totalSupply?: bigint;
   };
 
   const now = async () => Number((await publicClient.getBlock()).timestamp);
@@ -31,7 +32,7 @@ export async function setup() {
     const hash = await factory.write.launch([
       'Murmur',
       'MURMUR',
-      1_000_000_000n,
+      terms.totalSupply ?? 1_000_000_000n,
       {
         lots: terms.lots,
         tokensPerLot: terms.tokensPerLot,

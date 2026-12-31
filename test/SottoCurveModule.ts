@@ -103,6 +103,26 @@ void describe('SottoCurveModule (OpenFour curve slot)', async () => {
     await assert.rejects(impl.write.init(ok));
   });
 
+  void it('answers only for the token it was bound to, and needs both addresses at setup', async () => {
+    const { sale } = await launch({ lots: 1n, tokensPerLot: 1n, minRaise: 0n, ladder: [1n, 2n] });
+    const zero = '0x0000000000000000000000000000000000000000';
+    for (const [token, core] of [[zero, CORE], [TOKEN, zero]] as const) {
+      const fresh = await clone();
+      await viem.assertions.revertWithCustomError(
+        fresh.write.init([token, core, create, encode(sale.address, 18, 0), '1.0.0']), fresh, 'InvalidParams');
+    }
+    const module = await clone();
+    await module.write.init([TOKEN, CORE, create, encode(sale.address, 18, 0), '1.0.0']);
+    for (const read of [
+      () => module.read.evaluate([trade({ token: CORE })]),
+      () => module.read.evaluateReverse([CORE, true, 1n, 1n, 0n, 0n]),
+      () => module.read.getLastPrice([CORE, 0n, 0n]),
+      () => module.read.getLiquiditySnapshot([CORE, 0n, 0n]),
+    ]) {
+      await viem.assertions.revertWithCustomError(read(), module, 'WrongToken');
+    }
+  });
+
   void it('fits every deployed contract under the 24 KB code limit', async () => {
     for (const address of [impl.address, factory.address, ctx.wrappers.address, ctx.cusdc.address,
       await factory.read.saleImplementation()]) {

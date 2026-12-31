@@ -309,6 +309,15 @@ void describe('SottoSale: attacks and lifecycle', async () => {
     assert.equal(await ctx.balance(ctx.cusdc, bob.account.address), before);
   });
 
+  void it('cannot void a sale that already settled, however late', async () => {
+    const { sale } = await launch(base);
+    await fund(bob, USDC(100), sale.address);
+    await bid(sale, bob, 0, USDC(100));
+    await ctx.settle(sale);
+    await networkHelpers.time.increase(7 * 24 * 3600);
+    await viem.assertions.revertWithCustomError(sale.write.voidStale(), sale, 'WrongPhase');
+  });
+
   void it('keeps the supply where it is unless the sale has failed', async () => {
     const { sale, token } = await launch(base);
     const held = await token.read.balanceOf([sale.address]);
@@ -351,6 +360,40 @@ void describe('SottoSale: attacks and lifecycle', async () => {
       { duration: -10 },
     ];
     for (const t of bad) await assert.rejects(launch({ ...base, ...t }), JSON.stringify(t, (_, v) => String(v)));
+  });
+
+  void it('rejects terms whose raise or supply overflow the confidential 64-bit amounts', async () => {
+    const { sale } = await launch(base);
+    const huge = { totalSupply: 10n ** 15n };
+    for (const t of [
+      { ladder: [1n, 2n ** 63n] },
+      { tokensPerLot: 2n ** 41n },
+    ]) {
+      await viem.assertions.revertWithCustomError(launch({ ...base, ...huge, ...t }), sale, 'InvalidConfig');
+    }
+  });
+
+  void it('refuses to open a sale that was not sent the supply it offers', async () => {
+    const { sale } = await launch(base);
+    const helper = await viem.deployContract('CloneHelper');
+    await helper.write.clone([await ctx.factory.read.saleImplementation()]);
+    const empty = await viem.getContractAt('SottoSale', await helper.read.last());
+    await viem.assertions.revertWithCustomError(
+      empty.write.initialize([await sale.read.config(), LADDER]), empty, 'InvalidConfig');
+  });
+
+  void it('takes no bid once the sale has left bidding', async () => {
+    const { sale } = await launch(base);
+    await fund(bob, USDC(10), sale.address);
+    const sealed = await ctx.seal(sale, bob, 0, USDC(10));
+    await skipToClose(sale);
+    await sale.write.close();
+    await viem.assertions.revertWithCustomError(sale.write.bid(sealed, { account: bob.account }), sale, 'WrongPhase');
+  });
+
+  void it('sweeps nothing to the issuer from a sale that has not settled', async () => {
+    const { sale } = await launch(base);
+    await viem.assertions.revertWithCustomError(sale.write.sweepDust(), sale, 'WrongPhase');
   });
 
   void it('cannot initialise the implementation or re-initialise a sale', async () => {
