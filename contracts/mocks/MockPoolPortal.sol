@@ -21,6 +21,7 @@ contract MockPoolPortal {
     mapping(address launcher => bool) public launchedBy;
     string public lastDescription;
     bool public rejecting;
+    bool public silent;
     mapping(address quoteToken => bool) public quoteEnabled;
     mapping(address quoteToken => bool) public quoteTokenCreationDisabled;
     address public lastQuoteToken;
@@ -44,6 +45,11 @@ contract MockPoolPortal {
         rejecting = value;
     }
 
+    /// @dev A Portal that reports a token without ever calling the Launcher's distribution callback.
+    function setSilent(bool value) external {
+        silent = value;
+    }
+
     function setQuote(address quoteToken, bool enabled, bool creationDisabled) external {
         quoteEnabled[quoteToken] = enabled;
         quoteTokenCreationDisabled[quoteToken] = creationDisabled;
@@ -59,6 +65,7 @@ contract MockPoolPortal {
         IPortalTypes.CreatorBuyParams calldata
     ) external payable returns (address token, address pool) {
         require(!rejecting, "rejected");
+        if (silent) return (address(this), address(this));
         require(factoryOf[msg.sender] != address(0) && !launchedBy[msg.sender], "not a fresh launcher");
         require(p.poolQuote > 0, "value");
         if (p.quoteToken == address(0)) {

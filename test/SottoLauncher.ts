@@ -253,6 +253,37 @@ void describe('SottoLauncher: a sealed-bid raise on Flap Pool Launch', async () 
     await l.launcher.write.launch([salt]);
     await assert.rejects(l.launcher.write.launch([salt]), /WrongStage/);
     await assert.rejects(l.launcher.write.abort({ account: ctx.guardian.account }), /WrongStage/);
+    await assert.rejects(l.launcher.write.redeem([0n]), /NothingToRedeem/);
+  });
+
+  void it('keeps the raise when the Portal launches without handing over the token', async () => {
+    const l = await soldOut();
+    await unwrapProceeds(l);
+    const quote = await l.launcher.read.proceeds();
+    await portal.write.setSilent([true]);
+    await assert.rejects(l.launcher.write.launch([salt]), /UnexpectedDistribution/);
+    await portal.write.setSilent([false]);
+    assert.equal(await l.launcher.read.stage(), 0);
+    assert.equal(await wbnb.read.balanceOf([l.launcher.address]), quote);
+  });
+
+  void it('will not set up a Launcher with no Portal or no creator', async () => {
+    const { factory, guardian, creator, sottoFactory, publicClient } = ctx;
+    const helper = await viem.deployContract('CloneHelper');
+    await helper.write.clone([await factory.read.launcherImplementation()]);
+    const clone = await viem.getContractAt('SottoLauncher', await helper.read.last());
+    const config = {
+      name: 'x', symbol: 'x', meta: '', tokensPerLot: 1n, minRaise: 0n, ladder: [1n, 2n],
+      closesAt: Number((await publicClient.getBlock()).timestamp) + 3600,
+      quoteToken: '0x0000000000000000000000000000000000000000' as const,
+    };
+    const zero = '0x0000000000000000000000000000000000000000' as const;
+    for (const [hub, who] of [[zero, creator.account.address], [portal.address, zero]] as const) {
+      await assert.rejects(
+        clone.write.initialize([hub, guardian.account.address, who, sottoFactory.address, wbnb.address, config]),
+        /InvalidConfig/,
+      );
+    }
   });
 
   void it('ignores donated WBNB when pricing the pool and refuses stray BNB', async () => {
@@ -347,6 +378,15 @@ void describe('SottoLauncher: a sealed-bid raise on Flap Pool Launch', async () 
     ]) {
       await assert.rejects(create(encode(await form(bad))), `${Object.keys(bad)}`);
     }
+    // A deadline past uint48 would otherwise be cut down to one the sale accepts.
+    await assert.rejects(create(encode(await form({ closesAt: 2n ** 48n + BigInt((await ctx.now()) + 3600) }))), /InvalidForm/);
+    // Lot prices past uint64 would otherwise wrap round to an ordinary looking ladder.
+    const wrap = 2n ** 64n;
+    const unit = RATE * LOTS;
+    await assert.rejects(
+      create(encode(await form({ floorRaise: (wrap + 1000n) * unit, ceilingRaise: (wrap + 4000n) * unit }))),
+      /InvalidForm/,
+    );
     const good = encode(await form());
     await assert.rejects(create(good, 1n), /InvalidForm/);
     await assert.rejects(factory.write.newLauncher([creator.account.address, good]), NOT_HUB);
