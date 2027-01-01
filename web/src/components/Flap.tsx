@@ -290,6 +290,7 @@ type Acting = { launch: Launch; wallet?: Connected; connect: () => void; onDone:
 function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number }) {
   const [budget, setBudget] = useState('');
   const [funded, setFunded] = useState(false);
+  const [unread, setUnread] = useState('');
   const [leftover, setLeftover] = useState(false);
   const { task, run, running } = useTask();
   const [submitted, setSubmitted] = useState<{ amount: bigint; price: bigint }>();
@@ -301,11 +302,16 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
 
   const refresh = useCallback(async () => {
     if (!wallet) return;
-    const handle = await publicClient.readContract({ ...pay, functionName: 'confidentialBalanceOf', args: [wallet.address] });
-    setFunded(handle !== zeroHash);
-    setLeftover(await hasLeftover(flap!.cwbnb, wallet.address));
+    setUnread('');
+    try {
+      const handle = await publicClient.readContract({ ...pay, functionName: 'confidentialBalanceOf', args: [wallet.address] });
+      setFunded(handle !== zeroHash);
+      setLeftover(await hasLeftover(flap!.cwbnb, wallet.address));
+    } catch (e) {
+      setUnread(errorText(e));
+    }
   }, [wallet]);
-  useEffect(() => void refresh().catch(() => undefined), [refresh]);
+  useEffect(() => void refresh(), [refresh]);
 
   const shield = async () => {
     if (!wallet) return;
@@ -323,7 +329,7 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       ]);
       return shieldSteps(balance, allowance, SHIELD).map((step) => steps[step]);
     });
-    await refresh().catch(() => undefined);
+    await refresh();
   };
 
   const submit = async (e: FormEvent) => {
@@ -359,6 +365,12 @@ function Bid({ launch, rung, wallet, connect, onDone }: Acting & { rung: number 
       {wallet && (
         <>
           <p className="fine">Wrapping shows its amount on chain, so wrap a round sum first. A bid above your confidential balance counts as zero.</p>
+          {unread && (
+            <>
+              <p className="error">Could not read your confidential balance. {unread}</p>
+              <button type="button" className="secondary" onClick={() => void refresh()}>Read again</button>
+            </>
+          )}
           <button type="button" className="secondary" disabled={running} onClick={shield}>Make {formatEther(SHIELD)} BNB confidential</button>
           {leftover && (
             <button type="button" className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(refresh)}>

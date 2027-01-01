@@ -1,7 +1,7 @@
 // Clicks through the web app's money paths in headless Chrome with a simulated injected wallet: open, bid, deadline,
 // settle, launch, claim, redeem, and the refund and retry paths. Local chain, stand-in Portal, mock encryption.
 //   node scripts/check-web-flow.mjs           (needs `npm run compile`; starts and stops its own chain and web server)
-//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, race, unread, gave, void
+//   node scripts/check-web-flow.mjs flap      only one of: flap, refund, retry, sale, abort, failed, share, lost, stale, balance, race, unread, gave, void
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -536,6 +536,69 @@ checks.stale = async (page) => {
   await page.done();
 };
 
+// The node does not answer for the balance or the bids: that is not the same as having none, and each can be read again.
+checks.balance = async (page) => {
+  await page.go('#/launch');
+  await page.type('input[placeholder="Murmur"]', 'Quiet');
+  await page.type('input[placeholder="MURMUR"]', 'QUI');
+  await page.click('Open the sale');
+  await page.seen('Place a sealed bid');
+  await page.click('1,000');
+  await page.done();
+  await page.type('#budget', '10');
+  await page.click('Seal bid');
+  await page.waitFor(`document.querySelectorAll('[aria-labelledby=mine-title] tbody tr').length === 1`, 'the bid row');
+  await page.done();
+  // The node refuses one read and the sale is opened afresh.
+  const refuse = async (signature, arg) => {
+    const selector = encodeFunctionData({ abi: parseAbi([signature]), args: [arg] }).slice(0, 10);
+    await page.js(`{
+      const real = window.fetch;
+      window.fetch = async (url, init) => {
+        const body = String(init?.body);
+        if (body.includes('${selector}')) {
+          const { id } = JSON.parse(body);
+          return new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32005, message: 'rate limit exceeded' } }), { headers: { 'content-type': 'application/json' } });
+        }
+        return real(url, init);
+      };
+      window.__answer = () => { window.fetch = real; };
+      const sale = location.hash;
+      location.hash = '#/how';
+      setTimeout(() => { location.hash = sale; }, 300);
+    } true`);
+  };
+  const text = () => page.js('document.body.innerText');
+
+  await refuse('function confidentialBalanceOf(address) view returns (bytes32)', accounts[0]);
+  await page.seen('Could not read your private balance.');
+  assert.ok(!(await text()).includes('None yet'), 'an unread balance is shown as none');
+  assert.ok(!(await text()).includes('You need private USDC'), 'an unread balance is shown as none');
+  await page.js('window.__answer()');
+  await page.click('Read again');
+  await page.seen('Show my balance');
+
+  // Without a wallet, so that the sale itself loads: the page also reads this wallet's own bids.
+  await page.click('Disconnect');
+  await refuse('function getBid(uint256) view returns (uint256)', 0n);
+  await page.seen('Could not read the bids.');
+  await page.js('window.__answer()');
+  await page.click('Read the bids again');
+  await page.waitFor(`document.querySelectorAll('[aria-labelledby=chain-title] tbody tr').length === 1`, 'the stored bid');
+
+  // The Flap page's bid form says so too.
+  await page.go('#/flap');
+  await page.connect();
+  await page.click('Open the sealed round');
+  await page.seen('Place a sealed bid');
+  await page.waitFor(`location.hash.startsWith('#/flap/0x') && !!document.querySelector('#budget')`, 'the bid form');
+  await refuse('function confidentialBalanceOf(address) view returns (bytes32)', accounts[0]);
+  await page.seen('Could not read your confidential balance.');
+  await page.js('window.__answer()');
+  await page.click('Read again');
+  await page.waitFor(`!document.body.innerText.includes('Could not read your confidential balance.')`, 'the balance');
+};
+
 // Somebody else's launch lands first: the page must open the one this wallet created.
 checks.race = async (page) => {
   await page.go('#/flap');
@@ -653,8 +716,8 @@ try {
   start(new URL('web/', root), ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5199', '--strictPort'], { VITE_CHAIN: 'local' });
   await up(() => fetch(APP), 'the web server');
   accounts = await rpc(RPC, 'eth_accounts');
-  // Twenty accounts are not enough for one each from 9 up: these two use low ones, which nothing else holds.
-  const spare = { race: 1, unread: 2 };
+  // Twenty accounts are not enough for one each from 9 up: these three use low ones, which nothing else holds.
+  const spare = { race: 1, unread: 2, balance: 3 };
   const rest = Object.keys(checks).filter((name) => !(name in spare));
   for (const [name, check] of Object.entries(checks)) {
     if (only.length && !only.includes(name)) continue;

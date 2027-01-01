@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { Address, Hex } from 'viem';
 
 import { saleAbi } from '../lib/abi.ts';
@@ -13,14 +13,18 @@ type Row = { id: number; bidder: Address; rung: Hex; budget: Hex };
 export function ChainView({ sale }: { sale: Sale }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState('');
+  const [tries, retry] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => {
+    let current = true;
+    setError('');
     const ids = Array.from({ length: Math.min(sale.bidCount, SHOWN) }, (_, i) => sale.bidCount - 1 - i);
     Promise.all(ids.map(async (id) => {
       const b = await publicClient.readContract({ address: sale.address, abi: saleAbi, functionName: 'getBid', args: [BigInt(id)] });
       return { id, bidder: b.bidder, rung: b.rung, budget: b.budget };
-    })).then((r) => { setRows(r); setError(''); }, (e) => setError(errorText(e)));
-  }, [sale.address, sale.bidCount]);
+    })).then((r) => { if (current) setRows(r); }, (e) => { if (current) setError(errorText(e)); });
+    return () => { current = false; };
+  }, [sale.address, sale.bidCount, tries]);
 
   return (
     <section className="panel wide" aria-labelledby="chain-title">
@@ -31,7 +35,12 @@ export function ChainView({ sale }: { sale: Sale }) {
         the bidder names, can decrypt it.
       </p>
       {sale.bidCount === 0 && <p className="fine">No bids yet.</p>}
-      {error && <p className="error">Could not read the bids. {error}</p>}
+      {error && (
+        <>
+          <p className="error">Could not read the bids. {error}</p>
+          <p><button className="secondary" onClick={retry}>Read the bids again</button></p>
+        </>
+      )}
       {rows.length > 0 && (
         <div className="scroll">
           <table className="mono handles">

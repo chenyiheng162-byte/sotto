@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 
 import { errorText, short } from '../lib/format.ts';
 import { SEARCHED, sharedBids, type Sale, type SharedBid } from '../lib/sale.ts';
@@ -9,6 +9,7 @@ import { BidTable, useReveal } from './BidTable.tsx';
 export function SharedBids({ sale, wallet, version }: { sale: Sale; wallet: Connected; version: number }) {
   const [bids, setBids] = useState<SharedBid[]>([]);
   const [failed, setFailed] = useState('');
+  const [tries, retry] = useReducer((n: number) => n + 1, 0);
   const { clear, reading, error, reveal, hidden } = useReveal(sale, bids, wallet);
 
   useEffect(() => {
@@ -18,9 +19,16 @@ export function SharedBids({ sale, wallet, version }: { sale: Sale; wallet: Conn
       (e) => { if (current) setFailed(errorText(e)); },
     );
     return () => { current = false; };
-  }, [sale.address, sale.bidCount, sale.claimedCount, wallet.address, version]);
+  }, [sale.address, sale.bidCount, sale.claimedCount, wallet.address, version, tries]);
 
-  if (failed) return <p className="error">Could not check for bids shared with you. {failed}</p>;
+  if (failed) {
+    return (
+      <>
+        <p className="error">Could not check for bids shared with you. {failed}</p>
+        <p><button className="secondary" onClick={retry}>Check again</button></p>
+      </>
+    );
+  }
   const partial = sale.bidCount > SEARCHED && (
     <p className="fine">Only the latest {SEARCHED} of {sale.bidCount} bids were searched for ones shared with you.</p>
   );

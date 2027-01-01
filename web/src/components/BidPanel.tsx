@@ -23,10 +23,12 @@ type Props = { sale: Sale; rung: number; wallet?: Connected; connect: () => void
 export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
   const d = deployment!;
   const [budget, setBudget] = useState('');
-  const [handle, setHandle] = useState<Hex>(zeroHash);
+  // Unknown until read: a node that does not answer is not the same as having no private balance.
+  const [handle, setHandle] = useState<Hex>();
+  const [unread, setUnread] = useState('');
   // Kept with the handle it was decrypted from: a slow answer must not pass for the balance after another wrap.
   const [decrypted, setDecrypted] = useState<{ handle: Hex; value: bigint }>();
-  const balance = decrypted?.handle === handle ? decrypted.value : undefined;
+  const balance = decrypted && decrypted.handle === handle ? decrypted.value : undefined;
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState('');
   const { task, run, running } = useTask();
@@ -35,9 +37,16 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
 
   const refresh = useCallback(async () => {
     if (!wallet) return;
-    setHandle(await publicBalance(wallet));
+    setUnread('');
+    try {
+      setHandle(await publicBalance(wallet));
+    } catch (e) {
+      // The balance may have changed since it was last read, so the old one is not kept.
+      setHandle(undefined);
+      setUnread(errorText(e));
+    }
   }, [wallet]);
-  useEffect(() => void refresh().catch(() => undefined), [refresh]);
+  useEffect(() => void refresh(), [refresh]);
 
   const price = sale.ladder[rung]!;
   const amount = parseUsd(budget);
@@ -60,7 +69,10 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
     );
   }
 
+  const funded = handle !== undefined && handle !== zeroHash;
+
   const reveal = async () => {
+    if (!funded) return;
     setReading(true);
     setReadError('');
     try {
@@ -88,11 +100,11 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
       ]);
       return shieldSteps(balance, allowance, value).map((step) => steps[step]);
     });
-    await refresh().catch(() => undefined);
+    await refresh();
   };
 
   const submit = async () => {
-    if (!amount || running || handle === zeroHash || tooMuch) return;
+    if (!amount || running || !funded || tooMuch) return;
     const ok = await run('bid', async () => {
       setSubmitted({ amount, price });
       const allowed = await publicOperator(wallet, sale.address);
@@ -112,7 +124,7 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
     });
     if (ok) setBudget('');
     // Also after an error: a step before it may have landed, and the page must not offer it again.
-    await refresh().catch(() => undefined);
+    await refresh();
     onDone();
   };
 
@@ -123,10 +135,13 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
       <h2 id="bid-title">Place a sealed bid</h2>
       <div className="balance">
         <span>Private balance</span>
-        {handle === zeroHash ? <b>None yet</b>
+        {unread ? <button className="quiet" onClick={() => void refresh()}>Read again</button>
+          : handle === undefined ? <b>Reading…</b>
+          : handle === zeroHash ? <b>None yet</b>
           : balance !== undefined ? <b className="mono">{usd(balance)} cUSDC</b>
           : <button className="quiet" onClick={reveal} disabled={reading}>{reading ? 'Decrypting…' : 'Show my balance'}</button>}
       </div>
+      {unread && <p className="error">Could not read your private balance. {unread}</p>}
       {readError && <p className="error">{readError}</p>}
       <div className="shield">
         <span>Get free test cUSDC</span>
@@ -159,11 +174,11 @@ export function BidPanel({ sale, rung, wallet, connect, onDone }: Props) {
           )}
         </p>
         {problem && <p className="error" role="alert">{problem}</p>}
-        {amount !== undefined && handle !== zeroHash && balance === undefined && (
+        {amount !== undefined && funded && balance === undefined && (
           <p className="fine">A bid above your private balance counts as zero and still costs gas. “Show my balance” checks it first.</p>
         )}
         {tooMuch && <p className="error">That is more than your private balance. The contract would count this bid as zero.</p>}
-        <button className="seal" disabled={running || !amount || tooMuch || handle === zeroHash}>
+        <button className="seal" disabled={running || !amount || tooMuch || !funded}>
           {running && task?.name === 'bid' ? 'Sealing…' : 'Seal bid'}
         </button>
         {handle === zeroHash && <p className="fine">You need private USDC before you can bid.</p>}
