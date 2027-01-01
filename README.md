@@ -275,7 +275,7 @@ the live Zama relayer doing the public decryption. It needs the network and an R
 | | Contents |
 | --- | --- |
 | Reused, unchanged | `SottoSale`, `SottoFactory`, `ConfidentialWrapper`, `LaunchToken`: the encrypted demand curve, the clearing certificate, claims and refunds |
-| Added | `contracts/flap/SottoLauncher.sol`, `SottoLauncherFactory.sol` and `SottoQuoteLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (16 tests), `scripts/flap-fork.ts`, `scripts/flap-simulate.mjs`, `scripts/flap-testnet.mjs`, `scripts/flap-launch.mjs`, `docs/FLAP.md` |
+| Added | `contracts/flap/SottoLauncher.sol`, `SottoLauncherFactory.sol` and `SottoQuoteLauncherFactory.sol`, `contracts/mocks/` stand-ins for the Portal and WBNB, `test/SottoLauncher.ts` (18 tests), `scripts/flap-fork.ts`, `scripts/flap-simulate.mjs`, `scripts/flap-testnet.mjs`, `scripts/flap-launch.mjs`, `docs/FLAP.md` |
 | Flap's own code | `contracts/flap/vendor/`, see [NOTICE.md](NOTICE.md) |
 
 The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour module; the Flap addresses are in
@@ -287,7 +287,7 @@ The [deployment above](#deployment) lists Sotto's sealed sale and OpenFour modul
 | Path | Contents |
 | --- | --- |
 | `contracts/` | Sale, factory, confidential wrapper, launch token, OpenFour curve module and preset validator, Flap Launcher |
-| `test/` | 49 contract tests, including 16 for the Flap Launcher and one that checks 25 random sales against `model.ts`. Also 3 tests for the leak panel, 7 for replay, 3 for bid access, 20 for wallets and 16 for web page behavior. |
+| `test/` | 57 contract tests, including 18 for the Flap Launcher and one that checks 25 random sales against `model.ts`. Also 3 tests for the leak panel, 7 for replay, 3 for bid access, 20 for wallets and 16 for web page behavior. |
 | `scripts/` | Deploy, end-to-end scenario, testnet simulation, OpenFour and Flap fork runs, leakage table, local Flap setup, video recorders, page check |
 | `web/` | React app using `@zama-fhe/sdk` |
 | `docs/` | Architecture, privacy model, limitations, OpenFour and Flap integrations |
