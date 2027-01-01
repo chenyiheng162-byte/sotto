@@ -551,6 +551,9 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
   const { clear, reading, error, reveal, hidden } = useReveal(launch.sale, bids, wallet);
   const [held, setHeld] = useState<{ vouchers: bigint; tokens: bigint; spent: boolean }>({ vouchers: 0n, tokens: 0n, spent: false });
   const [leftover, setLeftover] = useState(false);
+  // A node that refuses a read is not the same as a wallet that holds nothing.
+  const [read, setRead] = useState(false);
+  const [unread, setUnread] = useState(false);
   const { task, run, running } = useTask();
   const { sale, address } = launch;
   const refunding = launch.stage === 2;
@@ -569,7 +572,11 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     setHeld({ vouchers, tokens: launch.stage === 1 ? await of(launch.token) : 0n, spent });
     setLeftover(await hasLeftover(flap!.cwbnb, wallet.address));
   }, [launch, wallet]);
-  useEffect(() => void balances().catch(() => undefined), [balances]);
+  const reread = useCallback(
+    () => balances().then(() => { setRead(true); setUnread(false); }, () => setUnread(true)),
+    [balances],
+  );
+  useEffect(() => void reread(), [reread]);
 
   const claim = async () => {
     await run('claim', unclaimed.map((b) => [`Claim bid ${Number(b.id) + 1}`, () =>
@@ -602,7 +609,7 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
     await run('redeem', async () => (
       await isEmptied(token.address, wallet.address, await balanceHandle(token.address, wallet.address)) ? steps.slice(2) : steps
     ));
-    await balances();
+    await reread();
     onDone();
   };
 
@@ -637,12 +644,18 @@ function Mine({ launch, bids, wallet, onDone }: { launch: Launch; bids: MyBid[];
       {held.tokens > 0n && <p className="banner done"><b>You hold {whole(held.tokens)} tokens</b> from {isLocal ? 'the stand-in launch' : 'this launch'}.</p>}
       {refunding && held.spent && <p className="banner done">No vouchers from this sale are left in this wallet, so it has nothing more to redeem.</p>}
       {launch.stage !== 0 && wonNothing && <p className="fine">Your bids won no vouchers, so there is nothing to redeem.</p>}
+      {unread && (
+        <>
+          <p className="error">Could not read what this wallet holds from this sale.</p>
+          <button type="button" className="secondary" onClick={() => void reread()}>Read my holdings again</button>
+        </>
+      )}
       <div className="actions">
         {over && unclaimed.length > 0 && <button onClick={claim} disabled={running}>{settled ? 'Claim vouchers and refund' : 'Claim my refund'}</button>}
-        {launch.stage === 1 && unclaimed.length === 0 && held.tokens === 0n && !held.spent && !wonNothing && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
-        {refunding && unclaimed.length === 0 && !held.spent && !wonNothing && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
+        {launch.stage === 1 && read && unclaimed.length === 0 && held.tokens === 0n && !held.spent && !wonNothing && <button onClick={redeem} disabled={running}>Redeem for the token</button>}
+        {refunding && read && unclaimed.length === 0 && !held.spent && !wonNothing && <button onClick={redeem} disabled={running}>Redeem vouchers for WBNB</button>}
         {leftover && (
-          <button className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(balances)}>
+          <button className="secondary" disabled={running} onClick={() => void unwrapLeftover(wallet, run).then(reread)}>
             Unwrap leftover confidential WBNB
           </button>
         )}

@@ -550,8 +550,8 @@ checks.balance = async (page) => {
   await page.waitFor(`document.querySelectorAll('[aria-labelledby=mine-title] tbody tr').length === 1`, 'the bid row');
   await page.done();
   // The node refuses one read and the sale is opened afresh.
-  const refuse = async (signature, arg) => {
-    const selector = encodeFunctionData({ abi: parseAbi([signature]), args: [arg] }).slice(0, 10);
+  const refuse = async (signature, arg, length = 10) => {
+    const selector = encodeFunctionData({ abi: parseAbi([signature]), args: [arg] }).slice(0, length);
     await page.js(`{
       const real = window.fetch;
       window.fetch = async (url, init) => {
@@ -597,6 +597,21 @@ checks.balance = async (page) => {
   await page.js('window.__answer()');
   await page.click('Read again');
   await page.waitFor(`!document.body.innerText.includes('Could not read your confidential balance.')`, 'the balance');
+
+  // And so does "Your bids", for the vouchers and tokens the wallet holds.
+  await page.click('Make 5 BNB confidential');
+  await page.waitFor(`document.querySelectorAll('.task li.done').length === 3`, 'wrapping');
+  await page.type('#budget', '1');
+  await page.click('Seal bid');
+  await page.waitFor(`document.querySelectorAll('#mine tbody tr').length === 1`, 'the bid row');
+  await page.done();
+  // Only this wallet's own balance: the launch itself reads other balances with the same function.
+  const wallet = await page.js(`document.querySelector('.wallet button[title]').title`);
+  await refuse('function balanceOf(address) view returns (uint256)', wallet, 74);
+  await page.seen('Could not read what this wallet holds from this sale.');
+  await page.js('window.__answer()');
+  await page.click('Read my holdings again');
+  await page.waitFor(`!document.body.innerText.includes('Could not read what this wallet holds')`, 'the holdings');
 };
 
 // Somebody else's launch lands first: the page must open the one this wallet created.
