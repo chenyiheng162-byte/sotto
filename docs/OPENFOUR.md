@@ -92,5 +92,6 @@ OpenFour. It was rehearsed on a local fork, with simulated settlement, and then 
 ## Why it helps a memecoin launch
 
 Bonding curves reward whoever trades first. In a sealed round, speed is worth nothing: bids are unreadable, and the
-first and last bidder pay the same price. Four.meme gets a launch format that bots cannot snipe, and creators get a
-real price before public trading starts.
+first and last bidder pay the same price. Four.meme gets a price-discovery round that bots cannot snipe, and creators get
+a real price before public trading starts. The public round that follows sells at that fixed price, first come, first
+served, so bots can still race for it.
