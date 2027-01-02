@@ -385,6 +385,12 @@ checks.share = async (page) => {
     // This account opened the sale and bid on it, so it is the issuer too.
     assert.equal((await reader.js(answers))[0], 'Yes, Yes, No, No');
     assert.equal(await reader.js(`!!document.querySelector('#shared-title')`), false);
+    // Half an address is refused, and nothing says it is still being read.
+    await reader.type('[aria-label="Check another address"]', '0x12');
+    await reader.seen('That is not an address.');
+    assert.equal(await reader.js(`document.body.innerText.includes('Reading the access list')`), false);
+    await reader.type('[aria-label="Check another address"]', auditor);
+    await reader.waitFor(`(${answers})[0]?.split(', ').length === 4`, 'the auditor column again');
 
     await share();
     // The auditor's page was already open: one click finds the grant and the bid, without a reload.

@@ -62,7 +62,7 @@ export function Access({ sale, version, onReread }: { sale: Sale; version: numbe
       )}
       {text !== '' && !other && <p className="error">That is not an address.</p>}
       {error && <p className="error">Not checked. {error}</p>}
-      {!rows && !error && <p className="fine">Reading the access list…</p>}
+      {!read && !error && <p className="fine">Reading the access list…</p>}
       {other && rows && !withOther && !error && <p className="fine">Checking that address…</p>}
       {rows && (
         <div className="scroll">
