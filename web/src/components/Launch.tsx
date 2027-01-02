@@ -5,6 +5,7 @@ import { factoryAbi } from '../lib/abi.ts';
 import { deployment, publicClient } from '../lib/chain.ts';
 import { afterSend } from '../lib/browserwallet.ts';
 import { parseUsd, usd } from '../lib/format.ts';
+import { raiseProblem } from '../lib/page.ts';
 import { write } from '../lib/tx.ts';
 import type { Connected } from '../lib/wallet.ts';
 import { TaskView } from './TaskView.tsx';
@@ -34,8 +35,8 @@ export function Launch({ wallet, connect }: { wallet?: Connected; connect: () =>
     if (!/^[A-Za-z0-9]{2,11}$/.test(form.symbol)) return 'Use 2 to 11 letters or digits for the symbol.';
     if (supply < 1000n || supply > 1_000_000_000_000n) return 'Total supply must be between 1,000 and 1 trillion.';
     if (!(share >= 1 && share <= 100)) return 'Sell between 1% and 100% of the supply.';
-    if (!low || !high || high <= low) return 'The highest raise must be above the lowest.';
-    if (min === undefined || min > high) return 'The minimum raise cannot be above the highest raise.';
+    const raise = raiseProblem(low, high, min);
+    if (raise !== undefined || low === undefined || high === undefined || min === undefined) return raise!;
     const tokensPerLot = (supply * BigInt(Math.round(share * 100))) / 10_000n / LOTS;
     if (tokensPerLot === 0n) return 'The supply on sale is too small to split into lots.';
     // Even steps between the two ends, priced per lot.

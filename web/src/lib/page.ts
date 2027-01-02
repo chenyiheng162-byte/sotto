@@ -62,6 +62,15 @@ export function budgetProblem(text: string, amount: bigint | undefined, unit: 'U
   return unit === 'BNB' ? 'Enter an amount such as 0.0015 BNB.' : 'Enter an amount such as 250 or 99.50.';
 }
 
+/** Why the raise range of a new sale cannot be used, going by its three amounts. An empty minimum means none. */
+export function raiseProblem(low: bigint | undefined, high: bigint | undefined, min: bigint | undefined): string | undefined {
+  // An amount that could not be read is said to be that, not compared as if it were a number.
+  if (low === undefined || high === undefined || min === undefined) return 'Enter raise amounts such as 800 or 1500.50.';
+  if (low === 0n || high <= low) return 'The highest raise must be above the lowest.';
+  if (min > high) return 'The minimum raise cannot be above the highest raise.';
+  return undefined;
+}
+
 export type ShieldStep = 'mint' | 'approve' | 'wrap';
 
 /**

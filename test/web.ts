@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { clear } from './model.js';
-import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, routeOf, shieldSteps, utcTime, voidReady, withNodeFallback } from '../web/src/lib/page.js';
+import { abortReady, budgetProblem, decryptFailure, fewBidsLabel, graceEnds, isNodeFailure, isRelayerFailure, LAUNCH_GRACE_SECONDS, SETTLE_GRACE_SECONDS, raiseProblem, routeOf, shieldSteps, utcTime, voidReady, withNodeFallback } from '../web/src/lib/page.js';
 
 void describe('The few-bids warning on the home page', () => {
   void it('marks every sale with fewer than ten bids, and only those', () => {
@@ -14,6 +14,23 @@ void describe('The few-bids warning on the home page', () => {
     assert.match(fewBidsLabel(9, false)!, /few bids/);
     assert.equal(fewBidsLabel(10, true), undefined);
     assert.equal(fewBidsLabel(25, false), undefined);
+  });
+});
+
+void describe('The raise range on the launch page', () => {
+  void it('says an unreadable amount is unreadable, not that the numbers are in the wrong order', () => {
+    // The page reads "1,5" or "abc" as undefined.
+    for (const [low, high, min] of [[undefined, 800n, 0n], [100n, undefined, 0n], [100n, 800n, undefined]] as const) {
+      assert.match(raiseProblem(low, high, min)!, /^Enter raise amounts/);
+    }
+  });
+  void it('still refuses a range the wrong way round, a zero floor and a minimum above the top', () => {
+    assert.match(raiseProblem(800n, 100n, 0n)!, /above the lowest/);
+    assert.match(raiseProblem(100n, 100n, 0n)!, /above the lowest/);
+    assert.match(raiseProblem(0n, 800n, 0n)!, /above the lowest/);
+    assert.match(raiseProblem(100n, 800n, 801n)!, /minimum raise/);
+    assert.equal(raiseProblem(100n, 800n, 0n), undefined);
+    assert.equal(raiseProblem(100n, 800n, 800n), undefined);
   });
 });
 
